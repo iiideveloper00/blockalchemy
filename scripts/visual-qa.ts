@@ -43,6 +43,7 @@ try {
     if (m.type() === 'error') errors.push(m.text())
   })
   page.setDefaultTimeout(5000)
+  page.setDefaultNavigationTimeout(30000)
   await page.clock.setFixedTime(new Date('2026-12-01T06:00:00Z'))
   await page.addInitScript(() => {
     if (location.hash.startsWith('#qa=')) {
@@ -63,7 +64,10 @@ try {
     setup?.(s)
     await page.goto('about:blank')
     await page.goto(origin + '/#qa=' + encodeURIComponent(JSON.stringify(s)))
-    if (run) await button('resume').click()
+    if (run) {
+      await button('resume').click()
+      await page.locator('#screen:not(.v-home)').waitFor()
+    }
   }
   async function fit() {
     const issues = await page.evaluate(() => {
@@ -121,9 +125,11 @@ try {
   await page.locator(version === 'before' ? '.homejournal' : '.studio').waitFor()
   await shot('home')
   await button('new').click()
+  await page.locator('.v-choose').waitFor()
   await shot('alchemist')
   await button('back').click()
   await button('codex').click()
+  await page.locator('.v-codex').waitFor()
   await shot('codex')
   const run = newRun(741)
   chooseNode(run, run.route.rows[0].indexOf('small'))

@@ -1,18 +1,16 @@
-import { cabinet, eventDetail, nextTier, starPath, titleShelf, word } from './ui/progression'
+import { beginIntent, currentIntent, finishIntent, navigation, syncHistory } from './ui/navigation'
+import { nextTier, word } from './ui/skyBadges'
+import {
+  app, screenEl, overlay, synth, save, replaceSave, journal, persist, saveError, notify,
+  install, iosSafari, showWelcome, pendingUpdate, paintHome, appearance,
+} from './workshop'
 import { claimStar, earnLight, equipLook, equipped, hasLook, source, starts } from './core/progression'
 import { mutations, weekly } from './core/calendar'
 import { skyEvents } from './i18n/progression'
 import { chapters } from './i18n/modes'
-import './ui/style.css'
-import './ui/atlas.css'
-import './ui/gallery.css'
-import './ui/battle.css'
-import './ui/modes.css'
-import './ui/loop.css'
-import './ui/progression.css'
-import { departure, installArt } from './ui/loop'
-import { claimableDust, completedMissions, installDue, welcomeDue } from './core/loop'
-import { modeBoard, trialAtlas, trialRules } from './ui/modes'
+import { installArt } from './ui/installArt'
+import { completedMissions, installDue, welcomeDue } from './core/loop'
+
 import {
   newZen,
   openTrial,
@@ -23,24 +21,12 @@ import {
   trialStars,
   zenMove,
 } from './core/modes'
-import { trialCatalog } from './core/trialCatalog'
-import { SaveJournal } from './core/storage'
-import * as gallery from './ui/gallery'
-import { walls, wallDetail, prizeText } from './ui/collections'
-import { labelled, relicRecipe } from './ui/illustrations'
-import { animatePurchase, countRewards, pulsePotion } from './ui/rewards'
-import { specimen } from './render/specimens'
-import { stall } from './render/scenes'
-import { enamelDefs } from './render/engraving'
-import { encounters, nodeText } from './i18n/atlas'
-import { heroText } from './i18n/catalog'
-import { heroArt, keeperArt, relicArt, eventArt, landmarkArt, vista, plateDefs } from './render/portraits'
+import { trialAt } from './ui/lazyTrials'
+
+import { labelled } from './ui/controls'
 import { setCounts, themesByElement } from './core/relics'
-import { events } from './core/events'
-import { atlas, encounterScreen, relicTheme, stageName } from './ui/atlas'
 import { chooseNode, nearestPlacement } from './core/game'
 import { camp, collect, nodeKind, ordinary } from './core/route'
-import { eventChoice } from './core/events'
 import {
   claim,
   loginRewards,
@@ -53,7 +39,6 @@ import {
   seen,
   sync,
   visit,
-  type Save,
 } from './core/profile'
 import { alchemists, boardWidth, bosses, dayKey, enchants, potions, type Run } from './core/model'
 import {
@@ -72,34 +57,17 @@ import {
 } from './core/game'
 import { buy, rollShop, sell, slots } from './core/shop'
 import { lesson, lessonDrops } from './core/lesson'
-import { brew } from './ui/settlement'
-import { bossText } from './i18n/catalog'
 import { form } from './core/shapes'
 import { relics } from './core/relics'
-import { enchantText, potionText, relicText } from './i18n/catalog'
-import { Synth } from './audio/synth'
-import { gameUrl, shareCard } from './render/shareCard'
-import { Board } from './render/board'
-import { icon, relicIcon, tileSvg } from './render/art'
-import * as v from './ui/views'
-import { btn, fmt, set, tr, txt, type Screen } from './ui/views'
-const journal = new SaveJournal(() => localStorage)
-let save: Save = journal.load()
-let welcome = welcomeDue(save, Date.now())
-save.visits.opens++
-save.visits.lastActive = Date.now()
+import { gameUrl } from './core/links'
+import { icon } from './render/icons'
+import { btn, fmt, set, tr, txt, lng, ib, type Screen } from './ui/common'
+import { journey, progression, collection, modes, preferences, prepareAction } from './screenModules'
+
+let welcome = false
 let chapter = Math.floor((save.modes.trial?.id ?? 0) / 10)
 let trialRun: Run | null = null
-const currentTrial = () => trialCatalog[save.modes.trial!.id]
-const app = document.querySelector<HTMLElement>('#app')!
-const synth = new Synth()
-app.innerHTML =
-  enamelDefs +
-  plateDefs +
-  '<div class="sky" aria-hidden="true"></div><article class="shell"><div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div id="screen"></div><div id="overlay"></div><div id="toast" role="status"></div><div id="milestone" role="status"></div><div id="update"></div></article>'
-const screenEl = document.querySelector<HTMLElement>('#screen')!,
-  overlay = document.querySelector<HTMLElement>('#overlay')!,
-  toast = document.querySelector<HTMLElement>('#toast')!
+const currentTrial = () => trialAt(save.modes.trial!.id)!
 let screen: Screen = 'home',
   previous: Screen = 'home',
   hero = save.profile.preferredHero ?? 0,
@@ -118,17 +86,13 @@ let pendingGift = -1
 let firstCut = -1
 let tapPreview: { x: number; y: number; hit: number; cells: number[] } | null = null
 const onTray = (item: string) => item === 'turn' || item === 'pebble'
-let board: Board | undefined,
+let board: import('./render/board').Board | undefined,
   selected = -1,
   aim = -1,
   shopIndex = -1,
   modal = false,
   returnFocus: HTMLElement | null = null
-let toastClock: ReturnType<typeof setTimeout> | undefined,
-  anim: { end: () => void } | null = null
-let pendingUpdate: ServiceWorker | null = null,
-  updated = false,
-  saveError = false
+let anim: { end: () => void } | null = null
 const getRun = () =>
   screen === 'trial'
     ? trialRun
@@ -137,16 +101,6 @@ const getRun = () =>
       : screen === 'tutorial'
         ? training
         : save.run
-function notify(msg: string) {
-  toast.textContent = msg
-  toast.classList.add('show')
-  clearTimeout(toastClock)
-  toastClock = setTimeout(() => toast.classList.remove('show'), 2200)
-}
-function persist() {
-  saveError = !journal.write(save)
-  if (saveError) notify(tr(journal.issue ?? 'saveFail'))
-}
 function track() {
   const r = save.run
   if (!r) return
@@ -167,7 +121,7 @@ function track() {
     missions = completedMissions(p.daily)
   sync(save)
   if (r.round === 2 && r.clearPending) save.visits.firstLayer = true
-  for (const id of p.sky.stamps.slice(stamps)) milestone('star', skyEvents[mutations[id]][v.lng])
+  for (const id of p.sky.stamps.slice(stamps)) milestone('star', skyEvents[mutations[id]][lng])
   for (const id of p.achievements.slice(awards)) milestone('award', set('achievement', id))
   completedMissions(p.daily).forEach((done, i) => {
     if (done && !missions[i])
@@ -189,6 +143,41 @@ function nextMilestone() {
       nextMilestone()
     }, 1850)
 }
+let roadParent: Screen = 'home'
+let settingsFromPause = false
+const sheets: { html: string; focus: string | undefined }[] = []
+navigation.inside = () => modal || screen !== 'home'
+navigation.back = navigateBack
+
+function backSheet() {
+  const parent = sheets.pop()
+  if (!parent) return close()
+  overlay.innerHTML = parent.html
+  const buttons = [...overlay.querySelectorAll<HTMLButtonElement>('button')]
+  const focus = buttons.find(b => b.dataset.act === parent.focus) ?? buttons[0]
+  focus?.focus({ preventScroll: true })
+}
+function navigateBack() {
+  if (modal) return backSheet()
+  if (anim) {
+    const initial = screen
+    anim.end()
+    // Settling the last move may already have opened a result or the next lesson.
+    if (screen !== initial || (screen === 'trial' && trialRun?.phase !== 'play')) return
+  }
+  if (modal) return
+  if (screen === 'play' || screen === 'shop' || screen === 'tutorial' || screen === 'zen' ||
+      (screen === 'trial' && trialRun?.phase === 'play')) return pause()
+  if (screen === 'settings' || screen === 'bag') {
+    const reopen = screen === 'settings' && settingsFromPause
+    settingsFromPause = false
+    go(previous)
+    if (reopen) pause()
+  } else if (screen === 'trial') go('trials')
+  else if (screen === 'road') go(roadParent)
+  else if (screen === 'end') endSession()
+  else go('home')
+}
 function close() {
   if (!modal) return
   if (overlay.querySelector('.install-art')) {
@@ -197,24 +186,30 @@ function close() {
   }
   if (sharePreview) URL.revokeObjectURL(sharePreview)
   sharePreview = ''
+  sheets.length = 0
   overlay.replaceChildren()
   modal = false
   screenEl.inert = false
   returnFocus?.focus({ preventScroll: true })
   showHudTips()
   returnFocus = null
+  syncHistory()
 }
 function sheet(title: string, body: string, actions = '', key = 'flask') {
   if (!modal) returnFocus = document.activeElement as HTMLElement
+  else if (overlay.querySelector('#dialogtitle')?.textContent !== title) {
+    sheets.push({ html: overlay.innerHTML, focus: (document.activeElement as HTMLElement)?.dataset.act })
+  }
   modal = true
+  syncHistory()
   screenEl.inert = true
   overlay.innerHTML =
     '<div class="shade"><section role="dialog" aria-modal="true" aria-labelledby="dialogtitle" class="sheet"><header>' +
-    v.badge(key, 3) +
+    (key.startsWith('relic-') ? journey.views.badge(key, 3) : '<span class="badge tint3">' + icon(key, 23) + '</span>') +
     '<h2 id="dialogtitle">' +
     title +
     '</h2>' +
-    v.ib('close', 'x', tr('close')) +
+    ib('close', 'x', tr('close')) +
     '</header><div class="sheetbody">' +
     body +
     '</div>' +
@@ -227,7 +222,9 @@ function go(next: Screen) {
   selected = -1
   aim = -1
   mapFocus = -1
+  if (next === 'road' && screen !== 'road') roadParent = screen === 'looks' ? 'looks' : 'home'
   screen = next
+  syncHistory()
   drawUI()
 }
 function phase() {
@@ -264,61 +261,54 @@ function drawUI() {
   const p = save.profile,
     r = getRun()
   if (visit(save)) persist()
-  v.language(p.settings.language)
-  document.documentElement.lang = v.lng ? 'en' : 'zh-Hant-TW'
-  document.title = tr('title') + ' · Blockalchemy'
+  appearance()
   const onJourney =
     r && ['route', 'reward', 'camp', 'event', 'play', 'shop', 'intro', 'tutorial', 'clear'].includes(screen)
   synth.scene(
     screen === 'zen' ? -2 : screen === 'trial' ? chapter : onJourney ? Math.floor(r.round / 3) : -1,
     !!r?.boss && ['intro', 'play'].includes(screen),
   )
-  synth.sound = p.settings.sound
-  synth.music = p.settings.music
   screenEl.className = 'view v-' + screen
-  app.dataset.theme = String(p.theme)
-  app.dataset.pot = String(p.sky.pot)
-  app.toggleAttribute('data-reduced-motion', p.settings.reducedMotion)
   screenEl.dataset.keeper = screen === 'play' ? r?.boss || '' : ''
   let html = ''
   switch (screen) {
     case 'road':
       displayedSeason = p.sky.season
-      html = starPath(p, starFocus, received)
+      html = progression.starPath(p, starFocus, received, roadParent === 'looks' ? 'back' : 'home')
       break
     case 'looks':
-      html = cabinet(p, lookFocus)
+      html = progression.cabinet(p, lookFocus)
       break
     case 'trials':
-      html = trialAtlas(chapter, save.modes)
+      html = modes.trialAtlas(chapter, save.modes)
       break
     case 'trial':
     case 'zen':
-      html = modeBoard(r!, screen === 'trial' ? currentTrial() : null, save)
+      html = modes.modeBoard(r!, screen === 'trial' ? currentTrial() : null, save)
       break
     case 'home':
-      html = gallery.home(save, p.preferredHero ?? 0)
+      html = paintHome()
       break
     case 'departure':
-      html = departure()
+      html = journey.departure()
       break
     case 'choose':
-      html = gallery.choose(save, hero, heat)
+      html = journey.gallery.choose(save, hero, heat)
       break
     case 'route':
-      html = atlas(r!, mapFocus, routeGuide())
+      html = journey.atlas(r!, mapFocus, routeGuide())
       break
     case 'camp':
     case 'reward':
     case 'event':
-      html = encounterScreen(r!)
+      html = journey.encounterScreen(r!)
       break
     case 'intro':
-      html = gallery.intro(r!)
+      html = journey.gallery.intro(r!)
       break
     case 'play':
     case 'tutorial':
-      html = v.game(
+      html = journey.views.game(
         save,
         r!,
         screen === 'tutorial' ? lessonStep : -1,
@@ -326,25 +316,25 @@ function drawUI() {
       )
       break
     case 'shop':
-      html = gallery.shop(r!, !!save.undo && !r!.boss && r!.items.includes('sand'))
+      html = journey.gallery.shop(r!, !!save.undo && !r!.boss && r!.items.includes('sand'))
       break
     case 'clear':
-      html = gallery.clearance(r!, save)
+      html = journey.gallery.clearance(r!, save)
       break
     case 'end':
-      html = gallery.result(save, r!)
+      html = journey.gallery.result(save, r!)
       break
     case 'settings':
-      html = v.settings(save, !!journal.backup())
+      html = preferences.settings(save, !!journal.backup())
       break
     case 'bag':
-      html = v.bar(tr('bag')) + '<div class="scroll">' + v.pouch(r!, '', p.settings.marks, -1, p.sky.material) + '</div>'
+      html = journey.views.bar(tr('bag')) + '<div class="scroll">' + journey.views.pouch(r!, '', p.settings.marks, -1, p.sky.material) + '</div>'
       break
     case 'stats':
-      html = v.stats(save)
+      html = preferences.stats(save)
       break
     default:
-      html = walls(screen, save, tab, wallPage)
+      html = collection.walls(screen, save, tab, wallPage)
   }
   screenEl.innerHTML = html
   if (screen === 'road') {
@@ -357,7 +347,7 @@ function drawUI() {
   if (shareButton && r) {
     // Prepare the file before the tap so native sharing retains the user activation.
     shareButton.disabled = true
-    void shareCard(r, p.settings.marks)
+    void import('./render/shareCard').then(m => m.shareCard(r, p.settings.marks))
       .then((file) => {
         if (shareButton.isConnected) cardFile = file
       })
@@ -366,13 +356,13 @@ function drawUI() {
         shareButton.disabled = false
       })
   }
-  if (screen === 'clear') countRewards(screenEl, p.settings.speed)
+  if (screen === 'clear') journey.countRewards(screenEl, p.settings.speed)
   heatGlow(screen === 'play' || screen === 'tutorial' ? r!.combo : 0)
   const el = document.querySelector<HTMLCanvasElement>('#board')
   if (el && r) {
     const hint = screen === 'trial' ? save.modes.trial?.hint : undefined
     const hintCells = hint !== undefined && r.tray[0] ? evaluate(r, r.tray[0], hint % boardWidth(r), Math.floor(hint / boardWidth(r))).drop : []
-    board = new Board(
+    board = new journey.Board(
       el,
       r,
       p.theme,
@@ -391,7 +381,7 @@ function drawUI() {
   document.querySelector('#update')!.innerHTML = pendingUpdate ? btn('update', tr('updated'), 'pill') : ''
   contextTip()
   showHudTips()
-  if (screen === 'home' && welcome) showWelcome()
+  if (screen === 'home' && welcome) { welcome = false; showWelcome() }
   maybeInstall()
 }
 let hudTipClock: ReturnType<typeof setTimeout> | undefined
@@ -458,25 +448,17 @@ function contextTip() {
     persist()
     sheet(
       tr('hintShop'),
-      labelled(stall(), tr('hintShop'), 'detail-art') + '<p>' + tr('hintShopBody') + '</p>',
+      labelled(journey.stall(), tr('hintShop'), 'detail-art') + '<p>' + tr('hintShopBody') + '</p>',
       btn('close', tr('gotIt'), 'primary'),
       'shop',
     )
   }
 }
-type InstallEvent = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }
-let installEvent: InstallEvent | undefined
-let installed = false
-const iosSafari = () =>
-  (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) &&
-  /Safari/.test(navigator.userAgent) &&
-  !/CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent)
 function maybeInstall() {
   if (
     !['home', 'clear', 'route'].includes(screen) ||
     modal ||
-    installed ||
+    install.installed ||
     document.hidden ||
     screenEl.querySelector('.welcome-back') ||
     matchMedia('(display-mode: standalone)').matches ||
@@ -485,7 +467,7 @@ function maybeInstall() {
   )
     return
   const ios = iosSafari()
-  if (!ios && (!installEvent || !/Android/i.test(navigator.userAgent))) return
+  if (!ios && (!install.event || !/Android/i.test(navigator.userAgent))) return
   if (screen === 'clear' && document.querySelector('.reward-flight')) {
     setTimeout(maybeInstall, 700 / save.profile.settings.speed)
     return
@@ -497,38 +479,9 @@ function maybeInstall() {
     'grid',
   )
 }
-window.addEventListener('beforeinstallprompt', (event) => {
-  if (!/Android/i.test(navigator.userAgent)) return
-  event.preventDefault()
-  installEvent = event as InstallEvent
-  maybeInstall()
-})
-window.addEventListener('appinstalled', () => {
-  installed = true
-  installEvent = undefined
-  if (overlay.querySelector('.install-art')) close()
-})
-function showWelcome() {
-  welcome = false
-  const el = document.createElement('div')
-  const p = save.profile,
-    ready = claimableDust(p.daily)
-  el.className = 'welcome-back'
-  el.setAttribute('role', 'status')
-  el.innerHTML =
-    icon('gemdust', 24) +
-    '<div><b>' +
-    tr('welcomeBack') +
-    '</b><small>' +
-    tr('dustToday').replace('{n}', fmt(loginRewards[(p.login.streak - 1) % 7])) +
-    ' · ' +
-    tr('dustReady').replace('{n}', fmt(ready)) +
-    '</small></div>'
-  screenEl.querySelector('.studio .art-panel')?.append(el)
-  setTimeout(() => {
-    el.remove()
-    maybeInstall()
-  }, 6000)
+install.changed = () => {
+  if (install.installed && overlay.querySelector('.install-art')) close()
+  else maybeInstall()
 }
 function startTraining(step = 0) {
   lessonStep = step
@@ -603,7 +556,7 @@ function undo() {
     notify(tr('unavailable'))
     return
   }
-  pulsePotion(screenEl, r.items.indexOf('sand'), save.profile.settings.speed)
+  journey.pulsePotion(screenEl, r.items.indexOf('sand'), save.profile.settings.speed)
   const current = save.profile
   const prefs = current.settings
   save.profile = save.undoProfile
@@ -625,13 +578,15 @@ function undo() {
   phase()
 }
 function pause() {
-  if (screen === 'tutorial') return
+  stopDrag()
+  const tutorial = screen === 'tutorial'
+  const destination = screen === 'trial' ? 'trials' : tutorial && lessonBack ? 'settings' : 'home'
   sheet(
     tr('paused'),
-    '<p>' + tr(saveError ? 'saveFail' : 'saved') + '</p>',
+    tutorial ? '' : '<p>' + tr(saveError ? 'saveFail' : 'saved') + '</p>',
     btn('close', tr('continue'), 'primary') +
-      btn('settings', tr('settings'), 'btn') +
-      btn('home', tr('home'), 'textbtn'),
+      (tutorial ? btn('skip', tr('skip'), 'btn') : btn('settings', tr('settings'), 'btn')) +
+      btn(destination === 'settings' ? 'exitLesson' : destination, tr(destination === 'trials' ? 'trialMap' : destination), 'textbtn'),
     'pause',
   )
 }
@@ -648,15 +603,15 @@ function itemInfo(i: number) {
     screenEl.querySelector('.discover-potion')?.classList.remove('discover-potion')
     persist()
   }
-  const entry = potionText[potions.indexOf(item)]
+  const entry = journey.potionText[potions.indexOf(item)]
   sheet(
     first ? tr('hintPotion') + ' · ' + txt(entry) : txt(entry),
-    labelled(specimen('potion', potions.indexOf(item), 90), txt(entry), 'detail-art') +
+    labelled(journey.specimen('potion', potions.indexOf(item), 90), txt(entry), 'detail-art') +
       '<p>' +
       txt(entry, true) +
       '</p>',
     item === 'phoenix'
-      ? v.tag('leaf', tr('auto'))
+      ? journey.views.tag('leaf', tr('auto'))
       : btn('useItem', tr('use'), 'primary', i, item === 'sand' && !save.undo),
     'flask',
   )
@@ -669,26 +624,26 @@ function relicInfo(i: number) {
     return
   }
   sheet(
-    txt(relicText[it.id]),
-    vista(relicArt(it.id, 106), '#d5bb8c') +
-      labelled(relicRecipe(it.id), txt(relicText[it.id], true)) +
-      v.tag('gem', set('rarity', relics[it.id].rarity)) +
-      (relicTheme(it.id) ? v.tag('star', relicTheme(it.id)) : '') +
+    txt(journey.relicText[it.id]),
+    journey.vista(journey.relicArt(it.id, 106), '#d5bb8c') +
+      labelled(journey.relicRecipe(it.id), txt(journey.relicText[it.id], true)) +
+      journey.views.tag('gem', set('rarity', relics[it.id].rarity)) +
+      (journey.relicTheme(it.id) ? journey.views.tag('star', journey.relicTheme(it.id)) : '') +
       '<p>' +
-      txt(relicText[it.id], true) +
+      txt(journey.relicText[it.id], true) +
       '</p>' +
-      (relicTheme(it.id) ? '<p>' + tr('setInfo') + '</p>' : '') +
-      (it.temporary ? v.tag('clock', tr('temp')) : ''),
+      (journey.relicTheme(it.id) ? '<p>' + tr('setInfo') + '</p>' : '') +
+      (it.temporary ? journey.views.tag('clock', tr('temp')) : ''),
     r.phase === 'shop' && !it.temporary
       ? btn('sell', tr('sell') + ' · ' + Math.floor(it.paid / 2) + ' ' + tr('gold'), 'btn', i)
       : '',
-    relicIcon(it.id),
+    journey.relicIcon(it.id),
   )
 }
 function targeted(i: number) {
   const r = getRun()!
   if (useItem(r, aim, i)) {
-    pulsePotion(screenEl, aim, save.profile.settings.speed)
+    journey.pulsePotion(screenEl, aim, save.profile.settings.speed)
     invalidateUndo()
     aim = -1
     synth.play('clear')
@@ -711,7 +666,7 @@ function purchase(target?: number) {
   track()
   close()
   drawUI()
-  if (source) animatePurchase(screenEl, source, o, r.relics.length - 1)
+  if (source) journey.animatePurchase(screenEl, source, o, r.relics.length - 1)
 }
 function offer(i: number) {
   shopIndex = i
@@ -725,8 +680,8 @@ function offer(i: number) {
       ? tr('noGold')
       : tr('buy') + ' · ' + o.cost + ' ' + tr('gold')
   sheet(
-    v.offerName(o),
-    gallery.offerBack(o),
+    journey.views.offerName(o),
+    journey.gallery.offerBack(o),
     btn('buy', label, 'primary', i, full || r.gold < o.cost || (o.kind === 'remove' && r.deck.length <= 1)),
     'shop',
   )
@@ -763,9 +718,9 @@ function tileInfo(i: number) {
   sheet(
     set('elements', t.element) + ' · ' + tr('piece'),
     '<div class="tilepreview">' +
-      tileSvg(t, r.boss === 'mirror', save.profile.settings.marks, save.profile.sky.material) +
+      journey.tileSvg(t, r.boss === 'mirror', save.profile.settings.marks, save.profile.sky.material) +
       '</div><p>' +
-      v.tileDescription(t) +
+      journey.views.tileDescription(t) +
       '</p>',
     btn('selectTile', tr('place'), 'primary', i) +
       (canTurn(r, t) ? btn('rotate', icon('rotate') + tr('rotate'), 'btn', i) : ''),
@@ -798,7 +753,7 @@ function shareText() {
     ' ' +
     (r.daily || dayKey()) +
     ' 🧪 ' +
-    v.floor(r) +
+    journey.views.floor(r) +
     ' · ' +
     tr('best') +
     ' ' +
@@ -856,6 +811,22 @@ async function share() {
     'share',
   )
 }
+let loading: number | undefined
+export async function dispatch(a: string, n: number, earlyIntent?: number) {
+  if (loading !== undefined && currentIntent(loading)) return
+  const intent = earlyIntent ?? beginIntent()
+  loading = intent
+  try {
+    await prepareAction(a)
+    if (currentIntent(intent)) action(a, n)
+  } catch (error) {
+    notify(tr('loadFailed'))
+    console.error(error)
+  } finally {
+    if (loading === intent) loading = undefined
+    finishIntent(intent)
+  }
+}
 function action(a: string, n: number) {
   const r = getRun(),
     p = save.profile
@@ -869,7 +840,7 @@ function action(a: string, n: number) {
     case 'runWeek':
     case 'stamp': {
       const m = a === 'stamp' ? mutations[n] : a === 'runWeek' ? r?.mutation : weekly()
-      if (m) sheet(skyEvents[m][v.lng], eventDetail(p, m), '', 'star')
+      if (m) sheet(skyEvents[m][lng], progression.eventDetail(p, m), '', 'star')
       break
     }
     case 'starHelp':
@@ -906,7 +877,7 @@ function action(a: string, n: number) {
         received = false
         go('road')
       } else if (!hasLook(p, n) && via.kind === 'award') {
-        const d = wallDetail('awards', save, 0, via.value)
+        const d = collection.wallDetail('awards', save, 0, via.value)
         sheet(d.title, d.art + '<p>' + d.body + '</p>', '', 'award')
       } else if (equipLook(p, n)) {
         if (save.undoProfile && !equipLook(save.undoProfile, n)) invalidateUndo()
@@ -916,7 +887,7 @@ function action(a: string, n: number) {
       break
     }
     case 'titles':
-      sheet(word('title'), titleShelf(p), '', 'award')
+      sheet(word('title'), progression.titleShelf(p), '', 'award')
       break
     case 'wearTitle':
       if (p.sky.titles.includes(n)) {
@@ -938,7 +909,7 @@ function action(a: string, n: number) {
     case 'openTrial':
     case 'trialReset': {
       const id = a === 'trialReset' ? save.modes.trial!.id : n
-      const t = trialCatalog[id]
+      const t = trialAt(id)!
       if (a === 'trialReset' || save.modes.trial?.id !== id) save.modes.trial = { id, moves: [] }
       chapter = Math.floor(id / 10)
       trialRun = save.modes.trial!.moves.length ? replayTrial(t, save.modes.trial!.moves) : openTrial(t)
@@ -953,7 +924,7 @@ function action(a: string, n: number) {
       sheet(
         tr(screen === 'trial' ? 'trials' : 'zen'),
         screen === 'trial'
-          ? trialRules(currentTrial()) + '<p>' + tr('hintHelp') + '</p>'
+          ? modes.trialRules(currentTrial()) + '<p>' + tr('hintHelp') + '</p>'
           : '<p>' + tr('zenHelp') + '</p>',
       )
       break
@@ -994,7 +965,7 @@ function action(a: string, n: number) {
     case 'zenSummary':
       sheet(
         tr('zenRecord'),
-        v.row(tr('peakCombo'), fmt(r!.maxCombo)) + v.row(tr('lineTotal'), fmt(r!.lines)),
+        journey.views.row(tr('peakCombo'), fmt(r!.maxCombo)) + journey.views.row(tr('lineTotal'), fmt(r!.lines)),
         btn('close', tr('continue'), 'primary') + btn('zenEnd', tr('zenFinish'), 'textbtn'),
         'moon',
       )
@@ -1017,7 +988,7 @@ function action(a: string, n: number) {
         notify(tr('saveFail'))
         break
       }
-      save = restored
+      replaceSave(restored)
       hero = save.profile.preferredHero ?? 0
       chapter = Math.floor((save.modes.trial?.id ?? 0) / 10)
       trialRun = null
@@ -1027,7 +998,7 @@ function action(a: string, n: number) {
       break
     }
     case 'close':
-      close()
+      backSheet()
       break
     case 'new':
       launch(false)
@@ -1045,7 +1016,7 @@ function action(a: string, n: number) {
       go('home')
       break
     case 'back':
-      go(screen === 'trial' ? 'trials' : screen === 'settings' || screen === 'bag' ? previous : 'home')
+      navigateBack()
       break
     case 'looks':
       lookFocus = p.sky.material
@@ -1058,7 +1029,13 @@ function action(a: string, n: number) {
       wallPage = 0
       go(a)
       break
+    case 'exitLesson':
+      training = null
+      lessonBack = false
+      go('settings')
+      break
     case 'settings':
+      settingsFromPause = modal && overlay.querySelector('#dialogtitle')?.textContent === tr('paused')
       previous = screen
       go('settings')
       break
@@ -1129,11 +1106,11 @@ function action(a: string, n: number) {
     case 'stageRule':
       if (r!.boss === 'picky')
         sheet(
-          txt(bossText[3]),
-          vista(keeperArt(3, 120), '#d6a294') +
-            v.tag(['fire', 'drop', 'leaf', 'metal'][r!.picky], set('elements', r!.picky)) +
+          txt(journey.bossText[3]),
+          journey.vista(journey.keeperArt(3, 120), '#d6a294') +
+            journey.views.tag(['fire', 'drop', 'leaf', 'metal'][r!.picky], set('elements', r!.picky)) +
             '<p>' +
-            txt(bossText[3], true) +
+            txt(journey.bossText[3], true) +
             '</p>',
         )
       else if (r!.boss) action('forecast', bosses.indexOf(r!.boss))
@@ -1150,48 +1127,48 @@ function action(a: string, n: number) {
         action('heroInfo', hero)
         break
       }
-      sheet(tr('mastery'), v.masteryCard(save, hero, true), '', 'award')
+      sheet(tr('mastery'), journey.views.masteryCard(save, hero, true), '', 'award')
       break
     case 'stockBag':
       sheet(
         tr('bag'),
         r!.items
           .map((item) =>
-            labelled(specimen('potion', potions.indexOf(item), 40), txt(potionText[potions.indexOf(item)])),
+            labelled(journey.specimen('potion', potions.indexOf(item), 40), txt(journey.potionText[potions.indexOf(item)])),
           )
-          .join('') + v.pouch(r!, '', p.settings.marks, -1, p.sky.material),
+          .join('') + journey.views.pouch(r!, '', p.settings.marks, -1, p.sky.material),
       )
       break
     case 'resultInfo':
       sheet(
         tr('record'),
-        v.tag('compass', v.floor(r!) + ' · ' + stageName(r!)) +
+        journey.views.tag('compass', journey.views.floor(r!) + ' · ' + journey.stageName(r!)) +
           (r!.phase === 'lost'
-            ? v.tag('pot', tr(r!.endReason === 'full' ? 'defeatFull' : 'defeatSteps'))
+            ? journey.views.tag('pot', tr(r!.endReason === 'full' ? 'defeatFull' : 'defeatSteps'))
             : '') +
-          v.row(tr('total'), fmt(r!.total)) +
-          v.row(tr('sand'), '+' + fmt(save.sandEarned)) +
-          (r!.daily ? v.row(tr('dailyBest'), fmt(p.daily.best)) : '') +
+          journey.views.row(tr('total'), fmt(r!.total)) +
+          journey.views.row(tr('sand'), '+' + fmt(save.sandEarned)) +
+          (r!.daily ? journey.views.row(tr('dailyBest'), fmt(p.daily.best)) : '') +
           (r!.endless
-            ? v.row(
+            ? journey.views.row(
                 tr('endDepth'),
                 fmt(endlessFloor(r!)) + ' · ' + tr('oldRecord') + ' ' + fmt(r!.previousEndless.floor),
               ) +
-              v.row(
+              journey.views.row(
                 tr('endPoints'),
                 fmt(endlessScore(r!)) + ' · ' + tr('oldRecord') + ' ' + fmt(r!.previousEndless.score),
               )
             : '') +
-          v.masteryCard(save, alchemists.indexOf(r!.hero)) +
+          journey.views.masteryCard(save, alchemists.indexOf(r!.hero)) +
           (save.unlocks.length
             ? '<h3>' +
               tr('newUnlock') +
               '</h3>' +
               save.unlocks
                 .map((k) =>
-                  v.tag(
+                  journey.views.tag(
                     k[0] === 'a' ? 'award' : 'flask',
-                    k[0] === 'a' ? set('achievement', +k.slice(1)) : txt(heroText[+k.slice(1)]),
+                    k[0] === 'a' ? set('achievement', +k.slice(1)) : txt(journey.heroText[+k.slice(1)]),
                   ),
                 )
                 .join('')
@@ -1203,12 +1180,12 @@ function action(a: string, n: number) {
       drawUI()
       break
     case 'codexPrize':
-      sheet(tr('progressInfo'), '<p>' + prizeText(save, tab) + '</p>', '', 'award')
+      sheet(tr('progressInfo'), '<p>' + collection.prizeText(save, tab) + '</p>', '', 'award')
       break
     case 'codexInfo':
     case 'awardInfo':
     case 'missionInfo': {
-      const d = wallDetail(screen, save, tab, n)
+      const d = collection.wallDetail(screen, save, tab, n)
       sheet(
         d.title,
         labelled(d.art, d.title, 'detail-art ' + (d.known ? '' : 'silhouette')) + '<p>' + d.body + '</p>',
@@ -1218,24 +1195,24 @@ function action(a: string, n: number) {
     }
     case 'inspectGift':
       sheet(
-        txt(relicText[n]),
-        vista(relicArt(n, 108), '#dec188') +
-          v.tag('gem', set('rarity', relics[n].rarity)) +
-          (relicTheme(n) ? v.tag('star', relicTheme(n)) : '') +
+        txt(journey.relicText[n]),
+        journey.vista(journey.relicArt(n, 108), '#dec188') +
+          journey.views.tag('gem', set('rarity', relics[n].rarity)) +
+          (journey.relicTheme(n) ? journey.views.tag('star', journey.relicTheme(n)) : '') +
           '<p>' +
-          txt(relicText[n], true) +
+          txt(journey.relicText[n], true) +
           '</p>',
         btn('gift', tr('enlist'), 'primary', n),
-        relicIcon(n),
+        journey.relicIcon(n),
       )
       break
     case 'inspectDeal': {
       const index = r!.route.event,
-        e = encounters[index]
+        e = journey.encounters[index]
       sheet(
-        e[v.lng],
-        vista(eventArt(index, 110), '#c8a6d9') + '<p>' + e[v.lng + 2] + '</p><p>' + e[v.lng + 4] + '</p>',
-        btn('bargain', tr('offerDeal'), 'primary', 0, events[index].available?.(r!) === false),
+        e[lng],
+        journey.vista(journey.eventArt(index, 110), '#c8a6d9') + '<p>' + e[lng + 2] + '</p><p>' + e[lng + 4] + '</p>',
+        btn('bargain', tr('offerDeal'), 'primary', 0, journey.events[index].available?.(r!) === false),
         'omen',
       )
       break
@@ -1245,32 +1222,32 @@ function action(a: string, n: number) {
       if (kind === 'boss') action('forecast', bosses.indexOf(r!.order[Math.floor(r!.round / 3) % 8]))
       else
         sheet(
-          txt(nodeText[kind]),
-          vista(landmarkArt(kind, 110), '#9dc9b6') + '<p>' + txt(nodeText[kind], true) + '</p>',
+          txt(journey.nodeText[kind]),
+          journey.vista(journey.landmarkArt(kind, 110), '#9dc9b6') + '<p>' + txt(journey.nodeText[kind], true) + '</p>',
         )
       break
     }
     case 'forecast':
-      sheet(txt(bossText[n]), vista(keeperArt(n, 126), '#d6a294') + '<p>' + txt(bossText[n], true) + '</p>')
+      sheet(txt(journey.bossText[n]), journey.vista(journey.keeperArt(n, 126), '#d6a294') + '<p>' + txt(journey.bossText[n], true) + '</p>')
       break
     case 'stopInfo': {
       const k = r!.route.rows[r!.route.path.length][n]
-      sheet(txt(nodeText[k]), vista(landmarkArt(k, 110), '#9dc9b6') + '<p>' + txt(nodeText[k], true) + '</p>')
+      sheet(txt(journey.nodeText[k]), journey.vista(journey.landmarkArt(k, 110), '#9dc9b6') + '<p>' + txt(journey.nodeText[k], true) + '</p>')
       break
     }
     case 'heroInfo':
       sheet(
-        txt(heroText[n]),
-        vista(
-          p.heroes.includes(n) ? heroArt(n, 120) : '<span class="silhouette">' + heroArt(n, 120) + '</span>',
+        txt(journey.heroText[n]),
+        journey.vista(
+          p.heroes.includes(n) ? journey.heroArt(n, 120) : '<span class="silhouette">' + journey.heroArt(n, 120) + '</span>',
           '#b3cfb2',
         ) +
           '<p>' +
-          txt(heroText[n], true) +
+          txt(journey.heroText[n], true) +
           '</p><p>' +
           tr('masterInfo') +
           '</p>' +
-          (!p.heroes.includes(n) ? v.tag('lock', set('unlock', n)) : ''),
+          (!p.heroes.includes(n) ? journey.views.tag('lock', set('unlock', n)) : ''),
         '',
         'flask',
       )
@@ -1283,7 +1260,7 @@ function action(a: string, n: number) {
             .map(
               (count, e) =>
                 '<div>' +
-                v.tag(
+                journey.views.tag(
                   ['fire', 'drop', 'leaf', 'coin'][e],
                   set('elements', e) + ' ' + Math.min(3, count) + '/3',
                 ) +
@@ -1294,7 +1271,7 @@ function action(a: string, n: number) {
                       '<span class="' +
                       (r!.relics.some((it) => it.id === id) ? 'lit' : '') +
                       '">' +
-                      relicArt(id, 28) +
+                      journey.relicArt(id, 28) +
                       '</span>',
                   )
                   .join('') +
@@ -1340,7 +1317,7 @@ function action(a: string, n: number) {
         sheet(
           tr('replaceRelic'),
           r.relics
-            .map((it, i) => btn('swapGift', v.badge(relicIcon(it.id)) + txt(relicText[it.id]), 'entry', i))
+            .map((it, i) => btn('swapGift', journey.views.badge(journey.relicIcon(it.id)) + txt(journey.relicText[it.id]), 'entry', i))
             .join(''),
         )
       } else if (collect(r, n)) {
@@ -1357,25 +1334,25 @@ function action(a: string, n: number) {
       }
       break
     case 'bargain':
-      if (r && eventChoice(r, n)) {
+      if (r && journey.eventChoice(r, n)) {
         track()
         phase()
       }
       break
     case 'campEtch': {
-      const entry = enchantText[enchants.indexOf(r!.route.enchant)]
+      const entry = journey.enchantText[enchants.indexOf(r!.route.enchant)]
       sheet(
         txt(entry),
-        '<p>' + txt(entry, true) + '</p>' + v.pouch(r!, 'etchTarget', p.settings.marks, -1, p.sky.material),
+        '<p>' + txt(entry, true) + '</p>' + journey.views.pouch(r!, 'etchTarget', p.settings.marks, -1, p.sky.material),
       )
       break
     }
     case 'campCut':
-      sheet(tr('campCut'), v.pouch(r!, 'cutFirst', p.settings.marks, -1, p.sky.material))
+      sheet(tr('campCut'), journey.views.pouch(r!, 'cutFirst', p.settings.marks, -1, p.sky.material))
       break
     case 'cutFirst':
       firstCut = n
-      sheet(tr('campSecond'), v.pouch(r!, 'cutSecond', p.settings.marks, n, p.sky.material))
+      sheet(tr('campSecond'), journey.views.pouch(r!, 'cutSecond', p.settings.marks, n, p.sky.material))
       break
     case 'cutSecond':
     case 'etchTarget':
@@ -1406,10 +1383,10 @@ function action(a: string, n: number) {
       sheet(
         tr('piece'),
         '<div class="tilepreview">' +
-          tileSvg({ ...piece, spin: 0 }, false, p.settings.marks, p.sky.material) +
+          journey.tileSvg({ ...piece, spin: 0 }, false, p.settings.marks, p.sky.material) +
           '</div><p>' +
           set('elements', piece.element) +
-          (piece.enchant ? ' · ' + txt(enchantText[enchants.indexOf(piece.enchant)], true) : '') +
+          (piece.enchant ? ' · ' + txt(journey.enchantText[enchants.indexOf(piece.enchant)], true) : '') +
           '</p>',
       )
       break
@@ -1474,7 +1451,7 @@ function action(a: string, n: number) {
     case 'buy': {
       const o = r!.shop[shopIndex]
       if (o.kind === 'enchant' || o.kind === 'remove')
-        sheet(tr('pickPiece'), v.pouch(r!, 'buyTarget', p.settings.marks, -1, p.sky.material))
+        sheet(tr('pickPiece'), journey.views.pouch(r!, 'buyTarget', p.settings.marks, -1, p.sky.material))
       else purchase()
       break
     }
@@ -1558,8 +1535,8 @@ function action(a: string, n: number) {
       drawUI()
       break
     case 'install': {
-      const invitation = installEvent
-      installEvent = undefined
+      const invitation = install.event
+      install.event = undefined
       close()
       if (invitation)
         void invitation
@@ -1635,7 +1612,7 @@ function dropAt(index: number, x: number, y: number) {
   const res = place(r, index, x, y)
   if (!res) return false
   if (feather >= 0 && !r.items.includes('phoenix'))
-    pulsePotion(screenEl, feather, save.profile.settings.speed)
+    journey.pulsePotion(screenEl, feather, save.profile.settings.speed)
   for (const i of res.drop) before[i] = { ...t, piece: t.id, born: r.turn - 1 }
   selected = -1
   aim = -1
@@ -1645,7 +1622,7 @@ function dropAt(index: number, x: number, y: number) {
   used.classList.add('empty')
   used.classList.remove('chosen')
   heatGlow(r.combo)
-  anim = brew(
+  anim = journey.brew(
     screenEl,
     board!,
     synth,
@@ -1871,11 +1848,11 @@ app.addEventListener('click', (e) => {
   if (b) {
     synth.unlock()
     synth.play('tap')
-    action(b.dataset.act!, Number(b.dataset.n ?? 0))
+    void dispatch(b.dataset.act!, Number(b.dataset.n ?? 0))
     return
   }
   if (el.classList.contains('shade')) {
-    close()
+    backSheet()
     return
   }
   if (el === board?.el) {
@@ -1961,12 +1938,7 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault()
     action('hero', (hero + (e.key === 'ArrowRight' ? 1 : 7)) % 8)
   }
-  if (e.key === 'Escape') {
-    if (anim) anim.end()
-    else if (modal) close()
-    else if (screen === 'play') pause()
-    else if (screen !== 'tutorial' && screen !== 'departure' && screen !== 'home') action('back', 0)
-  }
+  if (e.key === 'Escape' && (modal || screen !== 'home')) navigateBack()
 })
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
@@ -1977,12 +1949,15 @@ document.addEventListener('visibilitychange', () => {
     persist()
     if (screen === 'play') pause()
   } else {
-    welcome ||= welcomeDue(save, Date.now())
-    save.visits.lastActive = Date.now()
-    persist()
-    if (save.profile.daily.day !== dayKey() || (screen === 'home' && welcome)) drawUI()
+    resumeVisit()
   }
 })
+export function resumeVisit() {
+  welcome ||= welcomeDue(save, Date.now())
+  save.visits.lastActive = Date.now()
+  persist()
+  if (save.profile.daily.day !== dayKey() || (screen === 'home' && welcome)) drawUI()
+}
 function rollover() {
   const now = Date.now()
   setTimeout(
@@ -1998,29 +1973,5 @@ function rollover() {
   )
 }
 rollover()
-window.addEventListener('pagehide', () => {
-  if (!document.hidden) save.visits.lastActive = Date.now()
-  persist()
-})
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (updated) location.reload()
-  })
-  navigator.serviceWorker
-    .register('/sw.js')
-    .then((reg) => {
-      function ready() {
-        if (reg.waiting && navigator.serviceWorker.controller) {
-          pendingUpdate = reg.waiting
-          updated = true
-          document.querySelector('#update')!.innerHTML = btn('update', tr('updated'), 'pill')
-        }
-      }
-      ready()
-      reg.addEventListener('updatefound', () => reg.installing?.addEventListener('statechange', ready))
-    })
-    .catch(() => {})
-}
-persist()
-drawUI()
-if (journal.issue) notify(tr(journal.issue))
+syncHistory()
+maybeInstall()

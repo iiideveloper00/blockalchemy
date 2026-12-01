@@ -1,0 +1,82 @@
+[
+  {
+    "fcp": 1024,
+    "ready": 952,
+    "gzip": 52454,
+    "files": [
+      "/assets/index-BHiokdpW.js",
+      "/assets/common-BsKgzR3C.js",
+      "/assets/skyBadges-BL6Oupyt.js",
+      "/assets/loop-Bx1jsEyB.js",
+      "/assets/plateDefs-DhN92Cx1.js",
+      "/assets/scenes-CS9gL9up.js",
+      "/assets/modeMiniature-CD_Sl3CC.js",
+      "/assets/screenModules-Db-IZeEN.js"
+    ],
+    "interactive": 1506
+  },
+  {
+    "fcp": 848,
+    "ready": 819,
+    "gzip": 52454,
+    "files": [
+      "/assets/index-BHiokdpW.js",
+      "/assets/common-BsKgzR3C.js",
+      "/assets/skyBadges-BL6Oupyt.js",
+      "/assets/loop-Bx1jsEyB.js",
+      "/assets/plateDefs-DhN92Cx1.js",
+      "/assets/scenes-CS9gL9up.js",
+      "/assets/modeMiniature-CD_Sl3CC.js",
+      "/assets/screenModules-Db-IZeEN.js"
+    ],
+    "interactive": 1212
+  },
+  {
+    "fcp": 832,
+    "ready": 803,
+    "gzip": 52454,
+    "files": [
+      "/assets/index-BHiokdpW.js",
+      "/assets/common-BsKgzR3C.js",
+      "/assets/skyBadges-BL6Oupyt.js",
+      "/assets/loop-Bx1jsEyB.js",
+      "/assets/plateDefs-DhN92Cx1.js",
+      "/assets/scenes-CS9gL9up.js",
+      "/assets/modeMiniature-CD_Sl3CC.js",
+      "/assets/screenModules-Db-IZeEN.js"
+    ],
+    "interactive": 1196
+  },
+  {
+    "fcp": 848,
+    "ready": 819,
+    "gzip": 52454,
+    "files": [
+      "/assets/index-BHiokdpW.js",
+      "/assets/common-BsKgzR3C.js",
+      "/assets/skyBadges-BL6Oupyt.js",
+      "/assets/loop-Bx1jsEyB.js",
+      "/assets/plateDefs-DhN92Cx1.js",
+      "/assets/scenes-CS9gL9up.js",
+      "/assets/modeMiniature-CD_Sl3CC.js",
+      "/assets/screenModules-Db-IZeEN.js"
+    ],
+    "interactive": 1196
+  },
+  {
+    "fcp": 2232,
+    "ready": 2208,
+    "gzip": 52454,
+    "files": [
+      "/assets/index-BHiokdpW.js",
+      "/assets/common-BsKgzR3C.js",
+      "/assets/skyBadges-BL6Oupyt.js",
+      "/assets/loop-Bx1jsEyB.js",
+      "/assets/plateDefs-DhN92Cx1.js",
+      "/assets/scenes-CS9gL9up.js",
+      "/assets/modeMiniature-CD_Sl3CC.js",
+      "/assets/screenModules-Db-IZeEN.js"
+    ],
+    "interactive": 2698
+  }
+]

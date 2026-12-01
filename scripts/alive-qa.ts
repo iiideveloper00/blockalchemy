@@ -55,6 +55,7 @@ try {
     await page.goto('about:blank')
     await page.goto(origin + '/#qa=' + encodeURIComponent(JSON.stringify(s)))
     await page.locator('[data-act="resume"]').click()
+    await page.locator('#screen:not(.v-home)').waitFor()
   }
   const run = newRun(741)
   chooseNode(run, run.route.rows[0].indexOf('small'))
@@ -226,6 +227,7 @@ try {
     await click('settings')
     await click('reducedMotion')
     await click('back')
+    await click('close')
     const frozen = () =>
       page
         .locator('.panorama')

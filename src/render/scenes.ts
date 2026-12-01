@@ -1,5 +1,5 @@
-import { potArt, frameArt } from './skyArt'
-import { labArt } from './art'
+import { potArt, frameArt } from './regalia'
+import { labArt } from './cauldron'
 import { figure } from './alchemists'
 import { brass, dial, group, ink, metal, oval, path, sparkle, stone } from './engraving'
 import { specimen } from './specimens'

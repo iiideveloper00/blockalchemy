@@ -14,7 +14,11 @@
     "sim": "tsx scripts/sim.ts",
     "fuzz": "tsx scripts/fuzz.ts",
     "trials": "tsx scripts/trials.ts",
-    "monkey": "tsx scripts/monkey.ts"
+    "monkey": "tsx scripts/monkey.ts",
+    "qa:audit": "tsx scripts/audit.ts",
+    "qa:load": "tsx scripts/audit-load.ts",
+    "qa:navigation": "tsx scripts/audit-navigation.ts",
+    "qa:report": "tsx scripts/audit-report.ts"
   },
   "dependencies": {
     "qrcode-generator": "^2.0.4"

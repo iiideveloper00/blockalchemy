@@ -25,6 +25,7 @@ import {
   useItem,
 } from '../src/core/game'
 import { encode, fresh, migrate } from '../src/core/profile'
+import { Journal, TrialRulesPending } from '../src/core/journal'
 import { SaveJournal, saveKey, backupKey } from '../src/core/storage'
 import { boardWidth, type Run } from '../src/core/model'
 import { rollShop } from '../src/core/shop'
@@ -220,6 +221,25 @@ function storage() {
   }
 }
 describe('save journal', () => {
+  it('preserves a trial saved by another tab until its replay rules are available', () => {
+    const disk = storage()
+    let ready = false
+    const journal = new Journal(
+      () => ({ getItem: key => disk.data.get(key) ?? null, setItem: (key, value) => { disk.data.set(key, value) } }),
+      () => date,
+      id => { if (!ready) throw new TrialRulesPending(); return trialCatalog[id] },
+    )
+    const local = journal.load()
+    const external = fresh(date)
+    external.modes.trial = { id: 0, moves: [] }
+    disk.data.set(saveKey, encode(external))
+    expect(() => journal.write(local)).toThrow(TrialRulesPending)
+    expect(disk.data.get(saveKey)).toBe(encode(external))
+    expect(disk.data.has(backupKey)).toBe(false)
+    ready = true
+    expect(journal.write(local)).toBe(true)
+    expect(journal.backup()).toEqual(external)
+  })
   it('rotates only distinct successful states, restores explicitly, and retains mode and adventure progress', () => {
     const disk = storage(),
       journal = disk.open(),

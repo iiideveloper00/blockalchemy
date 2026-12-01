@@ -154,7 +154,9 @@ export function walls(screen: Screen, s: Save, tab: number, page: number) {
         art +
         '</span>' +
         (status ? '<i>' + icon(status, 14) + '</i>' : '') +
-        (progress ? '<small>' + progress + '</small>' : ''),
+        (progress ? '<span class="mission-caption"><b>' + label + '</b><progress value="' +
+          Math.min(goals[i], p.daily.progress[i]) + '" max="' + goals[i] + '"></progress><small>' +
+          progress + '</small></span>' : ''),
       label + (known && codex && tab === 0 ? ' · ' + rarityName(i) : ''),
       'cabinet-tile' + (known && codex && tab === 0 ? rim(i) : ''),
       i,

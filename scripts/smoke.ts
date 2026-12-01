@@ -121,6 +121,7 @@ try {
     await storage.detach()
   }
   page.setDefaultTimeout(5000)
+  page.setDefaultNavigationTimeout(30000)
   const by = (act: string, n: number) => page.locator('[data-act="' + act + '"][data-n="' + n + '"]')
   const tipOff = async () => {
     const got = page.getByRole('button', { name: '知道了' })
@@ -457,6 +458,7 @@ try {
   }
   await fixture(null)
   await click('daily')
+  await page.locator('.v-route').waitFor()
   const dailyRun = (await read()).run!
   assert(dailyRun.daily)
   assert.equal(dailyRun.phase, 'route')

@@ -1,0 +1,147 @@
+import { dayKey } from './core/model'
+import { Journal, TrialRulesPending } from './core/journal'
+import { claimableDust, welcomeDue } from './core/loop'
+import { loginRewards, visit, type Save } from './core/profile'
+import { Synth } from './audio/synth'
+import { enamelDefs } from './render/engraving'
+import { plateDefs } from './render/plateDefs'
+import { icon } from './render/icons'
+import { btn, fmt, language, lng, tr } from './ui/common'
+import { home } from './ui/home'
+import { loadTrials, trialAt } from './ui/lazyTrials'
+
+type InstallEvent = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }
+export const install = {
+  event: undefined as InstallEvent | undefined,
+  installed: false,
+  changed: () => {},
+}
+export const iosSafari = () =>
+  (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) &&
+  /Safari/.test(navigator.userAgent) &&
+  !/CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent)
+
+window.addEventListener('beforeinstallprompt', event => {
+  if (!/Android/i.test(navigator.userAgent)) return
+  event.preventDefault()
+  install.event = event as InstallEvent
+  install.changed()
+})
+window.addEventListener('appinstalled', () => {
+  install.installed = true
+  install.event = undefined
+  install.changed()
+})
+
+export const journal = new Journal(() => localStorage, dayKey, trialAt)
+async function openJournal() {
+  try { return journal.load() }
+  catch (error) {
+    if (!(error instanceof TrialRulesPending)) throw error
+    await loadTrials()
+    return journal.load()
+  }
+}
+export let save = await openJournal()
+export function replaceSave(restored: Save) { save = restored }
+export let saveError = false
+export let pendingUpdate: ServiceWorker | null = null
+let updated = false
+let toastClock: ReturnType<typeof setTimeout> | undefined
+export const app = document.querySelector<HTMLElement>('#app')!
+export const synth = new Synth()
+app.innerHTML =
+  enamelDefs +
+  plateDefs +
+  '<div class="sky" aria-hidden="true"></div><article class="shell"><div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div id="screen"></div><div id="overlay"></div><div id="toast" role="status"></div><div id="milestone" role="status"></div><div id="update"></div></article>'
+export const screenEl = document.querySelector<HTMLElement>('#screen')!,
+  overlay = document.querySelector<HTMLElement>('#overlay')!,
+  toast = document.querySelector<HTMLElement>('#toast')!
+export function notify(msg: string) {
+  toast.textContent = msg
+  toast.classList.add('show')
+  clearTimeout(toastClock)
+  toastClock = setTimeout(() => toast.classList.remove('show'), 2200)
+}
+export function persist() {
+  try { saveError = !journal.write(save) }
+  catch (error) {
+    if (!(error instanceof TrialRulesPending)) throw error
+    // Another tab may have opened a trial before this tab warmed the catalogue.
+    void loadTrials().then(persist).catch(() => { saveError = true; notify(tr('saveFail')) })
+    return
+  }
+  if (saveError) notify(tr(journal.issue ?? 'saveFail'))
+}
+
+export function appearance() {
+  const p = save.profile
+  language(p.settings.language)
+  document.documentElement.lang = lng ? 'en' : 'zh-Hant-TW'
+  document.title = tr('title') + ' · Blockalchemy'
+  synth.sound = p.settings.sound
+  synth.music = p.settings.music
+  app.dataset.theme = String(p.theme)
+  app.dataset.pot = String(p.sky.pot)
+  app.toggleAttribute('data-reduced-motion', p.settings.reducedMotion)
+}
+export function paintHome() { return home(save, save.profile.preferredHero ?? 0) }
+export function showWelcome() {
+  const el = document.createElement('div')
+  const p = save.profile,
+    ready = claimableDust(p.daily)
+  el.className = 'welcome-back'
+  el.setAttribute('role', 'status')
+  el.innerHTML =
+    icon('gemdust', 24) +
+    '<div><b>' +
+    tr('welcomeBack') +
+    '</b><small>' +
+    tr('dustToday').replace('{n}', fmt(loginRewards[(p.login.streak - 1) % 7])) +
+    ' · ' +
+    tr('dustReady').replace('{n}', fmt(ready)) +
+    '</small></div>'
+  screenEl.querySelector('.studio .art-panel')?.append(el)
+  setTimeout(() => {
+    el.remove()
+    install.changed()
+  }, 6000)
+}
+
+// Count the visit once, including when the first input arrives during an idle import.
+const welcome = welcomeDue(save, Date.now())
+save.visits.opens++
+save.visits.lastActive = Date.now()
+visit(save)
+appearance()
+screenEl.className = 'view v-home'
+screenEl.innerHTML = paintHome()
+persist()
+if (welcome) showWelcome()
+if (journal.issue) notify(tr(journal.issue))
+window.addEventListener('pagehide', () => {
+  if (!document.hidden) save.visits.lastActive = Date.now()
+  persist()
+})
+
+export function cacheOffline() {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (updated) location.reload()
+  })
+  navigator.serviceWorker
+    .register('/sw.js')
+    .then((reg) => {
+      function ready() {
+        if (reg.waiting && navigator.serviceWorker.controller) {
+          pendingUpdate = reg.waiting
+          updated = true
+          document.querySelector('#update')!.innerHTML = btn('update', tr('updated'), 'pill')
+        }
+      }
+      ready()
+      reg.addEventListener('updatefound', () => reg.installing?.addEventListener('statechange', ready))
+    })
+    .catch(() => {})
+}

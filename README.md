@@ -21,6 +21,8 @@
 - 達成成就或每日任務時，頂端會出現小徽章，可以繼續落子。整局結算留下最高一手的盤面、算式與最接近的目標進度條。失敗時的分差顯示在鍋子下方。點書本可看本局統計、解鎖與角色經驗。「再來一局」沿用角色與火候，一鍵進入第一層小鍋。
 - 點一下可略過計分演出。「設定」可調整速度、音量、元素記號、震動及中英文。「減少動態」可讓場景、天氣和鍋主待機動畫靜止，系統的減少動態偏好也會生效。每次動作都存在目前瀏覽器，回到標題選「繼續煉成」即可接續。
 
+Android 返回鍵或瀏覽器上一頁可以關閉目前的詳情，再回上一層。冒險落子、商店、試煉、慢煉與教學中按返回會開啟暫停選單。從暫停進入設定，返回後可繼續同一局。
+
 ## 煉金試煉與月夜慢煉
 
 - **煉金試煉**有九張星圖，每張十關。用左右箭頭換章，點星圖節點選關。把托盤中最左邊的方塊放進亮框，旁邊的小方塊預告後續順序。書本圖示可查當關目標、配方與星等。前六章練習交叉、純色、附魔、石格、鍋主與觸媒組合。第七章消線後寶石會落到底部，第八章要填滿九格才能清線，第九章要同時取得純淨線並清掉全部石格。
@@ -71,6 +73,10 @@ npm.cmd run dev
 | `npm.cmd test` | 執行 Vitest 核心及存檔測試 |
 | `npm.cmd run build` | 產生 180／192／512 px 圖示與 iPhone 直式啟動畫面、編譯並建立版本化離線快取 |
 | `npm.cmd run preview` | 在本機檢查正式版與 service worker |
+| `npm.cmd run qa:audit` | 建置後，拍攝雙語、三種手機尺寸的正式版並檢查版面，輸出至 `docs/audit/` |
+| `npm.cmd run qa:load` | 在 Fast 3G 與四倍 CPU 降速下重測五次首頁冷啟動 |
+| `npm.cmd run qa:navigation` | 用瀏覽器返回鍵逐層操作，清除分頁後斷網重開，驗證四種模式實際落子 |
+| `npm.cmd run qa:report` | 讀取稽核與速度量測，重建縮圖牆及比較報告 |
 | `npm.cmd run qa:first-minute` | 在 390×844 清空本機驗收存檔，完成教學並量測點擊與畫面數。預覽使用 `npm.cmd run preview -- --port 4398`，或用 `QA_PORT` 指定連接埠 |
 | `npm.cmd run qa:loop` | 在同一個預覽測試航點長按、結算與重玩、安裝提示和回訪星砂 |
 | `npm.cmd run sim -- --runs 500 --heat 0 --alchemist apprentice` | 以相同種子分別跑基準與八種異變，每組 500 局，寫入 `sim-report.md` |
@@ -78,6 +84,10 @@ npm.cmd run dev
 | `npm.cmd run fuzz` | 跑 10,000 局冒險壓測及 500 場慢煉，檢查鍋滿、數值與存檔還原，寫入 `fuzz-report.md` |
 | `node --import tsx scripts/progression-qa.ts` | 在 4408 埠的本機正式版用固定 worker-1 重拍 R08 截圖，驗證滑動、領獎、試穿、異變與新章節。可用 `QA_PORT` 指定連接埠 |
 | `npm.cmd run monkey` | 針對 4406 埠的本機正式版連續隨機操作十分鐘，寫入 `monkey-report.md` |
+
+R09 的四個 QA 指令請依上表順序執行。腳本會自行啟動本機伺服器，一次使用一個固定 profile。若要重測修改前的數字，將 R08 正式版建置產物放在 `.qa/r09-baseline/`，再對 `qa:audit` 與 `qa:load` 各加上 `-- before`。審閱時可直接打開 [504 張雙語畫面縮圖](docs/audit/index.html)或[前後對照報告](docs/audit/report.md)。
+
+首頁先載入工坊所需的程式。點選模式或收藏時優先載入該頁，閒置時預載其餘內容。首次連線完成離線快取後，即使沒開過某個模式，也能在斷網時直接進入。
 
 R06 瀏覽器驗收先執行 `npm.cmd run build` 及 `npm.cmd run preview -- --host 127.0.0.1 --port 4406 --strictPort`。另一個終端可執行 `node --import tsx scripts/modes-qa.ts` 重拍本輪截圖、驗證窄版與存檔防護，或執行猴子測試。兩者使用固定的 worker-1 與 worker-2，只重設該 profile 中 4406 埠的本機測試資料。
 

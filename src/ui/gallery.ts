@@ -1,4 +1,3 @@
-import { skyLinks, titleName } from './progression'
 import { alchemists, bosses, type Run, type Offer, type NodeKind } from '../core/model'
 import { clearStars, level } from '../core/game'
 import { nodeKind } from '../core/route'
@@ -6,9 +5,7 @@ import { slots, rollCost } from '../core/shop'
 import {
   endlessFloor,
   endlessScore,
-  loginRewards,
   masteryLevel,
-  missionGoals,
   type Save,
 } from '../core/profile'
 import { bossText, heroText, potionText, relicText } from '../i18n/catalog'
@@ -16,18 +13,16 @@ import { keeperRules } from '../i18n/symbols'
 import { icon, handThumbnail } from '../render/art'
 import { heroArt, keeperArt, landmarkArt, relicArt } from '../render/portraits'
 import { specimen } from '../render/specimens'
-import { modeMiniature } from './modes'
-import { workshop, stall, chamber, outcome } from '../render/scenes'
+
+import { stall, chamber, outcome } from '../render/scenes'
 import { stageName } from './atlas'
 import { goalCards } from './loop'
 import { btn, bar, floor, fmt, formula, ib, lng, offerDesc, offerName, set, tr, txt } from './views'
 import {
   control,
   emblem,
-  gem,
   labelled,
   mistRule,
-  moonBadge,
   offerArt,
   offerRecipe,
   rarityName,
@@ -40,77 +35,6 @@ const artwork = (body: string, name: string, cls = '') => labelled(body, name, '
 const metric = (key: string, value: string, label: string) =>
   labelled(icon(key, 19) + '<b>' + value + '</b>', label + ' ' + value, 'metric')
 const foot = (a: string, label: string) => '<footer>' + btn(a, label + icon('arrow'), 'primary') + '</footer>'
-export function home(s: Save, hero: number) {
-  const p = s.profile,
-    streak = p.login.streak,
-    day = (Math.max(1, streak) - 1) % 7
-  const sel = s.run ? alchemists.indexOf(s.run.hero) : hero
-  const launch = s.run ? 'resume' : 'new',
-    name = tr(s.run ? 'resume' : 'adventure')
-  const missions = missionGoals(p.daily.day).filter((goal, i) => p.daily.progress[i] >= goal).length
-  const journal = (['tasks', 'codex', 'awards', 'looks', 'stats'] as const)
-    .map((k, i) => {
-      const count =
-        k === 'tasks' ? missions + '/3' : k === 'awards' && p.achievements.length ? p.achievements.length : ''
-      return control(
-        k,
-        emblem(['list', 'journal', 'award', 'gem', 'stats'][i], 38) +
-          (count !== '' ? '<small>' + count + '</small>' : ''),
-        tr(k) + (count !== '' ? ' ' + count : ''),
-        'journal-key',
-      )
-    })
-    .join('')
-  return (
-    '<header class="homebar">' +
-    skyLinks(p) +
-    (s.run ? control('new', icon('flask'), tr('newRun'), 'iconbtn') : '') +
-    ib('settings', 'gear', tr('settings')) +
-    '</header>' +
-    '<main class="studio"><div class="mast"><h1>' +
-    tr('title') +
-    '</h1><div class="wordmark">' +
-    tr('brand') +
-    '</div></div>' +
-    (p.sky.title >= 0 ? '<small class="worn-title">'+titleName(p.sky.title)+'</small>' : '') +
-    artwork(workshop(sel, p.sky.pot, p.sky.frame), tr('workshop') + ' · ' + txt(heroText[sel])) +
-    '<div class="studio-launch">' +
-    control(launch, modeMiniature('adventure') + '<strong>' + name + '</strong>', name, 'start-card') +
-    control(
-      'trials',
-      modeMiniature('trials') + '<b>' + tr('trials') + '</b>',
-      tr('trials'),
-      'mode-card trial-card',
-    ) +
-    control('zen', modeMiniature('zen') + '<b>' + tr('zen') + '</b>', tr('zen'), 'mode-card zen-card') +
-    control(
-      'daily',
-      moonBadge(p.daily.played) + '<b>' + tr('daily') + '</b>',
-      tr('daily') + ' · ' + tr(p.daily.played ? 'played' : 'unplayed'),
-      'moon-card',
-    ) +
-    '</div>' +
-    control(
-      'loginInfo',
-      icon('gemdust', 19) +
-        '<span class="gem-track">' +
-        loginRewards.map((_, i) => gem(i <= day, i === 6 ? 2 : 0, 24)).join('') +
-        '</span><b>' +
-        streak +
-        '</b>',
-      tr('streak').replace('{n}', fmt(streak)) +
-        ' · ' +
-        tr('loginGift').replace('{n}', fmt(loginRewards[day])),
-      'streak-track',
-    ) +
-    '<nav class="journal-rail" aria-label="' +
-    tr('journal') +
-    '">' +
-    journal +
-    '</nav></main>'
-  )
-}
-
 const startingRecipes = [
   '',
   '',

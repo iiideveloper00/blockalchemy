@@ -10,7 +10,8 @@ import { heroArt, plateDefs } from './portraits'
 import { biomes, landscape } from './biomes'
 import { floor, fmt, formula, lng, tr, txt } from '../ui/views'
 
-export const gameUrl = 'https://blockalchemy-six.vercel.app'
+import { gameUrl } from '../core/links'
+export { gameUrl } from '../core/links'
 async function raster(body: string, width: number, height: number) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${enamelDefs}${plateDefs}${body}</svg>`
   const img = new Image()

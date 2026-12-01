@@ -11,3 +11,7 @@ coverage/
 .claude/
 
 .vercel
+docs/audit/screens/*
+!docs/audit/screens/zh-looks-0-390.jpg
+docs/audit/baseline/*
+!docs/audit/baseline/zh-looks-0-390.jpg

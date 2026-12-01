@@ -1,0 +1,47 @@
+[
+  {
+    "fcp": 1632,
+    "ready": 1553,
+    "gzip": 125076,
+    "files": [
+      "/assets/index-C08cxLDx.js"
+    ],
+    "interactive": 1948
+  },
+  {
+    "fcp": 1180,
+    "ready": 1152,
+    "gzip": 125076,
+    "files": [
+      "/assets/index-C08cxLDx.js"
+    ],
+    "interactive": 1331
+  },
+  {
+    "fcp": 1176,
+    "ready": 1147,
+    "gzip": 125076,
+    "files": [
+      "/assets/index-C08cxLDx.js"
+    ],
+    "interactive": 1343
+  },
+  {
+    "fcp": 1196,
+    "ready": 1164,
+    "gzip": 125076,
+    "files": [
+      "/assets/index-C08cxLDx.js"
+    ],
+    "interactive": 1361
+  },
+  {
+    "fcp": 1208,
+    "ready": 1179,
+    "gzip": 125076,
+    "files": [
+      "/assets/index-C08cxLDx.js"
+    ],
+    "interactive": 1358
+  }
+]

@@ -1,5 +1,5 @@
 import { frameArt } from '../render/skyArt'
-import { liveBadge } from './progression'
+import { liveBadge } from './skyBadges'
 import { alchemists, enchants, potions, type Run, type Tile, type Offer } from '../core/model'
 import { anyMove, handScore, level, visible } from '../core/game'
 import { form } from '../core/shapes'
@@ -12,73 +12,11 @@ import { waymark } from '../render/atlas'
 import { relicElement, setCounts } from '../core/relics'
 import { slots } from '../core/shop'
 import { masteryLevel, masteryThresholds, type Save } from '../core/profile'
-import { enchantText, heroText, potionText, relicText, type Entry } from '../i18n/catalog'
-import { strings, sets, statKeys, type Key } from '../i18n/ui'
+import { enchantText, heroText, potionText, relicText } from '../i18n/catalog'
 import { icon, tileSvg } from '../render/art'
-export type Screen =
-  | 'road'
-  | 'trials' | 'trial' | 'zen'
-  | 'clear'
-  | 'home'
-  | 'tutorial'
-  | 'departure'
-  | 'route'
-  | 'event'
-  | 'reward'
-  | 'camp'
-  | 'choose'
-  | 'intro'
-  | 'play'
-  | 'shop'
-  | 'end'
-  | 'tasks'
-  | 'awards'
-  | 'codex'
-  | 'looks'
-  | 'stats'
-  | 'settings'
-  | 'bag'
-export let lng: 0 | 1 = 0
-export const language = (lang: 'zh' | 'en') => {
-  lng = lang === 'en' ? 1 : 0
-}
-export const tr = (k: Key) => strings[k][lng] as string
-export const txt = (e: Entry, desc = false) => e[lng + (desc ? 2 : 0)]
-export const set = (k: keyof typeof sets, i: number) => sets[k][i]?.[lng] ?? ''
-const numberFormats = ['zh-TW', 'en-US'].map(
-  (locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 6 }),
-)
-export const fmt = (n: number) => numberFormats[lng].format(n)
+import { tr, set, fmt, txt, ib, btn } from './common'
+export * from './common'
 export const floor = (r: Run) => tr('floor').replace('{n}', String(level(r)))
-export function btn(action: string, label: string, cls = 'btn', n?: number, disabled = false) {
-  return (
-    '<button type="button" class="' +
-    cls +
-    '" data-act="' +
-    action +
-    '" ' +
-    (n === undefined ? '' : 'data-n="' + n + '" ') +
-    (disabled ? 'disabled' : '') +
-    '>' +
-    label +
-    '</button>'
-  )
-}
-export function ib(action: string, key: string, label: string, n?: number) {
-  return (
-    '<button class="iconbtn" data-act="' +
-    action +
-    '" aria-label="' +
-    label +
-    '" title="' +
-    label +
-    '" ' +
-    (n === undefined ? '' : 'data-n="' + n + '"') +
-    '>' +
-    icon(key) +
-    '</button>'
-  )
-}
 export const lead = (key: string, title: string, sub = '') =>
   '<div class="lead"><div class="seal">' +
   icon(key, 34) +
@@ -87,19 +25,8 @@ export const lead = (key: string, title: string, sub = '') =>
   '</h1>' +
   (sub ? '<p>' + sub + '</p>' : '') +
   '</div>'
-export const row = (a: string, b: string) =>
-  '<div class="row"><span>' + a + '</span><strong>' + b + '</strong></div>'
-export const tag = (key: string, str: string) => '<span class="tag">' + icon(key, 15) + str + '</span>'
-export const bar = (title: string, back = 'back', right = '') =>
-  '<header class="bar">' +
-  ib(back, 'back', tr('back')) +
-  '<strong>' +
-  title +
-  '</strong>' +
-  (right || '<i></i>') +
-  '</header>'
 export const badge = (key: string, id = 0) =>
-  '<span class="badge tint' + (id % 4) + '">' + icon(key, 23) + '</span>'
+  '<span class="badge tint' + (id % 4) + '">' + (key.startsWith('relic-') ? relicArt(Number(key.slice(6)), 23) : icon(key, 23)) + '</span>'
 export function masteryCard(s: Save, hero: number, interactive = false) {
   const xp = s.profile.mastery[hero],
     lv = masteryLevel(xp),
@@ -340,45 +267,6 @@ export const offerDesc = (o: Offer) =>
       : o.kind === 'enchant'
         ? txt(enchantText[o.id], true)
         : tr(o.kind === 'add' ? 'addInfo' : 'removeInfo')
-export function settings(s: Save, backup = false) {
-  const st = s.profile.settings
-  const range = (k: 'music' | 'sound') =>
-    '<label class="range"><span>' +
-    tr(k) +
-    '</span><input aria-label="' +
-    tr(k) +
-    '" type="range" min="0" max="100" value="' +
-    Math.round(st[k] * 100) +
-    '" data-range="' +
-    k +
-    '"></label>'
-  return (
-    bar(tr('settings')) +
-    '<div class="scroll"><div class="panel">' +
-    row(tr('lang'), btn('lang', tr('languageName'), 'pill')) +
-    row(tr('speed'), btn('speed', st.speed + '×', 'pill')) +
-    row(tr('haptic'), btn('haptic', tr(st.vibration ? 'on' : 'off'), 'pill')) +
-    row(tr('reducedMotion'), btn('reducedMotion', tr(st.reducedMotion ? 'on' : 'off'), 'pill')) +
-    row(tr('marks'), btn('marks', tr(st.marks ? 'on' : 'off'), 'pill')) +
-    range('music') +
-    range('sound') +
-    '</div>' +
-    btn('learn', icon('book') + tr('learn'), 'btn') +
-    (backup ? btn('backup',icon('rotate') + tr('backup'),'btn') : '') +
-    '</div>'
-  )
-}
-export function stats(s: Save) {
-  const p = s.profile
-  return (
-    bar(tr('stats')) +
-    '<div class="scroll"><div class="panel">' +
-    statKeys.map((k, i) => row(set('stats', i), fmt(p.stats[k]))).join('') +
-    row(tr('endDepth'), fmt(p.endless.floor)) +
-    row(tr('endPoints'), fmt(p.endless.score)) +
-    '</div></div>'
-  )
-}
 export function pouch(r: Run, action = '', marks = true, exclude = -1, material = 0) {
   return (
     '<div class="pouch">' +

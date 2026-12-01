@@ -70,10 +70,10 @@ export function horizon(r: Run, resonance: string, anomaly = '') {
   const mark = r.boss ? 'citadel' : kind === 'elite' ? 'elite' : kind === 'large' ? 'grand' : 'pot'
   return `<header class="horizon" style="--sky:${biomes[biome][0]};--glint:${biomes[biome][2]}" data-biome="${biome}">
     <div class="panorama" aria-hidden="true">${landscape(biome)}</div><div class="weather" aria-hidden="true"></div>
-    <div class="horizon-tools">${ib('pause', 'pause', tr('pause'))}${control('bag', icon('bag', 17) + '<b id="wallet">' + fmt(r.gold) + '</b>', tr('bag') + ' · ' + tr('gold') + ' ' + r.gold, 'gold')}</div>
+    <div class="horizon-tools">${ib('pause', 'pause', tr('pause'))}${control('bag', icon('bag', 17) + '<b id="wallet">' + fmt(r.gold) + '</b>', tr('bag') + ' · ' + tr('gold') + ' ' + r.gold, 'gold')}${anomaly}${resonance}</div>
     <div class="region-title"><small>${icon('compass', 13)} ${String(layer).padStart(2, '0')} <i></i> ${icon(mark, 14)} ${stage}</small><b>${regionNames[biome][lng]}</b></div>
     ${king >= 0 ? control('stageRule', '<span class="keeper-figure">' + keeperArt(king, 82) + '</span>' + ruleSeal(r, r.boss!), stage + ' · ' + txt(bossText[king], true), 'keeper-key') : ''}
-    ${anomaly}${resonance}</header>`
+    </header>`
 }
 export function chainLabel(r: Run) {
   const count = movesUntilBreak(r)

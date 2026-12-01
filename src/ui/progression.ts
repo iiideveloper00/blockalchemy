@@ -1,4 +1,4 @@
-import { seasonDate, mutations, weekly, type Mutation } from '../core/calendar'
+import { seasonDate, mutations, type Mutation } from '../core/calendar'
 import {
   edition,
   equipped,
@@ -11,7 +11,7 @@ import {
   type Reward,
 } from '../core/progression'
 import type { Profile } from '../core/profile'
-import { skyWords, lookNames, seasonNames, skyEvents, starTitles } from '../i18n/progression'
+import { lookNames, seasonNames, skyEvents } from '../i18n/progression'
 import { icon, tileSvg } from '../render/art'
 import { boardInks, boardEtch } from '../render/finishes'
 import { eventMedal, frameArt, giftArt, lookArt, potArt, skyChart } from '../render/skyArt'
@@ -19,30 +19,14 @@ import { figure } from '../render/alchemists'
 import { bar, fmt, ib, lng, set, tr } from './views'
 import { control, labelled, strip } from './illustrations'
 
-export const word = (key: keyof typeof skyWords, n?: number) => skyWords[key][lng].replace('{n}', String(n))
-export const titleName = (id: number) => starTitles[id]?.[lng] ?? ''
+import { word, titleName } from './skyBadges'
+
 const rewardName = (r: Reward, plate: number) =>
   r.kind === 'look'
     ? lookNames[r.value][lng]
     : r.kind === 'title'
       ? titleName(plate * 4 + r.value)
       : (r.kind === 'dust' ? tr('sand') : word('tickets')) + ' × ' + r.value
-export const nextTier = (p: Profile) => {
-  const i = edition(p.sky.season).rewards.findIndex((_, i) => !p.sky.claimed.includes(i))
-  return i < 0 ? 39 : i
-}
-export function skyLinks(p: Profile) {
-  const m = weekly(),
-    ready = p.sky.xp >= (nextTier(p) + 1) * tierXP && p.sky.claimed.length < 40
-  return (
-    control(
-      'road',
-      icon('star', 19) + '<b>' + word('road') + '</b>' + (ready ? '<i></i>' : ''),
-      word('road'),
-      'sky-key',
-    ) + control('weekly', eventMedal(m, 44), word('weekly') + ' · ' + skyEvents[m][lng], 'sky-key sky-week')
-  )
-}
 export function eventDetail(p: Profile, m: Mutation) {
   const id = mutations.indexOf(m)
   return (
@@ -87,20 +71,7 @@ export function eventDetail(p: Profile, m: Mutation) {
     '</small>'
   )
 }
-export function liveBadge(r: import('../core/model').Run) {
-  const m = r.mutation
-  if (!m) return ''
-  const current =
-    m === 'aurora'
-      ? icon(['fire', 'drop', 'leaf', 'metal'][r.turn % 4], 15)
-      : m === 'tide'
-        ? String(4 - (r.turn % 4))
-        : m === 'comet' && r.steps <= 4
-          ? '×1.4'
-          : ''
-  return control('runWeek', eventMedal(m, 30) + current, skyEvents[m][lng], 'run-week')
-}
-export function starPath(p: Profile, focus: number, received: boolean) {
+export function starPath(p: Profile, focus: number, received: boolean, back = 'home') {
   const s = p.sky,
     { plate, rewards } = edition(s.season),
     r = rewards[focus]
@@ -136,7 +107,7 @@ export function starPath(p: Profile, focus: number, received: boolean) {
     .map((_, i) => (i ? 'L' : 'M') + (44 + 80 * i) + ' ' + (32 + [17, 0, 14, 35, 25, 6][i % 6]))
     .join(' ')
   return (
-    bar(word('road'), 'home', ib('starHelp', 'book', tr('details'))) +
+    bar(word('road'), back, ib('starHelp', 'book', tr('details'))) +
     '<main class="star-almanac"><div class="season-line"><span>' +
     word('season', s.season + 1) +
     '</span><span>' +

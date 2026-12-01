@@ -15,6 +15,7 @@ try {
   const day = '2026-12-02',
     errors: string[] = []
   page.setDefaultTimeout(8000)
+  page.setDefaultNavigationTimeout(30000)
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())
   })
@@ -33,7 +34,14 @@ try {
   const read = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!) as Save, saveKey)
   const act = (a: string, n?: number) =>
     page.locator('[data-act="' + a + '"]' + (n === undefined ? '' : '[data-n="' + n + '"]')).last()
-  const click = (a: string, n?: number) => act(a, n).tap()
+  const click = async (a: string, n?: number) => {
+    await act(a, n).tap()
+    const destination: Record<string,string> = {
+      home: 'home', looks: 'looks', road: 'road', zen: 'zen', daily: 'route',
+      openTrial: 'trial', trials: 'trials',
+    }
+    if (destination[a]) await page.locator('.v-' + destination[a]).waitFor()
+  }
   const shot = (name: string) => page.screenshot({ path: 'docs/screenshots/r08-' + name + '.png' })
   async function fits() {
     const outside = await page.evaluate(() => {
