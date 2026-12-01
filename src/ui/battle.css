@@ -346,37 +346,6 @@
 .slots {
   position: relative;
 }
-.hud-tip {
-  display: none;
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 2px);
-  transform: translateX(-50%);
-  z-index: 5;
-  padding: 3px 5px;
-  background: #12222cf5;
-  border: 1px solid #9a9172;
-  border-radius: 4px;
-  color: #f4deb0;
-  font: 500 10px/1.15 system-ui;
-  white-space: nowrap;
-  pointer-events: none;
-}
-.hud-guide .hud-tip {
-  display: block;
-}
-.hud-guide #steps .hud-tip,
-.hud-guide #chain .hud-tip {
-  left: auto;
-  right: calc(100% + 2px);
-  bottom: 0;
-  transform: none;
-}
-.hud-guide .compact .hud-tip,
-.hud-guide .ledger-mark .hud-tip {
-  left: 0;
-  transform: none;
-}
 .inventory {
   justify-content: space-between;
   align-items: center;

@@ -1,6 +1,8 @@
 import type { Run } from '../core/model'
 import { dayKey } from '../core/model'
 import { hintCost, trialProgress, trialStars, type Modes, type Trial } from '../core/modes'
+import type { Save } from '../core/profile'
+import { goalCards } from './loop'
 import { chapters, goalNames } from '../i18n/modes'
 import { bossText, enchantText, relicText } from '../i18n/catalog'
 import { landscape } from '../render/biomes'
@@ -108,7 +110,8 @@ export function trialRules(t: Trial) {
       .join('')
   )
 }
-export function modeBoard(r: Run, t: Trial | null, m: Modes, marks: boolean) {
+export function modeBoard(r: Run, t: Trial | null, s: Save) {
+  const m = s.modes, marks = s.profile.settings.marks
   const chapter = t ? Math.floor(t.id / 10) : 5
   const metric = (key: string, label: string, n: string) =>
     `<span title="${label}" aria-label="${label} ${n}">${icon(key, 19)}<b>${n}</b></span>`
@@ -130,7 +133,8 @@ export function modeBoard(r: Run, t: Trial | null, m: Modes, marks: boolean) {
       bar(title, 'trials') +
       `<section class="trial-verdict"><div class="award-scene">${landscape(chapter)}
       <div class="award-face">${modeMiniature('trials')}</div></div>${stars(rating, 3, 44)}<h1>${tr(rating ? 'trialSeal' : 'trialMiss')}</h1>
-      <div class="mode-metrics">${metric('sand', tr('moves'), String(r.turn))}${metric(goalIcons[t.goal], name, fmt(t.goal === 'empty' ? r.board.filter(Boolean).length : trialProgress(t, r)))}</div></section>
+      <div class="mode-metrics">${metric('sand', tr('moves'), String(r.turn))}${metric(goalIcons[t.goal], name, fmt(t.goal === 'empty' ? r.board.filter(Boolean).length : trialProgress(t, r)))}</div>
+      ${goalCards(s, s.profile.preferredHero ?? 0, chapter)}</section>
       <footer>${rating && t.id < 59 ? btn('openTrial', tr('nextTrial') + icon('next'), 'primary', t.id + 1) : ''}
       ${btn('trialReset', icon('rotate') + tr('retryTrial'), 'btn')}${btn('trials', icon('compass') + tr('trialMap'), 'textbtn')}</footer>`
     )

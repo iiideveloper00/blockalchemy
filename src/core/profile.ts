@@ -28,7 +28,7 @@ export type Stats = {
   potions: number
 }
 export type Daily = { day: string; progress: number[]; claimed: boolean[]; best: number; played: boolean }
-export type Tip = 'shop' | 'boss' | 'potion' | 'hud'
+export type Tip = 'shop' | 'boss' | 'potion' | 'hud' | 'route'
 export type Profile = {
   preferredHero?: number
   sand: number
@@ -50,6 +50,7 @@ export type Profile = {
   daily: Daily
 }
 export type Save = {
+  visits: { opens: number; lastActive: number; firstLayer: boolean; dismissedAt: number; awaitingFirstMap: boolean }
   modes: Modes
   version: 4
   recordAtStart: number
@@ -111,6 +112,7 @@ export function today(day = dayKey()): Daily {
 }
 export function fresh(day = dayKey()): Save {
   return {
+    visits: { opens: 0, lastActive: 0, firstLayer: false, dismissedAt: 0, awaitingFirstMap: false },
     modes: freshModes(),
     version: 4,
     recordAtStart: 0,
@@ -158,6 +160,7 @@ export function decodeSave(raw: string, day = dayKey()): Save {
   const save = {
     ...base,
     ...old,
+    visits: { ...base.visits, ...old.visits },
     version: 4,
     recordAtStart: old.recordAtStart ?? p.stats?.best ?? 0,
     profile: {

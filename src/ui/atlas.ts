@@ -1,5 +1,5 @@
 import { bosses, enchants, potions, type NodeKind, type Run } from '../core/model'
-import { accessible, nodeKind } from '../core/route'
+import { accessible, nodeKind, ordinary } from '../core/route'
 import { eventArt, keeperArt, landmarkArt, relicArt, vista } from '../render/portraits'
 import { keeperRules, nodeBadges, eventDeals } from '../i18n/symbols'
 import { level } from '../core/game'
@@ -29,7 +29,7 @@ function medallion(kind: NodeKind, size = 36) {
     '</span>'
   )
 }
-export function atlas(r: Run, focus: number) {
+export function atlas(r: Run, focus: number, guide = false) {
   const route = r.route,
     depth = route.path.length,
     choices = route.rows[depth]
@@ -82,6 +82,7 @@ export function atlas(r: Run, focus: number) {
         (kind === 'boss' ? keeperArt(bossIndex, 64) : landmarkArt(kind, 54)) +
         '</i>' +
         (visited ? '<em>' + icon('check', 10) + '</em>' : '') +
+        (guide && available && i === col ? '<span class="route-guide">' + icon('hand', 26) + tr('chartPick') + '</span>' : '') +
         '</button>'
     })
   }
@@ -131,7 +132,9 @@ export function atlas(r: Run, focus: number) {
     btn('stopInfo', icon('book', 16) + tr('details'), 'pill', col) +
     '</section>' +
     '<footer>' +
-    btn('travel', tr('sail') + ' · ' + txt(nodeText[selected]) + icon('arrow'), 'primary', col) +
+    (focus >= 0 && !ordinary(selected)
+      ? btn('travel', tr('sail') + ' · ' + txt(nodeText[selected]) + icon('arrow'), 'primary', col)
+      : '<small class="route-caption">' + icon('hand', 16) + tr('holdNode') + '</small>') +
     '</footer>'
   )
 }

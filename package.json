@@ -8,6 +8,8 @@
     "build": "node scripts/icons.mjs && tsc --noEmit && vite build && node scripts/precache.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
+    "qa:first-minute": "tsx scripts/first-minute.ts",
+    "qa:loop": "tsx scripts/loop-qa.ts",
     "test": "vitest run",
     "sim": "tsx scripts/sim.ts",
     "fuzz": "tsx scripts/fuzz.ts",

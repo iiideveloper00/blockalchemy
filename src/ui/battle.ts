@@ -8,11 +8,9 @@ import { figure, type Mood } from '../render/alchemists'
 import { keeperArt } from '../render/portraits'
 import { icon } from '../render/art'
 import { control, labelled, strip } from './illustrations'
-import type { Key } from '../i18n/ui'
 import { fmt, formula, ib, lng, tr, txt } from './views'
 import { stageName } from './atlas'
 
-export const tip = (key: Key) => `<i class="hud-tip" aria-hidden="true">${tr(key)}</i>`
 export function portrait(r: Run, mood: Mood) {
   const id = alchemists.indexOf(r.hero)
   const label =
@@ -89,8 +87,7 @@ export function chainLabel(r: Run) {
         ? '<i class="fuse">' +
           Array.from({ length: Math.min(5, count) }, () => '<i></i>').join('') +
           '</i>'
-        : '') +
-      tip('combo'),
+        : ''),
     name,
     (r.combo >= 2 ? 'hot ' : '') + (r.combo && count === 1 ? 'fragile' : ''),
   )
@@ -105,8 +102,8 @@ export function instrumentFormula(chips?: number, mult?: number, score?: number)
     return formula(chips, mult, score)
   const rounded =
     chips !== undefined && mult !== undefined && (chips * Math.round(mult * 1e6)) % 1e6 !== 0
-  const power = labelled(icon('flask', 16) + tip('power'), tr('power'), 'power-mark')
-  const times = labelled('×' + tip('mult'), tr('mult'), 'times-mark')
+  const power = labelled(icon('flask', 16), tr('power'), 'power-mark')
+  const times = labelled('×', tr('mult'), 'times-mark')
   const answer = chips === undefined || mult === undefined ? '—' : '+' + fmt(handScore(chips, mult))
   return (
     (rounded ? '⌊' : '') +

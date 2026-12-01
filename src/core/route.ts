@@ -3,6 +3,7 @@ import { grant, slots } from './shop'
 import { has, relics } from './relics'
 
 const stops = ['chest', 'shop', 'event', 'camp'] as const
+export const ordinary = (kind?: NodeKind) => kind === 'small' || kind === 'large'
 export function chart(seed: number, floor: number): Route {
   // Independent chart stream: purchases and previews cannot reroll geography.
   const source = { rng: hash(seed + '/atlas/' + floor) }

@@ -18,6 +18,7 @@ import { specimen } from '../render/specimens'
 import { modeMiniature } from './modes'
 import { workshop, stall, chamber, outcome } from '../render/scenes'
 import { stageName } from './atlas'
+import { goalCards } from './loop'
 import { btn, bar, floor, fmt, formula, ib, lng, offerDesc, offerName, set, tr, txt } from './views'
 import {
   control,
@@ -455,7 +456,7 @@ export function result(s: Save, r: Run) {
     '</div></div>' +
     '<div class="medal-grid">' +
     metrics +
-    '</div></main><footer class="result-actions">' +
+    '</div>' + goalCards(s, alchemists.indexOf(r.hero)) + '</main><footer class="result-actions">' +
     btn('retry', icon('rotate') + tr('retry'), 'primary') +
     (won ? control('endless', icon('infinity'), tr('endless'), 'action-tile') : '') +
     control('share', icon('share'), tr('share'), 'action-tile') +

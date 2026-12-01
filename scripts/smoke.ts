@@ -203,27 +203,10 @@ try {
   await tapBoard(6, 5)
   await page.locator('.brew-banner.chain').waitFor()
   await page.locator('.brew-banner.perfect').waitFor()
-  await click('start')
-  await page.locator('.v-route').waitFor()
-  for (const [w, h] of [
-    [360, 640],
-    [390, 844],
-    [430, 932],
-    [1024, 768],
-    [390, 844],
-  ]) {
-    await page.setViewportSize({ width: w, height: h })
-    await checkFit()
-    if (w === 360) await shot('route-360x640')
-  }
-  const opening = (await read()).run!
-  await by('focusNode', opening.route.rows[0].indexOf('small')).click()
-  await shot('route')
-  await click('forecast')
+  await page.locator('.v-play').waitFor()
+  await by('potion', 0).click()
   await page.getByRole('dialog').waitFor()
   await click('close')
-  await click('travel')
-  await enter()
   let purchased = false,
     refreshed = false
   for (let step = 0; step < 125; step++) {
@@ -243,6 +226,22 @@ try {
       }
       await click('next')
       const a = (await read()).run!
+      for (const [w, h] of [
+        [360, 640],
+        [390, 844],
+        [430, 932],
+        [1024, 768],
+        [390, 844],
+      ]) {
+        await page.setViewportSize({ width: w, height: h })
+        await checkFit()
+        if (w === 360) await shot('route-360x640')
+      }
+      await page.locator('.route-guide').waitFor()
+      await page.screenshot({path: resolve(root, 'docs/screenshots/r07-route-guide.png')})
+      await click('forecast')
+      await page.getByRole('dialog').waitFor()
+      await click('close')
       await travel(a.route.rows[1].indexOf('elite'))
       await enter()
       continue
@@ -406,7 +405,7 @@ try {
   await shot('endless-result')
   assert.equal((await read()).profile.endless.score, 1235)
   await click('retry')
-  assert.equal((await read()).run!.phase, 'route')
+  assert.equal((await read()).run!.phase, 'play')
   // Recheck R02 spectacle boundaries on the published UI using a four-line hand.
   const crescendo = newRun(731)
   chooseNode(crescendo, crescendo.route.rows[0].indexOf('small'))
@@ -428,10 +427,12 @@ try {
   await tapBoard(0, 2)
   assert((await page.locator('#estimate').innerText()).includes('57,280'))
   await shot('tap-clear-preview')
-  await tapBoard(0, 2)
-  await page.locator('.slot.proc').first().waitFor()
-  await page.locator('.brew-banner.multi').waitFor()
-  await page.locator('.score-float.tier-3:visible').waitFor()
+  await Promise.all([
+    page.waitForFunction(() => !!document.querySelector('.slot.proc')),
+    page.waitForFunction(() => !!document.querySelector('.brew-banner.multi')),
+    page.waitForFunction(() => !!document.querySelector('.score-float.tier-3:not([hidden])')),
+    tapBoard(0, 2),
+  ])
   await settle()
   assert.equal((await read()).run!.last!.score, 57280)
   for (const pulse of [9, 22, [22, 24, 35], [38, 24, 65], [24, 32, 42, 35, 74]])

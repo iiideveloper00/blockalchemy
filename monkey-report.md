@@ -4,11 +4,11 @@
 
 | 指標 | 結果 |
 | --- | ---: |
-| 連續操作秒數 | 600.00 |
-| 觸控點擊／拖曳 | 4913／749 |
+| 連續操作秒數 | 600.10 |
+| 觸控點擊／拖曳 | 4866／719 |
 | 重新整理／離線重載 | 27／14 |
-| 畫面或存檔發生變化 | 3519 |
+| 畫面或存檔發生變化 | 3496 |
 | 主控台與頁面例外 | 0 |
 | 卡住畫面 | 0 |
 
-造訪畫面：awards、bag、camp、choose、clear、codex、end、event、home、intro、looks、play、play hud-guide、reward、route、settings、shop、stats、tasks、trial、trials、tutorial、zen。
+造訪畫面：awards、bag、camp、choose、clear、codex、departure、end、event、home、intro、looks、play、play impact、reward、route、settings、shop、stats、trial、trials、tutorial、zen。

@@ -5,7 +5,7 @@ import { heroArt, relicArt, vista } from '../render/portraits'
 import { specimen } from '../render/specimens'
 import { control, labelled, rim } from './illustrations'
 import { glyphs, palette } from '../render/art'
-import { tip, portrait, restingMood, horizon, chainLabel, instrumentFormula } from './battle'
+import { portrait, restingMood, horizon, chainLabel, instrumentFormula } from './battle'
 import { waymark } from '../render/atlas'
 import { relicElement, setCounts } from '../core/relics'
 import { slots } from '../core/shop'
@@ -18,6 +18,7 @@ export type Screen =
   | 'clear'
   | 'home'
   | 'tutorial'
+  | 'departure'
   | 'route'
   | 'event'
   | 'reward'
@@ -190,7 +191,7 @@ export function game(s: Save, r: Run, step: number, targeting: string) {
           'potion',
           specimen('potion', potions.indexOf(it), 32),
           txt(potionText[potions.indexOf(it)]),
-          'slot filled',
+          'slot filled' + (!s.profile.tips.includes('potion') && i === 0 ? ' discover-potion' : ''),
           i,
         )
       : '<button class="slot" data-act="potion" data-n="' +
@@ -218,12 +219,10 @@ export function game(s: Save, r: Run, step: number, targeting: string) {
     tr('relic') +
     '">' +
     relicButtons +
-    tip('relic') +
     '</div><div class="slots potions" role="group" aria-label="' +
     tr('item') +
     '">' +
     potButtons +
-    tip('item') +
     '</div></div>'
   const shapes = r.tray.map((t, i) => (t && visible(r, i) ? form(t, r.boss === 'mirror') : null))
   const trayStyle =
@@ -256,7 +255,7 @@ export function game(s: Save, r: Run, step: number, targeting: string) {
     portrait(r, restingMood(r)) + '</div>' +
     (tutorial ? '' : waymark(p.seals[hero] || masteryLevel(p.mastery[hero]), hero, 17)) +
     '</div><div class="score-dial"><div class="scorerow">' +
-    labelled(icon('target', 19) + tip('score'), tr('score') + ' / ' + tr('objective'), 'aim-mark') +
+    labelled(icon('target', 19), tr('score') + ' / ' + tr('objective'), 'aim-mark') +
     '<strong id="score">' +
     fmt(r.score) +
     '</strong>' +
@@ -272,7 +271,6 @@ export function game(s: Save, r: Run, step: number, targeting: string) {
     '<b>' +
     r.steps +
     '</b>' +
-    tip('moves') +
     '</span><div id="chain">' +
     chainLabel(r) +
     '</div></div></section>' +
@@ -284,14 +282,14 @@ export function game(s: Save, r: Run, step: number, targeting: string) {
     tr('ledger') +
     '">' +
     '<span class="ledger-mark">' +
-    labelled(icon('journal', 16) + tip('ledger'), tr('ledger')) +
+    labelled(icon('journal', 16), tr('ledger')) +
     '<small id="proc"></small></span>' +
     '<b id="math" title="' +
     tr('rounded') +
     '">' +
     instrumentFormula(r.last?.chips, r.last?.mult, r.last?.score) +
     '</b></div><div class="gamebottom"><div class="sectionhead compact"><h2>' +
-    labelled(icon('grid', 14) + tip('tray'), tr('tray')) +
+    labelled(icon('grid', 14), tr('tray')) +
     '</h2><small id="hint">' +
     targeting +
     '</small></div><div class="tray" role="group" aria-label="' +

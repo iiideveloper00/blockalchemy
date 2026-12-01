@@ -2,6 +2,8 @@ import { relicArt } from './portraits'
 import { form } from '../core/shapes'
 import type { BestHand, Tile } from '../core/model'
 const paths: Record<string, string> = {
+  addHome: 'M3 3h18v18H3zM7 12h10m-5-5v10',
+  download: 'M12 2v13m-5-5 5 5 5-5M4 17v4h16v-4',
   rod: 'M2 9h20v6H2zM7 9v6m5-6v6m5-6v6',
   chain: 'm8 8 3-3q5-4 8 0t-1 8l-4 4m1-5-4 5q-5 4-8-1t3-9l3-2',
   rock: 'm3 16 4-10 8-3 6 8-4 9H6zM7 6l5 5 9 0m-9 0 5 9',

@@ -3,6 +3,9 @@ import './ui/atlas.css'
 import './ui/gallery.css'
 import './ui/battle.css'
 import './ui/modes.css'
+import './ui/loop.css'
+import { departure, installArt } from './ui/loop'
+import { claimableDust, completedMissions, installDue, welcomeDue } from './core/loop'
 import { modeBoard, trialAtlas, trialRules } from './ui/modes'
 import {
   newZen,
@@ -30,11 +33,12 @@ import { setCounts, themesByElement } from './core/relics'
 import { events } from './core/events'
 import { atlas, encounterScreen, relicTheme, stageName } from './ui/atlas'
 import { chooseNode, nearestPlacement } from './core/game'
-import { camp, collect } from './core/route'
+import { camp, collect, nodeKind, ordinary } from './core/route'
 import { eventChoice } from './core/events'
 import {
   claim,
   loginRewards,
+  missionGoals,
   masteryLevel,
   endlessFloor,
   endlessScore,
@@ -44,7 +48,6 @@ import {
   selectTheme,
   sync,
   visit,
-  type Tip,
   type Save,
 } from './core/profile'
 import { alchemists, bosses, dayKey, enchants, potions, type Run } from './core/model'
@@ -77,6 +80,9 @@ import * as v from './ui/views'
 import { btn, fmt, set, tr, txt, type Screen } from './ui/views'
 const journal = new SaveJournal(() => localStorage)
 let save: Save = journal.load()
+let welcome = welcomeDue(save, Date.now())
+save.visits.opens++
+save.visits.lastActive = Date.now()
 let chapter = Math.floor((save.modes.trial?.id ?? 0) / 10)
 let trialRun: Run | null = null
 const currentTrial = () => trialCatalog[save.modes.trial!.id]
@@ -85,7 +91,7 @@ const synth = new Synth()
 app.innerHTML =
   enamelDefs +
   plateDefs +
-  '<div class="sky" aria-hidden="true"></div><article class="shell"><div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div id="screen"></div><div id="overlay"></div><div id="toast" role="status"></div><div id="update"></div></article>'
+  '<div class="sky" aria-hidden="true"></div><article class="shell"><div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div id="screen"></div><div id="overlay"></div><div id="toast" role="status"></div><div id="milestone" role="status"></div><div id="update"></div></article>'
 const screenEl = document.querySelector<HTMLElement>('#screen')!,
   overlay = document.querySelector<HTMLElement>('#overlay')!,
   toast = document.querySelector<HTMLElement>('#toast')!
@@ -150,11 +156,37 @@ function track() {
     if (o.kind === 'enchant') seen(p, 1, o.id)
   }
   visit(save)
+  const awards = p.achievements.length,
+    missions = completedMissions(p.daily)
   sync(save)
+  if (r.round === 2 && r.clearPending) save.visits.firstLayer = true
+  for (const id of p.achievements.slice(awards)) milestone('award', set('achievement', id))
+  completedMissions(p.daily).forEach((done, i) => {
+    if (done && !missions[i])
+      milestone('list', set('mission', i).replace('{n}', fmt(missionGoals(p.daily.day)[i])))
+  })
   persist()
+}
+const milestoneQueue: string[] = []
+function milestone(mark: string, label: string) {
+  milestoneQueue.push(icon(mark, 22) + '<b>' + label + '</b>')
+  if (milestoneQueue.length === 1) nextMilestone()
+}
+function nextMilestone() {
+  const el = document.querySelector<HTMLElement>('#milestone')!
+  el.innerHTML = milestoneQueue[0] ?? ''
+  if (milestoneQueue.length)
+    setTimeout(() => {
+      milestoneQueue.shift()
+      nextMilestone()
+    }, 1850)
 }
 function close() {
   if (!modal) return
+  if (overlay.querySelector('.install-art')) {
+    save.visits.dismissedAt = Date.now()
+    persist()
+  }
   if (sharePreview) URL.revokeObjectURL(sharePreview)
   sharePreview = ''
   overlay.replaceChildren()
@@ -195,7 +227,21 @@ function phase() {
     go('home')
     return
   }
-  const p = save.run.phase
+  const r = save.run,
+    p = r.phase
+  if (p === 'intro' && !r.boss && (r.endless || nodeKind(r) !== 'elite')) {
+    r.phase = 'play'
+    persist()
+    go('play')
+    const banner = document.createElement('button')
+    banner.className = 'round-banner'
+    banner.setAttribute('aria-label', tr('objective') + ' ' + r.target + ' · ' + tr('moves') + ' ' + r.steps)
+    banner.innerHTML = icon('target', 22) + fmt(r.target) + '<i></i>' + icon('sand', 21) + r.steps
+    screenEl.querySelector('.boardframe')!.append(banner)
+    banner.onclick = () => banner.remove()
+    setTimeout(() => banner.remove(), 1200)
+    return
+  }
   if (save.run.clearPending && (p === 'won' || p === 'shop' || p === 'reward')) {
     go('clear')
     return
@@ -232,16 +278,19 @@ function drawUI() {
       break
     case 'trial':
     case 'zen':
-      html = modeBoard(r!, screen === 'trial' ? currentTrial() : null, save.modes, p.settings.marks)
+      html = modeBoard(r!, screen === 'trial' ? currentTrial() : null, save)
       break
     case 'home':
       html = gallery.home(save, p.preferredHero ?? 0)
+      break
+    case 'departure':
+      html = departure()
       break
     case 'choose':
       html = gallery.choose(save, hero, heat)
       break
     case 'route':
-      html = atlas(r!, mapFocus)
+      html = atlas(r!, mapFocus, routeGuide())
       break
     case 'camp':
     case 'reward':
@@ -320,21 +369,58 @@ function drawUI() {
   document.querySelector('#update')!.innerHTML = pendingUpdate ? btn('update', tr('updated'), 'pill') : ''
   contextTip()
   showHudTips()
+  if (screen === 'home' && welcome) showWelcome()
+  maybeInstall()
 }
 let hudTipClock: ReturnType<typeof setTimeout> | undefined
-let hudTipUntil = 0
+let hudTipStart = -Infinity
+const hudLegend = [
+  ['target', 'score'],
+  ['sand', 'moves'],
+  ['fire', 'combo'],
+  ['gem', 'relic'],
+  ['flask', 'item'],
+  ['journal', 'ledger'],
+  ['flask', 'power'],
+  ['mult', 'mult'],
+  ['grid', 'tray'],
+] as const
 function showHudTips() {
-  if (screen !== 'play' || modal || !screenEl.querySelector('#board')) return
+  clearTimeout(hudTipClock)
+  if (screen !== 'play' || modal) return
   if (!save.profile.tips.includes('hud')) {
     save.profile.tips.push('hud')
     persist()
-    hudTipUntil = performance.now() + 5200
+    hudTipStart = performance.now()
   }
-  if (performance.now() < hudTipUntil) {
-    screenEl.classList.add('hud-guide')
-    clearTimeout(hudTipClock)
-    hudTipClock = setTimeout(() => screenEl.classList.remove('hud-guide'), hudTipUntil - performance.now())
+  const elapsed = performance.now() - hudTipStart
+  const entry = hudLegend[Math.floor(elapsed / 1000)]
+  const holder = screenEl.querySelector('.gamebottom h2')
+  if (!holder) return
+  holder.querySelector('.hud-legend')?.remove()
+  if (entry) {
+    holder.insertAdjacentHTML(
+      'beforeend',
+      '<span class="hud-legend">' + icon(entry[0], 15) + tr(entry[1]) + '</span>',
+    )
+    hudTipClock = setTimeout(showHudTips, 1000 - (elapsed % 1000) + 1)
   }
+}
+function routeGuide() {
+  const r = save.run
+  return (
+    r?.round === 0 &&
+    r.route.path.length === 1 &&
+    (save.visits.awaitingFirstMap || r.firstRun) &&
+    !save.profile.tips.includes('route')
+  )
+}
+function learnRoute() {
+  if (!routeGuide()) return
+  save.visits.awaitingFirstMap = false
+  save.profile.tips.push('route')
+  screenEl.querySelector('.route-guide')?.remove()
+  persist()
 }
 function heatGlow(combo: number) {
   synth.combo = combo
@@ -345,40 +431,82 @@ function heatGlow(combo: number) {
 function contextTip() {
   const r = save.run
   if (!r || modal) return
-  let tip: Tip, title: string, body: string, glyph: string
-  if (screen === 'intro' && r.boss) {
-    tip = 'boss'
-    title = tr('hintBoss')
-    glyph = 'fire'
-    const boss = bossText[bosses.indexOf(r.boss)]
-    body = tr('hintBossBody').replace('{name}', txt(boss)) + ' ' + txt(boss, true)
-  } else if (screen === 'shop' && !save.profile.tips.includes('shop')) {
-    tip = 'shop'
-    title = tr('hintShop')
-    body = tr('hintShopBody')
-    glyph = 'shop'
-  } else if ((screen === 'play' || screen === 'shop') && r.items.length) {
-    tip = 'potion'
-    title = tr('hintPotion')
-    glyph = 'flask'
-    const potion = potionText[potions.indexOf(r.items[0])]
-    body = tr('hintPotionBody').replace('{name}', txt(potion)) + ' ' + txt(potion, true)
-  } else return
-  if (save.profile.tips.includes(tip)) return
-  save.profile.tips.push(tip)
-  persist()
-  const image =
-    tip === 'shop'
-      ? stall()
-      : tip === 'boss'
-        ? keeperArt(bosses.indexOf(r.boss!), 96)
-        : specimen('potion', potions.indexOf(r.items[0]), 82)
-  sheet(
-    title,
-    labelled(image, title, 'detail-art') + '<p>' + body + '</p>',
-    btn('close', tr('gotIt'), 'primary'),
-    glyph,
+  if (screen === 'shop' && !save.profile.tips.includes('shop')) {
+    save.profile.tips.push('shop')
+    persist()
+    sheet(
+      tr('hintShop'),
+      labelled(stall(), tr('hintShop'), 'detail-art') + '<p>' + tr('hintShopBody') + '</p>',
+      btn('close', tr('gotIt'), 'primary'),
+      'shop',
+    )
+  }
+}
+type InstallEvent = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }
+let installEvent: InstallEvent | undefined
+let installed = false
+const iosSafari = () =>
+  (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) &&
+  /Safari/.test(navigator.userAgent) &&
+  !/CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent)
+function maybeInstall() {
+  if (
+    !['home', 'clear', 'route'].includes(screen) ||
+    modal ||
+    installed ||
+    document.hidden ||
+    screenEl.querySelector('.welcome-back') ||
+    matchMedia('(display-mode: standalone)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone ||
+    !installDue(save, Date.now())
   )
+    return
+  const ios = iosSafari()
+  if (!ios && (!installEvent || !/Android/i.test(navigator.userAgent))) return
+  if (screen === 'clear' && document.querySelector('.reward-flight')) {
+    setTimeout(maybeInstall, 700 / save.profile.settings.speed)
+    return
+  }
+  sheet(
+    tr('installTitle'),
+    installArt(ios),
+    ios ? btn('close', tr('gotIt'), 'primary') : btn('install', tr('installAction'), 'primary'),
+    'grid',
+  )
+}
+window.addEventListener('beforeinstallprompt', (event) => {
+  if (!/Android/i.test(navigator.userAgent)) return
+  event.preventDefault()
+  installEvent = event as InstallEvent
+  maybeInstall()
+})
+window.addEventListener('appinstalled', () => {
+  installed = true
+  installEvent = undefined
+  if (overlay.querySelector('.install-art')) close()
+})
+function showWelcome() {
+  welcome = false
+  const el = document.createElement('div')
+  const p = save.profile,
+    ready = claimableDust(p.daily)
+  el.className = 'welcome-back'
+  el.setAttribute('role', 'status')
+  el.innerHTML =
+    icon('gemdust', 24) +
+    '<div><b>' +
+    tr('welcomeBack') +
+    '</b><small>' +
+    tr('dustToday').replace('{n}', fmt(loginRewards[(p.login.streak - 1) % 7])) +
+    ' · ' +
+    tr('dustReady').replace('{n}', fmt(ready)) +
+    '</small></div>'
+  screenEl.querySelector('.studio .art-panel')?.append(el)
+  setTimeout(() => {
+    el.remove()
+    maybeInstall()
+  }, 6000)
 }
 function startTraining(step = 0) {
   lessonStep = step
@@ -397,8 +525,12 @@ function afterLesson() {
   if (lessonBack) {
     lessonBack = false
     go('settings')
-  } else if (daily) begin()
-  else go('choose')
+  } else if (daily) begin(dayKey(), 'departure')
+  else {
+    hero = 0
+    heat = 0
+    begin(dayKey(), 'departure')
+  }
 }
 function launch(isDaily: boolean, force = false) {
   daily = isDaily
@@ -413,10 +545,11 @@ function launch(isDaily: boolean, force = false) {
     return
   }
   if (!save.profile.tutorial) startTraining()
+  else if (save.visits.awaitingFirstMap) begin(dayKey(), 'quick')
   else if (daily) begin()
   else go('choose')
 }
-function begin(dailyDate = dayKey()) {
+function begin(dailyDate = dayKey(), opening: 'map' | 'quick' | 'departure' = 'map') {
   const p = save.profile,
     seed = crypto.getRandomValues(new Uint32Array(1))[0]
   if (!daily) p.preferredHero = hero
@@ -428,8 +561,14 @@ function begin(dailyDate = dayKey()) {
   save.awarded = false
   save.sandEarned = 0
   save.unlocks = []
+  if (opening === 'departure') save.visits.awaitingFirstMap = true
+  if (opening !== 'map') chooseNode(save.run, save.run.route.rows[0].indexOf('small'))
   track()
-  phase()
+  if (opening === 'departure') {
+    synth.play('win')
+    go('departure')
+    setTimeout(() => { if (screen === 'departure') phase() }, 1500)
+  } else phase()
 }
 function invalidateUndo() {
   save.undo = null
@@ -481,9 +620,15 @@ function itemInfo(i: number) {
     sheet(tr('item'), '<p>' + tr('emptyItem') + '</p>')
     return
   }
+  const first = !save.profile.tips.includes('potion')
+  if (first) {
+    save.profile.tips.push('potion')
+    screenEl.querySelector('.discover-potion')?.classList.remove('discover-potion')
+    persist()
+  }
   const entry = potionText[potions.indexOf(item)]
   sheet(
-    txt(entry),
+    first ? tr('hintPotion') + ' · ' + txt(entry) : txt(entry),
     labelled(specimen('potion', potions.indexOf(item), 90), txt(entry), 'detail-art') +
       '<p>' +
       txt(entry, true) +
@@ -1077,6 +1222,11 @@ function action(a: string, n: number) {
       }
       break
     case 'focusNode':
+      learnRoute()
+      if (r && ordinary(r.route.rows[r.route.path.length]?.[n])) {
+        action('travel', n)
+        break
+      }
       mapFocus = n
       drawUI()
       screenEl
@@ -1264,7 +1414,7 @@ function action(a: string, n: number) {
       hero = alchemists.indexOf(r!.hero)
       heat = r!.heat
       daily = !!r!.daily
-      begin(r!.daily)
+      begin(r!.daily, 'quick')
       break
     case 'finish':
       endSession()
@@ -1317,6 +1467,13 @@ function action(a: string, n: number) {
       persist()
       drawUI()
       break
+    case 'install': {
+      const invitation = installEvent
+      installEvent = undefined
+      close()
+      if (invitation) void invitation.prompt().then(() => invitation.userChoice).catch(() => {})
+      break
+    }
     case 'update':
       persist()
       pendingUpdate?.postMessage('activate')
@@ -1427,6 +1584,11 @@ type Drag = {
 let drag: Drag | null = null
 let consumedGesture = false
 let hold: ReturnType<typeof setTimeout> | undefined
+let nodePress: { id: number; x: number; y: number; clock: ReturnType<typeof setTimeout> } | undefined
+function releaseNode() {
+  clearTimeout(nodePress?.clock)
+  nodePress = undefined
+}
 function stopDrag() {
   clearTimeout(hold)
   if (!drag) return
@@ -1486,6 +1648,17 @@ app.addEventListener('pointerdown', (e) => {
     return
   }
   if (modal || drag || e.button !== 0) return
+  const node = (e.target as Element).closest<HTMLElement>('[data-act="focusNode"]')
+  if (node && !nodePress) {
+    const clock = setTimeout(() => {
+      if (!node.isConnected || modal) return
+      consumedGesture = true
+      learnRoute()
+      action('stopInfo', Number(node.dataset.n))
+    }, 420)
+    nodePress = { id: e.pointerId, x: e.clientX, y: e.clientY, clock }
+    return
+  }
   const el = (e.target as HTMLElement).closest<HTMLElement>('[data-tile]')
   if (!el || !board || el.hasAttribute('disabled')) return
   const i = Number(el.dataset.tile)
@@ -1514,9 +1687,11 @@ app.addEventListener('pointerdown', (e) => {
   }, 350)
 })
 app.addEventListener('contextmenu', (e) => {
-  if ((e.target as Element).closest('[data-tile]')) e.preventDefault()
+  if ((e.target as Element).closest('[data-tile],.atlas-node')) e.preventDefault()
 })
 window.addEventListener('pointermove', (e) => {
+  if (nodePress?.id === e.pointerId && Math.hypot(e.clientX - nodePress.x, e.clientY - nodePress.y) > 8)
+    releaseNode()
   const d = drag
   if (!d || e.pointerId !== d.id || !board) return
   if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 5) return
@@ -1534,6 +1709,7 @@ window.addEventListener('pointermove', (e) => {
   project(e, d)
 })
 window.addEventListener('pointerup', (e) => {
+  if (nodePress?.id === e.pointerId) releaseNode()
   const d = drag
   if (!d || e.pointerId !== d.id) return
   consumedGesture = true
@@ -1577,6 +1753,7 @@ window.addEventListener('pointerup', (e) => {
   }
 })
 window.addEventListener('pointercancel', () => {
+  releaseNode()
   stopDrag()
   board?.select(getRun()?.tray[selected] ?? undefined)
   const el = document.querySelector('#estimate')
@@ -1689,17 +1866,23 @@ document.addEventListener('keydown', (e) => {
     if (anim) anim.end()
     else if (modal) close()
     else if (screen === 'play') pause()
-    else if (screen !== 'tutorial' && screen !== 'home') action('back', 0)
+    else if (screen !== 'tutorial' && screen !== 'departure' && screen !== 'home') action('back', 0)
   }
 })
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
+    save.visits.lastActive = Date.now()
     stopDrag()
     anim?.end()
     synth.pause()
     persist()
     if (screen === 'play') pause()
-  } else if (save.profile.daily.day !== dayKey()) drawUI()
+  } else {
+    welcome ||= welcomeDue(save, Date.now())
+    save.visits.lastActive = Date.now()
+    persist()
+    if (save.profile.daily.day !== dayKey() || (screen === 'home' && welcome)) drawUI()
+  }
 })
 function rollover() {
   const now = Date.now()
@@ -1716,7 +1899,10 @@ function rollover() {
   )
 }
 rollover()
-window.addEventListener('pagehide', persist)
+window.addEventListener('pagehide', () => {
+  if (!document.hidden) save.visits.lastActive = Date.now()
+  persist()
+})
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (updated) location.reload()
@@ -1736,5 +1922,6 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     })
     .catch(() => {})
 }
+persist()
 drawUI()
 if (journal.issue) notify(tr(journal.issue))

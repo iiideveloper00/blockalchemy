@@ -77,6 +77,10 @@ try {
       })
       screens.add(state.screen)
       activity = state.screen
+      if (state.screen.endsWith('v-departure')) {
+        await page.locator('.departure').waitFor({state: 'detached', timeout: 3000})
+        continue
+      }
       if (!state.boxes.length || page.isClosed()) {
         stalls.push(state.screen + ': no controls')
         break

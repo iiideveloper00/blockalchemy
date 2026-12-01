@@ -55,7 +55,7 @@ function profile(p: Profile) {
     list(p.mastery, finite) &&
     p.seen.length === 4 &&
     p.seen.every((a, i) => ints(a, [relics.length, enchants.length, bosses.length, 8][i])) &&
-    list(p.tips, (t) => ['shop', 'boss', 'potion', 'hud'].includes(t)) &&
+    list(p.tips, (t) => ['shop', 'boss', 'potion', 'hud', 'route'].includes(t)) &&
     primitives(reference.profile.endless, p.endless) &&
     primitives(reference.profile.login, p.login) &&
     primitives(reference.profile.daily, p.daily) &&
@@ -163,6 +163,7 @@ function inspect(raw: string, day: string): Save {
   if (
     !profile(s.profile) ||
     !primitives(reference, s) ||
+    !primitives(reference.visits, s.visits) ||
     (s.run && !validRun(s.run)) ||
     (s.undo && !validRun(s.undo)) ||
     (s.undoProfile && !profile(s.undoProfile)) ||

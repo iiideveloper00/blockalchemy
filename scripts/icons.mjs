@@ -44,7 +44,18 @@ function color(x, y) {
   }
   return rgb
 }
-for (const n of [192, 512]) {
+function png(path, width, height, pixels) {
+  const ihdr = Buffer.alloc(13)
+  ihdr.writeUInt32BE(width)
+  ihdr.writeUInt32BE(height, 4)
+  ihdr[8] = 8
+  ihdr[9] = 2
+  writeFileSync(path, Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', ihdr), chunk('IDAT', deflateSync(pixels)), chunk('IEND', Buffer.alloc(0)),
+  ]))
+}
+for (const n of [180, 192, 512]) {
   const buf = Buffer.alloc(n * (1 + n * 3))
   for (let y = 0; y < n; y++)
     for (let x = 0; x < n; x++) {
@@ -54,18 +65,27 @@ for (const n of [192, 512]) {
         for (const dy of [0.25, 0.75]) color((x + dx) / n, (y + dy) / n).forEach((v, k) => (rgb[k] += v / 4))
       rgb.forEach((v) => (buf[i++] = Math.min(255, Math.round(v))))
     }
-  const ihdr = Buffer.alloc(13)
-  ihdr.writeUInt32BE(n)
-  ihdr.writeUInt32BE(n, 4)
-  ihdr[8] = 8
-  ihdr[9] = 2
-  writeFileSync(
-    'public/icon-' + n + '.png',
-    Buffer.concat([
-      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-      chunk('IHDR', ihdr),
-      chunk('IDAT', deflateSync(buf)),
-      chunk('IEND', Buffer.alloc(0)),
-    ]),
-  )
+  png('public/icon-' + n + '.png', n, n, buf)
+  if (n !== 512) continue
+  // A centered crucible on the same night-blue ground as the workshop.
+  for (const [w, h, scale] of [
+    [375,667,2], [414,736,3], [375,812,3], [414,896,2], [414,896,3],
+    [360,780,3], [390,844,3], [393,852,3], [402,874,3], [428,926,3], [430,932,3], [440,956,3],
+  ]) {
+    const width = w * scale, height = h * scale, stride = width * 3 + 1
+    const pixels = Buffer.alloc(stride * height)
+    const background = Buffer.alloc(width * 3).fill(Buffer.from([24,29,45]))
+    const size = 128 * scale
+    const left = Math.floor((width - size) / 2), top = Math.floor((height - size) / 2)
+    for (let y = 0; y < height; y++) {
+      background.copy(pixels, y * stride + 1)
+      if (y < top || y >= top + size) continue
+      const sourceRow = Math.floor((y - top) * n / size) * (1 + n * 3) + 1
+      for (let x = 0; x < size; x++) {
+        const from = sourceRow + Math.floor(x * n / size) * 3
+        buf.copy(pixels, y * stride + 1 + (left + x) * 3, from, from + 3)
+      }
+    }
+    png('public/launch-' + width + 'x' + height + '.png', width, height, pixels)
+  }
 }
