@@ -1,6 +1,7 @@
 import {
   alchemists,
   bosses,
+  enchants,
   hash,
   pick,
   random,
@@ -14,6 +15,9 @@ import {
 } from './model'
 import { form, shapes } from './shapes'
 import { activeSize, cellValue, has, relics, stageEffects, type ScoreContext } from './relics'
+import { accessible, chart, campEnchant, giftOptions, nodeKind } from './route'
+import { events } from './events'
+import { themesByElement } from './relics'
 import { grant, rollShop, slots } from './shop'
 
 const ringLines = (size: number) => {
@@ -28,10 +32,10 @@ const lines8 = ringLines(8),
 export const roundLines = (r: Run) => (r.boss === 'narrow' ? lines6 : lines8)
 export const level = (r: Run) => Math.floor(r.round / 3) + 1
 export const elements = [0, 1, 2, 3] as const
-export const basePool = relics.filter((x) => x.id < 38).map((x) => x.id)
+export const basePool = relics.filter((x) => x.id < 38 || x.id >= 42).map((x) => x.id)
 export function targetFor(round: number, heat: number, hero: Alchemist) {
   const base =
-    300 * Math.pow(1.63, Math.min(7, Math.floor(round / 3))) * [1, 1.2, 1.42][Math.min(round, 23) % 3]
+    300 * Math.pow(1.48, Math.min(7, Math.floor(round / 3))) * [1, 1.2, 1.42][Math.min(round, 23) % 3]
   return (
     Math.round(
       (base *
@@ -53,7 +57,7 @@ export function newRun(
 ): Run {
   if (daily) {
     seed = hash(daily)
-    hero = alchemists[seed % 6]
+    hero = alchemists[seed % alchemists.length]
     heat = 0
     pool = relics.map((x) => x.id)
   }
@@ -65,13 +69,23 @@ export function newRun(
     daily,
     rule: daily ? (seed >>> 5) % 3 : -1,
     round: 0,
-    phase: 'intro',
+    phase: 'route',
+    route: chart(seed, 1),
+    cellBonus: 0,
+    nextSteps: 0,
+    lastElement: -1,
+    eliteWins: 0,
+    eventsDone: 0,
+    endlessBase: 0,
+    endlessEntry: 0,
+    previousEndless: { floor: 0, score: 0 },
+    xpAwarded: 0,
     endReason: '',
     endless: false,
     deck: [],
     nextId: 0,
     tray: [],
-    board: [],
+    board: Array(64).fill(null),
     relics: [],
     items: [],
     order: [],
@@ -111,6 +125,7 @@ export function newRun(
     r.deck.push({
       id: r.nextId++,
       shape,
+      ...(hero === 'engraver' ? { enchant: pick(r, enchants) } : {}),
       element: hero === 'smith' && random(r) < 0.55 ? 0 : pick(r, elements),
     })
   }
@@ -123,8 +138,7 @@ export function newRun(
     r.gold = 2
     r.peakGold = 2
   }
-  r.order = shuffle(r, bosses)
-  startRound(r)
+  r.order = [...shuffle(r, bosses.slice(0, -2)).slice(0, 7), pick(r, bosses.slice(-2))]
   return r
 }
 export function active(r: Run, i: number) {
@@ -134,18 +148,22 @@ export function stones(r: Run, n: number) {
   const empty = r.board.flatMap((g, i) => (!g && active(r, i) ? [i] : []))
   for (const i of shuffle(r, empty).slice(0, n)) r.board[i] = { element: 4, piece: -1, born: r.turn }
 }
-export function draw(r: Run) {
+export function draw(r: Run, fillOnly = false) {
   let deck = r.deck
-  if (r.boss === 'heavy') {
+  if (r.boss === 'heavy' || r.boss === 'leviathan') {
     const heavy = deck.filter((p) => shapes[p.shape][0].cells.length >= 4)
     deck = heavy.length ? heavy : deck.map((p) => ({ ...p, shape: 13 }))
   }
   const assisted = r.firstRun && r.round < 2
   const small = assisted ? deck.filter((p) => shapes[p.shape][0].cells.length <= 3) : []
-  r.tray = Array.from({ length: 3 }, () => ({
-    ...pick(r, small.length && random(r) < 0.55 ? small : deck),
-    spin: 0,
-  }))
+  r.tray = Array.from(
+    { length: 3 },
+    (_, index) =>
+      (fillOnly && r.tray[index]) || {
+        ...pick(r, small.length && random(r) < 0.55 ? small : deck),
+        spin: 0,
+      },
+  )
   if (assisted && !anyMove(r)) {
     const fitting = deck.filter((p) => fitsSomewhere(r, { ...p, spin: 0 }))
     // A player may have removed every small shape in the shop. Lend a single cell for this draw.
@@ -157,11 +175,15 @@ export function draw(r: Run) {
 }
 export function startRound(r: Run) {
   r.phase = 'intro'
+  const kind = r.endless ? undefined : nodeKind(r)
   r.boss =
-    r.round % 3 === 2 || (r.heat >= 4 && r.round % 3 === 1) ? r.order[Math.floor(r.round / 3) % 8] : null
+    r.round % 3 === 2 || (r.heat >= 4 && (kind ? kind === 'large' : r.round % 3 === 1))
+      ? r.order[Math.floor(r.round / 3) % 8]
+      : null
   r.picky = pick(r, elements)
   r.board = Array(64).fill(null)
   r.score = 0
+  r.lastElement = -1
   r.turn = 0
   r.combo = 0
   r.misses = 0
@@ -179,22 +201,80 @@ export function startRound(r: Run) {
     r.relics.push({ ...grant(id), temporary: true })
     if (!r.owned.includes(id)) r.owned.push(id)
   }
-  r.target = targetFor(r.round, r.heat, r.hero)
+  const baseRound = r.round - (r.round % 3)
+  const difficulty =
+    kind === 'small' ? baseRound : kind === 'large' || kind === 'elite' ? baseRound + 1 : r.round
+  r.target =
+    r.endless && r.endlessBase
+      ? Math.round(r.endlessBase * 1.5 ** (r.round - 23))
+      : Math.round(targetFor(difficulty, r.heat, r.hero) * (kind === 'elite' ? 1.4 : 1))
   r.steps =
     20 +
     (r.hero === 'minimalist' ? 8 : 0) -
     (r.heat >= 2 ? 2 : 0) -
     (r.heat >= 10 ? 2 : 0) +
-    (r.rule === 0 ? 2 : 0)
+    (r.rule === 0 ? 2 : 0) +
+    r.nextSteps -
+    (r.hero === 'engraver' ? 4 : 0) -
+    (r.boss === 'toll' || r.boss === 'leviathan' ? 3 : 0)
+  r.steps = Math.max(1, r.steps)
+  r.nextSteps = 0
   stageEffects(r, 'onRoundStart')
-  stones(r, (r.boss === 'stone' ? 6 : 0) + (r.heat >= 6 ? 2 : 0) + (r.rule === 2 ? 2 : 0))
+  stones(
+    r,
+    (r.boss === 'stone' || r.boss === 'eclipse' ? 6 : 0) + (r.heat >= 6 ? 2 : 0) + (r.rule === 2 ? 2 : 0),
+  )
   draw(r)
 }
+export function chooseNode(r: Run, col: number) {
+  if (r.phase !== 'route' || !accessible(r.route, col)) return false
+  const depth = r.route.path.length
+  r.round = Math.floor(r.round / 3) * 3 + depth
+  r.route.path.push(col)
+  const kind = nodeKind(r)
+  delete r.route.finds
+  delete r.route.accepted
+  delete r.route.outcome
+  r.route.gifts = []
+  r.shop = []
+  r.reward = 0
+  r.boss = null
+  if (kind === 'chest') {
+    r.route.gifts = giftOptions(r, 0)
+    r.phase = 'reward'
+  } else if (kind === 'event') {
+    r.route.event = Math.floor(random(r) * events.length)
+    r.phase = 'event'
+  } else if (kind === 'camp') {
+    r.route.enchant = campEnchant(r)
+    r.phase = 'camp'
+  } else if (kind === 'shop') {
+    r.phase = 'shop'
+    r.rerolls = 0
+    rollShop(r, true)
+  } else startRound(r)
+  return true
+}
 export function advance(r: Run) {
-  if (r.phase === 'won') r.endless = true
-  else if (r.phase !== 'shop') return false
-  r.round++
-  startRound(r)
+  if (r.phase === 'event' && r.route.outcome !== undefined) {
+    r.phase = 'route'
+    return true
+  }
+  if (r.phase === 'won') {
+    r.endless = true
+    r.endlessEntry = r.total
+    r.endlessBase = r.target
+  } else if (r.phase !== 'shop') return false
+  if (r.endless) {
+    r.round++
+    startRound(r)
+  } else {
+    if (r.round % 3 === 2) {
+      r.round++
+      r.route = chart(r.seed, level(r))
+    }
+    r.phase = 'route'
+  }
   return true
 }
 export function legal(r: Run, t: Tile, x: number, y: number) {
@@ -214,6 +294,21 @@ export function legal(r: Run, t: Tile, x: number, y: number) {
 function fitsSomewhere(r: Run, t: Tile) {
   return r.board.some((_, i) => legal(r, t, i % 8, i >> 3))
 }
+export function nearestPlacement(r: Run, tile: Tile, x: number, y: number) {
+  const shape = form(tile, r.boss === 'mirror')
+  let nearest: { x: number; y: number } | null = null,
+    best = Infinity
+  for (let i = 0; i < 64; i++) {
+    const left = i % 8,
+      top = i >> 3
+    const distance = (left + (shape.w - 1) / 2 - x) ** 2 + (top + (shape.h - 1) / 2 - y) ** 2
+    if (distance < best && legal(r, tile, left, top)) {
+      best = distance
+      nearest = { x: left, y: top }
+    }
+  }
+  return nearest
+}
 export function anyMove(r: Run) {
   return r.tray.some((t) => t && fitsSomewhere(r, t))
 }
@@ -221,7 +316,7 @@ export function visible(r: Run, index: number) {
   return r.boss !== 'mist' || index === r.tray.findIndex(Boolean)
 }
 export function canTurn(r: Run, t: Tile) {
-  return r.hero === 'witch' || t.enchant === 'mirror'
+  return has(r, 68) || r.hero === 'witch' || t.enchant === 'mirror'
 }
 export function rotate(r: Run, index: number) {
   const t = r.tray[index]
@@ -230,12 +325,20 @@ export function rotate(r: Run, index: number) {
   return true
 }
 export function comboLimit(r: Run) {
-  return r.heat >= 7 ? 2 : 3
+  return has(r, 68) ? 5 : r.boss === 'winter' || r.heat >= 7 ? 2 : 3
 }
 export function movesUntilBreak(r: Run) {
   return Math.max(1, comboLimit(r) - r.misses, has(r, 12) ? 4 - r.turn : 0)
 }
-function pureElement(gems: Gem[]): number {
+function pureElement(gems: Gem[], twoColors: boolean): number {
+  if (twoColors) {
+    const counts = new Map<number, number>()
+    for (const g of gems) {
+      if (g.element === 4) return -1
+      if (g.enchant !== 'rainbow') counts.set(g.element, (counts.get(g.element) ?? 0) + 1)
+    }
+    return counts.size > 2 ? -1 : ([...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0)
+  }
   let e = -1
   for (const g of gems) {
     if (g.enchant === 'rainbow') continue
@@ -264,8 +367,12 @@ export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], co
       : lines
   const indices = scored.flat(),
     cells = indices.map(gemAt),
-    pure = scored.map((l) => pureElement(l.map(gemAt))).filter((e) => e >= 0)
+    pure = scored.map((l) => pureElement(l.map(gemAt), has(r, 69))).filter((e) => e >= 0)
   const removed = new Set(lines.flat())
+  if (lines.length && has(r, 71))
+    r.board.forEach((g, i) => {
+      if (g?.element === 4) removed.add(i)
+    })
   for (const i of removed) {
     if (gemAt(i).enchant !== 'blast') continue
     for (let y = Math.max(0, (i >> 3) - 1); y <= Math.min(7, (i >> 3) + 1); y++)
@@ -292,20 +399,32 @@ export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], co
       : 0,
     placed: drop.length,
     combo,
-    chips: drop.length + cells.reduce((n, g) => n + cellValue(g, r.turn), 0),
+    chips:
+      drop.length +
+      (t.enchant === 'ember' ? 12 : 0) +
+      (t.enchant === 'ingot' && r.gold > 0 ? 25 : 0) +
+      cells.reduce((n, g) => n + cellValue(g, r.turn) + r.cellBonus, 0),
     mult:
       scored.length +
       combo +
-      (r.boss === 'drought' ? 0 : pure.length * 2) +
-      (r.rule === 1 && t.element === 1 ? 2 : 0),
+      (r.boss === 'drought' || r.boss === 'eclipse' ? 0 : pure.length * 2) +
+      (r.rule === 1 && t.element === 1 ? 2 : 0) +
+      (r.hero === 'weaver' && r.lastElement >= 0 && r.lastElement !== t.element ? 3 : 0),
     scale: 1,
-    coins: [...removed].filter((i) => gemAt(i).enchant === 'foil').length,
+    coins:
+      (t.enchant === 'dew' && scored.length ? 2 : 0) -
+      Number(t.enchant === 'ingot' && r.gold > 0) +
+      [...removed].filter((i) => gemAt(i).enchant === 'foil').length,
     goldBonus: 0,
     commit,
   }
+  // A complete elemental set resonates when its element is placed.
+  if (r.relics.length >= 3 && r.relics.filter((it) => themesByElement[t.element].includes(it.id)).length >= 3)
+    c.mult += 4
+  const effective = () => shownMult((lines.length ? c.mult : Math.max(1, c.mult)) * c.scale)
   const triggers: number[] = []
   const trace: ScoreStep[] | undefined = commit
-    ? [{ id: -1, chips: c.chips, mult: c.mult, coins: c.coins, charged: 0, addMult: 0, factor: 1 }]
+    ? [{ id: -1, chips: c.chips, mult: effective(), coins: c.coins, charged: 0, addMult: 0, factor: 1 }]
     : undefined
   for (const item of r.relics) {
     const def = relics[item.id]
@@ -327,7 +446,7 @@ export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], co
       trace?.push({
         id: item.id,
         chips: c.chips,
-        mult: shownMult(c.mult * c.scale),
+        mult: effective(),
         addMult: c.mult - base,
         factor: shownMult(c.scale / scale),
         coins: c.coins,
@@ -336,7 +455,7 @@ export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], co
     }
   }
   const suppressed = lines.length > 0 && scored.length === 0
-  const mult = suppressed ? 0 : shownMult(c.mult * c.scale)
+  const mult = suppressed ? 0 : effective()
   if (suppressed)
     trace?.forEach((step) => {
       step.mult = 0
@@ -398,11 +517,17 @@ export function resolveRound(r: Run) {
       (r.hero === 'merchant' ? 10 : 5) - (r.heat >= 5 ? 2 : 0),
       Math.floor(r.gold / 5),
     )
-    r.reward = 3 + (r.round % 3) + Math.min(5, r.steps) + interest
+    const kind = !r.endless && nodeKind(r)
+    const bounty = kind === 'large' || kind === 'elite' ? 4 : kind === 'small' ? 3 : 3 + (r.round % 3)
+    r.reward = bounty + Math.min(5, r.steps) + interest
     stageEffects(r, 'onRoundEnd')
     r.gold += r.reward
     r.peakGold = Math.max(r.gold, r.peakGold)
-    r.phase = r.round === 23 ? 'won' : 'shop'
+    r.phase = r.round === 23 ? 'won' : kind === 'elite' ? 'reward' : 'shop'
+    if (r.phase === 'reward') {
+      r.eliteWins++
+      r.route.gifts = giftOptions(r, 1)
+    }
     r.board = Array(64).fill(null)
     if (r.phase === 'shop') rollShop(r, true)
   } else if (r.steps <= 0) {
@@ -445,12 +570,16 @@ export function place(r: Run, index: number, x: number, y: number) {
     }
   }
   if (t.enchant === 'lead') stones(r, 1)
+  const free = t.enchant === 'feather' || (has(r, 70) && r.tray.filter(Boolean).length === 1)
   r.tray[index] = null
   r.turn++
   r.placements++
-  r.steps -= Number(t.enchant !== 'feather')
+  r.steps = Math.max(0, r.steps - (free ? 0 : r.hero === 'weaver' && r.lastElement === t.element ? 2 : 1))
+  r.lastElement = t.element
+  if ((r.boss === 'ash' || r.boss === 'eclipse') && r.turn % 5 === 0) stones(r, 1)
+  if (r.boss === 'fossil' && r.turn % 4 === 0 && !result.lines.length) stones(r, 2)
   r.gold += result.coins
-  if (r.boss === 'greedy' && r.turn % 4 === 0) r.gold = Math.max(0, r.gold - 1)
+  if ((r.boss === 'greedy' || r.boss === 'leviathan') && r.turn % 4 === 0) r.gold = Math.max(0, r.gold - 1)
   r.peakGold = Math.max(r.gold, r.peakGold)
   r.score += result.score
   r.total += result.score
@@ -460,7 +589,8 @@ export function place(r: Run, index: number, x: number, y: number) {
   r.pure += result.pure
   r.maxLines = Math.max(r.maxLines, result.lines.length)
   r.last = result
-  if (!r.tray.some(Boolean)) draw(r)
+  if (result.lines.length && has(r, 67)) draw(r, true)
+  else if (!r.tray.some(Boolean)) draw(r)
   normalizeMist(r)
   resolveRound(r)
   return result
@@ -474,15 +604,23 @@ export function normalizeMist(r: Run) {
 export function useItem(r: Run, index: number, target = 0) {
   if (r.phase !== 'play') return false
   const item = r.items[index]
-  if (item === 'turn') {
+  if (item === 'hour') r.steps += 3
+  else if (item === 'prism')
+    r.tray.forEach((t) => {
+      if (t) t.enchant = 'rainbow'
+    })
+  else if (item === 'turn' || item === 'pebble') {
     const t = r.tray[target]
     if (!t || !visible(r, target)) return false
-    t.spin = (t.spin + 1) % 4
-  } else if (item === 'hammer' || item === 'bomb') {
+    if (item === 'pebble') t.shape = 0
+    else t.spin = (t.spin + 1) % 4
+  } else if (item === 'hammer' || item === 'bomb' || item === 'chisel') {
     if (!Number.isInteger(target) || target < 0 || target >= 64 || !active(r, target)) return false
     const range = item === 'bomb' ? 1 : 0
     const hit = r.board.flatMap((g, i) =>
-      g && Math.abs((i % 8) - (target % 8)) <= range && Math.abs((i >> 3) - (target >> 3)) <= range
+      g &&
+      (item === 'chisel' || Math.abs((i % 8) - (target % 8)) <= range) &&
+      Math.abs((i >> 3) - (target >> 3)) <= range
         ? [i]
         : [],
     )
@@ -501,7 +639,7 @@ export function restoreSand(current: Run, previous: Run | null) {
     !previous ||
     current.phase === 'won' ||
     (current.phase === 'lost' && current.boss) ||
-    (current.phase === 'shop' && current.boss) ||
+    (current.phase !== 'play' && current.boss) ||
     current.round !== previous.round ||
     !current.items.includes('sand')
   )

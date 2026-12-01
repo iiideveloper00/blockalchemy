@@ -60,7 +60,8 @@ const entries: [Hook, number, Effect?, StageEffect?][] = [
     0,
     addChips((c) =>
       c.indices.reduce(
-        (n, i, k) => n + (edgeCount(c.r, i) === 2 ? 2 * cellValue(c.cells[k], c.r.turn) : 0),
+        (n, i, k) =>
+          n + (edgeCount(c.r, i) === 2 ? 2 * (cellValue(c.cells[k], c.r.turn) + c.r.cellBonus) : 0),
         0,
       ),
     ),
@@ -169,6 +170,128 @@ const entries: [Hook, number, Effect?, StageEffect?][] = [
   ['onClear', 3, multiply((c) => (c.r.tray.filter(Boolean).length === 1 ? 3 : 1))],
   ['onClear', 2, addMult((c) => c.lines.length * ((c.r.round % 3) + 2))],
   ['onPlace', 2, addChips((c) => c.placed * ((c.r.round % 3) + 2))],
+  [
+    'onPlace',
+    1,
+    (c, it) => {
+      if (c.lines.length) {
+        c.chips += it.charge
+        if (c.commit) it.charge = 0
+      } else if (!c.cleared && c.tile.element === 0 && c.commit) it.charge += 4
+    },
+  ],
+  [
+    'onPlace',
+    1,
+    addMult((c) => (c.tile.element === 1 && c.r.lastElement >= 0 && c.r.lastElement !== 1 ? 3 : 0)),
+  ],
+  ['onClear', 1, addChips((c) => (c.tile.element === 2 ? 4 * c.r.deck.filter((p) => p.enchant).length : 0))],
+  [
+    'onClear',
+    1,
+    (c) => {
+      if (c.tile.element === 3) c.coins += 3
+    },
+  ],
+  ['onClear', 2, multiply((c) => (count(c, 0) && count(c, 2) ? 1.6 : 1))],
+  ['onClear', 1, addMult((c) => (count(c, 1) ? (2 - c.r.items.length) * 3 : 0))],
+  ['onClear', 1, addChips((c) => (count(c, 2) && c.cells.some((g) => g.enchant) ? 35 : 0))],
+  ['onPlace', 2, multiply((c) => (c.tile.element === 3 && c.r.lastElement === 3 ? 2 : 1))],
+  ['onClear', 1, addMult((c) => (c.tile.element === 0 ? count(c, 4) * 3 : 0))],
+  [
+    'onRoundStart',
+    1,
+    undefined,
+    (r) => {
+      if (r.deck.filter((p) => p.element === 1).length >= 5) r.steps += 3
+    },
+  ],
+  [
+    'onCellScored',
+    1,
+    addChips((c) =>
+      c.cells.reduce((n, g) => n + (g.element === 2 ? Math.min(6, c.r.turn - g.born) * 2 : 0), 0),
+    ),
+  ],
+  [
+    'onRoundEnd',
+    1,
+    undefined,
+    (r) => {
+      if (r.boss) r.reward += 8
+    },
+  ],
+  ['onPlace', 1, addMult((c) => (c.r.deck.length <= 16 ? 4 : 0))],
+  ['onClear', 2, multiply((c) => (c.r.lastElement >= 0 && c.tile.element !== c.r.lastElement ? 1.6 : 1))],
+  ['onPlace', 0, addChips((c) => (c.r.turn === 0 ? 40 : 0) + (c.r.steps === 1 ? 80 : 0))],
+  ['onClear', 2, addMult((c) => Math.min(6, c.r.bottles))],
+  ['onClear', 2, addChips((c) => (c.indices.length - new Set(c.indices).size) * 50)],
+  ['onPlace', 0, addMult((c) => (!c.cleared && c.r.tray.filter(Boolean).length === 1 ? 4 : 0))],
+  ['onClear', 1, addMult((c) => (!c.tile.enchant && c.placed <= 2 ? 6 : 0))],
+  [
+    'onRoundStart',
+    0,
+    undefined,
+    (r) => {
+      if (!r.items.length) r.items.push('redraw')
+    },
+  ],
+  [
+    'onCellScored',
+    0,
+    (c) => {
+      c.coins += 2 * count(c, 4)
+    },
+  ],
+  [
+    'onPlace',
+    1,
+    (c) => {
+      if (c.placed >= 5) {
+        if (c.lines.length) c.mult += 4
+        else if (!c.cleared) c.chips += 20
+      }
+    },
+  ],
+  [
+    'onClear',
+    1,
+    (c) => {
+      if (c.empty >= 48) {
+        c.coins += 2
+        c.chips += 16
+      }
+    },
+  ],
+  ['onClear', 2, multiply((c) => (c.combo % 2 === 0 ? 1.8 : 1))],
+  [
+    'onShopEnter',
+    0,
+    undefined,
+    (r) => {
+      r.gold += 2
+      r.peakGold = Math.max(r.gold, r.peakGold)
+    },
+  ],
+  ['onClear', 3, addChips((c) => 16 * (4 - c.r.tray.filter(Boolean).length))],
+  [
+    'onRoundStart',
+    3,
+    undefined,
+    (r) => {
+      r.steps = Math.max(1, r.steps - 2)
+    },
+  ],
+  ['passive', 3],
+  ['passive', 3],
+  [
+    'onRoundStart',
+    3,
+    undefined,
+    (r) => {
+      if (r.items.length < 2) r.items.push('bomb')
+    },
+  ],
 ]
 export const relics: RelicDef[] = entries.map(([hook, rarity, effect, stageEffect], id) => ({
   id,
@@ -193,12 +316,25 @@ function edgeCount(r: Run, i: number) {
     y = i >> 3
   return Number(x === edge || x === 7 - edge) + Number(y === edge || y === 7 - edge)
 }
+export const themesByElement = [
+  [0, 19, 42, 46, 50, 63],
+  [15, 43, 47, 51, 64],
+  [16, 44, 48, 52, 60],
+  [14, 29, 45, 49, 53, 66],
+]
+export const relicElement = (id: number) => themesByElement.findIndex((group) => group.includes(id))
+export function setCounts(r: Run) {
+  return themesByElement.map((group) => r.relics.filter((it) => group.includes(it.id)).length)
+}
 export function has(r: Run, id: number) {
   return r.relics.some((i) => i.id === id)
 }
 export function cellValue(g: Gem, turn: number) {
   return (
-    (5 + (g.enchant === 'lead' ? 15 : 0) + (g.enchant === 'seed' ? Math.max(0, turn - g.born) : 0)) *
+    (5 +
+      (g.enchant === 'moss' && turn - g.born >= 2 ? 10 : 0) +
+      (g.enchant === 'lead' ? 15 : 0) +
+      (g.enchant === 'seed' ? Math.max(0, turn - g.born) : 0)) *
     (g.enchant === 'glass' ? 2 : 1)
   )
 }

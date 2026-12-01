@@ -1,4 +1,4 @@
-import { newRun } from './game'
+import { newRun, startRound } from './game'
 import type { Element, Run } from './model'
 
 export const lessonDrops = [
@@ -10,6 +10,7 @@ export const lessonDrops = [
 // The third exercise continues the second board after its double clear.
 export function lesson(step: number, previous?: Run | null) {
   const r = step === 2 && previous?.last?.lines.length === 2 ? previous : newRun(12)
+  if (r.phase === 'route') startRound(r)
   r.phase = 'play'
   r.target = 99999
   r.items = []

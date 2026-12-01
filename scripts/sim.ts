@@ -2,8 +2,10 @@ import { writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { spawn } from 'node:child_process'
 import { advance, newRun } from '../src/core/game'
-import { aiShop, aiStep } from '../src/core/ai'
-import { alchemists, hash, type Alchemist } from '../src/core/model'
+import { aiShop, aiStep, aiTravel } from '../src/core/ai'
+import { nodeKind } from '../src/core/route'
+import { nodeText } from '../src/i18n/atlas'
+import { alchemists, hash, type NodeKind, type Alchemist } from '../src/core/model'
 import { relics } from '../src/core/relics'
 import { relicText } from '../src/i18n/catalog'
 const arg = (name: string, fallback: string) => {
@@ -27,6 +29,7 @@ if (
 function simulate(index: number) {
   const r = newRun(hash(seed + '/' + index), hero, heat)
   const offered = new Set<number>()
+  const stops: NodeKind[] = []
   while (r.phase !== 'lost' && r.phase !== 'won') {
     if (r.phase === 'intro') r.phase = 'play'
     else if (r.phase === 'shop') {
@@ -36,9 +39,21 @@ function simulate(index: number) {
         }),
       )
       advance(r)
-    } else aiStep(r)
+    } else if (r.phase === 'play') aiStep(r)
+    else {
+      const selecting = r.phase === 'route'
+      aiTravel(r, offered)
+      if (selecting) stops.push(nodeKind(r))
+    }
   }
-  return { clears: r.clears, total: r.total, owned: r.owned, offered: [...offered], best: r.best }
+  return {
+    stops,
+    progress: r.phase === 'won' ? 24 : r.round,
+    total: r.total,
+    owned: r.owned,
+    offered: [...offered],
+    best: r.best,
+  }
 }
 type RecordRow = ReturnType<typeof simulate>
 const start = Number(arg('offset', '0'))
@@ -89,12 +104,12 @@ if (process.argv.includes('--worker')) {
     ),
   )
   const data = chunks.flat(),
-    wins = data.filter((r) => r.clears === 24).length
+    wins = data.filter((r) => r.progress === 24).length
   const pct = (n: number, d = runs) => ((100 * n) / d).toFixed(1) + '%'
-  const layers = Array.from({ length: 8 }, (_, i) => data.filter((r) => r.clears >= (i + 1) * 3).length)
+  const layers = Array.from({ length: 8 }, (_, i) => data.filter((r) => r.progress >= (i + 1) * 3).length)
   const fails = Array.from({ length: 24 }, (_, i) => ({
     i,
-    n: data.filter((r) => r.clears === i).length,
+    n: data.filter((r) => r.progress === i).length,
   })).sort((a, b) => b.n - a.n)
   const report = [
     '# 火候平衡模擬',
@@ -113,24 +128,41 @@ if (process.argv.includes('--worker')) {
     '|---:|---:|---:|',
     ...layers.map((n, i) => '| ' + (i + 1) + ' | ' + n + ' | ' + pct(n) + ' |'),
     '',
+    '## 路線選擇',
+    '',
+    '| 航點 | 造訪次數 |',
+    '|---|---:|',
+    ...Object.entries(nodeText).map(
+      ([kind, label]) =>
+        '| ' +
+        label[0] +
+        ' | ' +
+        data.reduce((n, r) => n + r.stops.filter((k) => k === kind).length, 0) +
+        ' |',
+    ),
+    '',
     '## 最常失敗的關卡',
     '',
-    '| 層／關 | 失敗局數 |',
+    '| 層／航點序 | 失敗局數 |',
     '|---|---:|',
     ...fails
       .filter((x) => x.n)
       .slice(0, 5)
       .map(({ i, n }) => '| ' + (1 + Math.floor(i / 3)) + '／' + ((i % 3) + 1) + ' | ' + n + ' |'),
     '',
+    '## R03 校準',
+    '',
+    '沿用 1.63 層成長係數時，最初 500 局通關率為 9.2%。試調至 1.45 後達 45.8%。該批永動星盤持有組低於全體 22.3 個百分點，萬向儀高出 17.6 個百分點。據此為永動星盤的計分消除加入每補位 16 藥力，萬向儀開場減兩步，最終層成長係數採 1.48。下表為這次執行的結果。',
+    '',
     '## 觸媒與通關率',
     '',
-    '出現率以商店曾陳列此觸媒的局數計算，持有率包含起始觸媒。勝率差為持有組與全體的百分點差，包含取得時機與商店策略的影響。未解鎖的觸媒不進入初始池。',
+    '每層選兩次岔路，鍋主必經。AI 依金幣、持有欄位及袋大小評估路線。出現率以商店、寶箱與菁英獎勵曾陳列此觸媒的局數計算，持有率包含起始觸媒。勝率差為持有組與全體的百分點差，包含取得時機與商店策略的影響。未解鎖的觸媒不進入初始池。',
     '',
     '| 觸媒 | 出現率 | 持有率 | 持有組勝率 | 勝率差（百分點） |',
     '|---|---:|---:|---:|---:|',
     ...relics.map(({ id }) => {
       const owners = data.filter((r) => r.owned.includes(id)),
-        w = owners.filter((r) => r.clears === 24).length
+        w = owners.filter((r) => r.progress === 24).length
       return (
         '| ' +
         relicText[id][0] +

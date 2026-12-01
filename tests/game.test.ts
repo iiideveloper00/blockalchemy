@@ -577,18 +577,22 @@ describe('商店、角色與每日', () => {
     finish(m)
     expect(m.reward).toBe(18)
     const w = newRun(1, 'witch')
+    startRound(w)
     expect(w.target).toBe(375)
     expect(canTurn(w, w.tray[0]!)).toBe(true)
     const s = newRun(1, 'scholar')
+    startRound(s)
     expect(s.relics[0].temporary).toBe(true)
     startRound(s)
     expect(s.relics).toHaveLength(1)
     const tiny = newRun(1, 'minimalist')
+    startRound(tiny)
     expect(tiny.steps).toBe(28)
     expect(tiny.deck.every((p) => form({ ...p, spin: 0 }).cells.length <= 3)).toBe(true)
   })
   it('火候規則累加至 10，UTC+8 日界正確，相同日期局面一致', () => {
     const r = newRun(1, 'apprentice', 10)
+    startRound(r)
     expect(r.steps).toBe(16)
     expect(r.gold).toBe(2)
     expect(r.board.filter(Boolean)).toHaveLength(2)
@@ -604,6 +608,7 @@ describe('商店、角色與每日', () => {
   it('同種子逐步重播，在相同盤面選擇相同落點', () => {
     const replay = () => {
       const r = newRun(hash('repeat'))
+      startRound(r)
       r.phase = 'play'
       while (r.phase === 'play') {
         expect(bestMove(r)).not.toBeNull()
@@ -631,12 +636,12 @@ describe('存檔、遷移與長期進度', () => {
       }),
       '2026-12-01',
     )
-    expect(s.version).toBe(3)
+    expect(s.version).toBe(4)
     expect(s.profile.sand).toBe(18)
     expect(s.profile.settings.speed).toBe(4)
     expect(s.profile.daily.progress).toEqual([0, 0, 0])
     expect(migrate('{').run).toBeNull()
-    expect(migrate('{"version":333}').version).toBe(3)
+    expect(migrate('{"version":333}').version).toBe(4)
   })
   it('每局及達成獎勵只發一次，解鎖角色、觸媒與逐級火候', () => {
     const s = fresh()
@@ -755,7 +760,7 @@ describe('R02 首局、計分回放與回訪', () => {
     r.tray[0] = { ...dot(1), shape: 13 }
     const a = place(r, 0, 2, 2)!
     expect(a.trace?.map((s) => [s.chips, s.mult, handScore(s.chips, s.mult)])).toEqual([
-      [4, 0, 0],
+      [4, 1, 4],
       [4, 2, 8],
     ])
     expect(a.score).toBe(8)

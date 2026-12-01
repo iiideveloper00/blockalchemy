@@ -1,7 +1,9 @@
-import { calculate, canTurn, place, visible, roundLines, useItem } from './game'
+import { accessible, camp, collect, nodeKind } from './route'
+import { eventChoice } from './events'
+import { advance, chooseNode, calculate, canTurn, place, visible, roundLines, useItem } from './game'
 import { form, type Shape } from './shapes'
 import { buy, rollShop, sell, slots } from './shop'
-import { enchants, type Run } from './model'
+import { enchants, hash, random, type NodeKind, type Run } from './model'
 const counts = Array.from({ length: 256 }, (_, i) => i.toString(2).replaceAll('0', '').length)
 type Position = { x: number; y: number; drop: number[]; rows: [number, number][]; cols: [number, number][] }
 const positions = new WeakMap<Shape, Position[][]>()
@@ -93,8 +95,47 @@ export function bestMove(r: Run) {
 }
 const ranks = [
   1, 4, 7, 8, 2, 14, 5, 5, 8, 7, 11, 1, 1, 6, 7, 6, 6, 8, 8, 4, 4, 10, 4, 4, 5, 3, 4, 5, 10, 7, 13, 6, 10, 8,
-  6, 5, 4, 8, 15, 11, 10, 6,
+  6, 5, 4, 8, 15, 11, 10, 6, 5, 6, 5, 6, 8, 8, 6, 6, 3, 6, 8, 5, 7, 9, 6, 7, 8, 5, 7, 5, 4, 7, 7, 9, 5, 12,
+  13, 12, 12, 11,
 ]
+export function aiTravel(r: Run, offered: Set<number>) {
+  if (r.phase === 'route') {
+    const choices = r.route.rows[r.route.path.length]
+    const value: Record<NodeKind, number> = {
+      small: 5,
+      large: 4,
+      boss: 10,
+      chest: r.relics.length < slots(r) ? 9 : 6,
+      shop: r.gold >= 13 ? 8 : 2,
+      camp: r.deck.length > 16 ? 6 : 5,
+      elite: r.round > 2 && r.relics.length < slots(r) ? 8 : 3,
+      event: 6,
+    }
+    const decision = { rng: hash(r.seed + '/choice/' + r.round + '/' + r.route.path.join(',')) }
+    const candidates = choices.map((kind, i) => ({ i, weight: value[kind] + random(decision) * 3 }))
+    const next = candidates.filter((c) => accessible(r.route, c.i)).sort((a, b) => b.weight - a.weight)[0]
+    chooseNode(r, next.i)
+  } else if (r.phase === 'reward') {
+    r.route.gifts.forEach((id) => offered.add(id))
+    const id = [...r.route.gifts].sort((a, b) => ranks[b] - ranks[a])[0]
+    const worst = r.relics.map((it, i) => ({ i, rank: ranks[it.id] })).sort((a, b) => a.rank - b.rank)[0]
+    const coins = r.relics.length >= slots(r) && nodeKind(r) === 'chest' && worst.rank >= ranks[id]
+    collect(r, coins ? -1 : id, worst?.i)
+  } else if (r.phase === 'event') {
+    if (r.route.outcome !== undefined) advance(r)
+    else if (!eventChoice(r, 0)) eventChoice(r, 1)
+  } else if (r.phase === 'camp') {
+    if (r.deck.length > 16)
+      camp(
+        r,
+        [...r.deck]
+          .sort((a, b) => b.shape - a.shape)
+          .slice(0, 2)
+          .map((p) => p.id),
+      )
+    else camp(r, [r.deck.find((p) => p.enchant !== r.route.enchant)!.id])
+  }
+}
 export function aiShop(r: Run, visit?: (r: Run) => void) {
   let rolls = 0
   do {
@@ -130,11 +171,18 @@ export function aiStep(r: Run) {
     r.tray[m.index]!.spin = m.spin
     return place(r, m.index, m.x, m.y)!
   }
-  for (const p of ['bomb', 'redraw', 'hammer', 'turn'] as const) {
+  for (const p of ['bomb', 'redraw', 'hammer', 'chisel', 'pebble', 'turn'] as const) {
     const i = r.items.indexOf(p)
     if (i < 0) continue
     const occupied = r.board.findIndex(Boolean)
-    if (useItem(r, i, p === 'bomb' ? 27 : p === 'hammer' ? occupied : r.tray.findIndex(Boolean))) return true
+    if (
+      useItem(
+        r,
+        i,
+        p === 'bomb' ? 27 : p === 'hammer' || p === 'chisel' ? occupied : r.tray.findIndex(Boolean),
+      )
+    )
+      return true
   }
   r.phase = 'lost'
   r.endReason = 'full'

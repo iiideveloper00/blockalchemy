@@ -1,11 +1,71 @@
 export type Element = 0 | 1 | 2 | 3
-export type Enchant = 'foil' | 'glass' | 'blast' | 'rainbow' | 'feather' | 'mirror' | 'lead' | 'seed'
-export const enchants: Enchant[] = ['foil', 'glass', 'blast', 'rainbow', 'feather', 'mirror', 'lead', 'seed']
-export const potions = ['turn', 'hammer', 'redraw', 'bomb', 'sand', 'phoenix'] as const
+export type Enchant =
+  | 'foil'
+  | 'glass'
+  | 'blast'
+  | 'rainbow'
+  | 'feather'
+  | 'mirror'
+  | 'lead'
+  | 'seed'
+  | 'ember'
+  | 'dew'
+  | 'moss'
+  | 'ingot'
+export const enchants: Enchant[] = [
+  'foil',
+  'glass',
+  'blast',
+  'rainbow',
+  'feather',
+  'mirror',
+  'lead',
+  'seed',
+  'ember',
+  'dew',
+  'moss',
+  'ingot',
+]
+export const potions = [
+  'turn',
+  'hammer',
+  'redraw',
+  'bomb',
+  'sand',
+  'phoenix',
+  'hour',
+  'prism',
+  'chisel',
+  'pebble',
+] as const
 export type Potion = (typeof potions)[number]
-export const alchemists = ['apprentice', 'smith', 'merchant', 'witch', 'scholar', 'minimalist'] as const
+export const alchemists = [
+  'apprentice',
+  'smith',
+  'merchant',
+  'witch',
+  'scholar',
+  'minimalist',
+  'engraver',
+  'weaver',
+] as const
 export type Alchemist = (typeof alchemists)[number]
-export const bosses = ['stone', 'mist', 'mirror', 'picky', 'heavy', 'drought', 'narrow', 'greedy'] as const
+export const bosses = [
+  'stone',
+  'mist',
+  'mirror',
+  'picky',
+  'heavy',
+  'drought',
+  'narrow',
+  'greedy',
+  'ash',
+  'winter',
+  'toll',
+  'fossil',
+  'eclipse',
+  'leviathan',
+] as const
 export type Boss = (typeof bosses)[number]
 export type Gem = { element: Element | 4; piece: number; enchant?: Enchant; born: number; bar?: boolean }
 export type Piece = { id: number; shape: number; element: Element; enchant?: Enchant }
@@ -49,7 +109,28 @@ export type Result = {
   drop: number[]
   trace?: ScoreStep[]
 }
+export type NodeKind = 'small' | 'large' | 'elite' | 'chest' | 'shop' | 'event' | 'camp' | 'boss'
+export type Route = {
+  rows: NodeKind[][]
+  path: number[]
+  outcome?: number
+  finds?: { relics: number[]; pieces: number[]; potion?: Potion }
+  accepted?: boolean
+  event: number
+  gifts: number[]
+  enchant: Enchant
+}
 export type Run = {
+  route: Route
+  cellBonus: number
+  nextSteps: number
+  lastElement: number
+  eliteWins: number
+  eventsDone: number
+  xpAwarded: number
+  endlessEntry: number
+  previousEndless: { floor: number; score: number }
+  endlessBase: number
   seed: number
   rng: number
   hero: Alchemist
@@ -57,7 +138,7 @@ export type Run = {
   daily: string
   rule: number
   round: number
-  phase: 'intro' | 'play' | 'shop' | 'lost' | 'won'
+  phase: 'intro' | 'play' | 'shop' | 'lost' | 'won' | 'route' | 'reward' | 'event' | 'camp'
   endReason: 'steps' | 'full' | ''
   endless: boolean
   deck: Piece[]

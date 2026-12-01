@@ -42,7 +42,7 @@ export function brew(
   get('#chain').innerHTML = chainLabel(r)
   get('#hint').textContent = ''
   const lines = res.lines.length,
-    win = r.phase === 'shop' || r.phase === 'won'
+    win = r.phase === 'shop' || r.phase === 'won' || r.phase === 'reward'
   const broken = oldCombo > 0 && r.combo === 0
   const length = win
     ? 1200

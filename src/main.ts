@@ -1,6 +1,17 @@
 import './ui/style.css'
+import './ui/atlas.css'
+import { encounters, nodeText } from './i18n/atlas'
+import { heroText } from './i18n/catalog'
+import { heroArt, keeperArt, relicArt, eventArt, landmarkArt, vista, plateDefs } from './render/portraits'
+import { setCounts, themesByElement } from './core/relics'
+import { events } from './core/events'
+import { atlas, encounterScreen, relicTheme } from './ui/atlas'
+import { chooseNode, nearestPlacement } from './core/game'
+import { camp, collect } from './core/route'
+import { eventChoice } from './core/events'
 import {
   claim,
+  masteryLevel,
   encode,
   fresh,
   metrics,
@@ -50,6 +61,7 @@ try {
 const app = document.querySelector<HTMLElement>('#app')!
 const synth = new Synth()
 app.innerHTML =
+  plateDefs +
   '<div class="sky" aria-hidden="true"></div><article class="shell"><div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div id="screen"></div><div id="overlay"></div><div id="toast" role="status"></div><div id="update"></div></article>'
 const screenEl = document.querySelector<HTMLElement>('#screen')!,
   overlay = document.querySelector<HTMLElement>('#overlay')!,
@@ -63,6 +75,11 @@ let screen: Screen = 'home',
   training: Run | null = null,
   lessonBack = false,
   lessonStep = 0
+let mapFocus = -1
+let pendingGift = -1
+let firstCut = -1
+let tapPreview: { x: number; y: number; hit: number; cells: number[] } | null = null
+const onTray = (item: string) => item === 'turn' || item === 'pebble'
 let board: Board | undefined,
   selected = -1,
   aim = -1,
@@ -94,6 +111,9 @@ function track() {
   const r = save.run
   if (!r) return
   const p = save.profile
+  for (const id of r.route.gifts) seen(p, 0, id)
+  for (const piece of r.deck) if (piece.enchant) seen(p, 1, enchants.indexOf(piece.enchant))
+  if (r.phase === 'camp') seen(p, 1, enchants.indexOf(r.route.enchant))
   if (r.boss) seen(p, 2, bosses.indexOf(r.boss))
   seen(p, 3, alchemists.indexOf(r.hero))
   for (const it of r.relics) seen(p, 0, it.id)
@@ -135,6 +155,7 @@ function go(next: Screen) {
   close()
   selected = -1
   aim = -1
+  mapFocus = -1
   screen = next
   drawUI()
 }
@@ -148,6 +169,7 @@ function phase() {
 }
 function drawUI() {
   stopDrag()
+  tapPreview = null
   board?.destroy()
   board = undefined
   const p = save.profile,
@@ -156,7 +178,7 @@ function drawUI() {
   v.language(p.settings.language)
   document.documentElement.lang = v.lng ? 'en' : 'zh-Hant-TW'
   document.title = tr('title') + ' · Blockalchemy'
-  synth.game = ['play', 'shop', 'intro', 'tutorial'].includes(screen)
+  synth.game = ['route', 'reward', 'camp', 'event', 'play', 'shop', 'intro', 'tutorial'].includes(screen)
   synth.sound = p.settings.sound
   synth.music = p.settings.music
   screenEl.className = 'view v-' + screen
@@ -169,6 +191,14 @@ function drawUI() {
     case 'choose':
       html = v.choose(save, hero, heat)
       break
+    case 'route':
+      html = atlas(r!, mapFocus)
+      break
+    case 'camp':
+    case 'reward':
+    case 'event':
+      html = encounterScreen(r!)
+      break
     case 'intro':
       html = v.intro(r!)
       break
@@ -178,11 +208,7 @@ function drawUI() {
         save,
         r!,
         screen === 'tutorial' ? lessonStep : -1,
-        aim >= 0
-          ? tr(r!.items[aim] === 'turn' ? 'tapTray' : 'tapBoard')
-          : selected >= 0
-            ? tr('position')
-            : '',
+        aim >= 0 ? tr(onTray(r!.items[aim]) ? 'tapTray' : 'tapBoard') : selected >= 0 ? tr('firstTap') : '',
       )
       break
     case 'shop':
@@ -316,9 +342,10 @@ function undo() {
   save.profile = save.undoProfile
   save.profile.settings = prefs
   save.profile.tips = current.tips
+  save.profile.seals = current.seals
   save.run = old
   save.prior = metrics(old)
-  save.awarded = old.clears >= 24
+  save.awarded = old.endless
   if (!save.awarded) save.sandEarned = 0
   save.unlocks = save.unlocks.filter((k) =>
     k[0] === 'a'
@@ -366,10 +393,13 @@ function relicInfo(i: number) {
   }
   sheet(
     txt(relicText[it.id]),
-    v.tag('gem', set('rarity', relics[it.id].rarity)) +
+    vista(relicArt(it.id, 106), '#d5bb8c') +
+      v.tag('gem', set('rarity', relics[it.id].rarity)) +
+      (relicTheme(it.id) ? v.tag('star', relicTheme(it.id)) : '') +
       '<p>' +
       txt(relicText[it.id], true) +
       '</p>' +
+      (relicTheme(it.id) ? '<p>' + tr('setInfo') + '</p>' : '') +
       (it.temporary ? v.tag('clock', tr('temp')) : ''),
     r.phase === 'shop' && !it.temporary
       ? btn('sell', tr('sell') + ' · ' + Math.floor(it.paid / 2) + ' ' + tr('gold'), 'btn', i)
@@ -428,6 +458,10 @@ function endSession() {
   go('home')
 }
 function toggleTile(i: number) {
+  tapPreview = null
+  board?.preview()
+  const estimate = screenEl.querySelector('#estimate')
+  if (estimate) estimate.textContent = ''
   selected = selected === i ? -1 : i
   for (const button of screenEl.querySelectorAll<HTMLElement>('[data-tile]')) {
     const chosen = Number(button.dataset.tile) === selected
@@ -435,13 +469,13 @@ function toggleTile(i: number) {
     button.setAttribute('aria-pressed', String(chosen))
   }
   board?.select(getRun()?.tray[selected] ?? undefined)
-  screenEl.querySelector('#hint')!.textContent = tr(selected >= 0 ? 'position' : 'miniTip')
+  screenEl.querySelector('#hint')!.textContent = tr(selected >= 0 ? 'firstTap' : 'miniTip')
 }
 function tileInfo(i: number) {
   const r = getRun()!,
     t = r.tray[i]
   if (!t || !visible(r, i)) return
-  if (aim >= 0 && r.items[aim] === 'turn') {
+  if (aim >= 0 && onTray(r.items[aim])) {
     targeted(i)
     return
   }
@@ -461,7 +495,22 @@ async function share() {
   const r = save.run!
   const floorProgress = Array.from(
     { length: 8 },
-    (_, i) => ['⬜', '🟦', '🟨', '🟩'][Math.max(0, Math.min(3, r.clears - i * 3))],
+    (_, i) =>
+      ['⬜', '🟦', '🟨', '🟩'][
+        Math.max(
+          0,
+          Math.min(
+            3,
+            (r.endless || r.phase === 'won'
+              ? 24
+              : r.round +
+                Number(
+                  ['shop', 'reward'].includes(r.phase) || (r.phase === 'route' && r.route.path.length > 0),
+                )) -
+              i * 3,
+          ),
+        )
+      ],
   ).join('')
   const text =
     tr('shareName') +
@@ -543,10 +592,172 @@ function action(a: string, n: number) {
     case 'hero':
       hero = n
       drawUI()
+      if (!p.heroes.includes(n)) action('heroInfo', n)
       break
     case 'heat':
       heat = Math.min(p.heat, Math.max(0, heat + n))
       drawUI()
+      break
+    case 'codexInfo': {
+      const entry = [relicText, enchantText, bossText, heroText][tab][n]
+      sheet(txt(entry), vista(v.codexArt(tab, n, 110), '#b9cba8') + '<p>' + txt(entry, true) + '</p>')
+      break
+    }
+    case 'inspectGift':
+      sheet(
+        txt(relicText[n]),
+        vista(relicArt(n, 108), '#dec188') +
+          v.tag('gem', set('rarity', relics[n].rarity)) +
+          (relicTheme(n) ? v.tag('star', relicTheme(n)) : '') +
+          '<p>' +
+          txt(relicText[n], true) +
+          '</p>',
+        btn('gift', tr('enlist'), 'primary', n),
+        relicIcon(n),
+      )
+      break
+    case 'inspectDeal': {
+      const index = r!.route.event,
+        e = encounters[index]
+      sheet(
+        e[v.lng],
+        vista(eventArt(index, 110), '#c8a6d9') + '<p>' + e[v.lng + 2] + '</p><p>' + e[v.lng + 4] + '</p>',
+        btn('bargain', tr('offerDeal'), 'primary', 0, events[index].available?.(r!) === false),
+        'omen',
+      )
+      break
+    }
+    case 'mapLegend': {
+      const kind = r!.route.rows[Math.floor(n / 3)][n % 3]
+      if (kind === 'boss') action('forecast', bosses.indexOf(r!.order[Math.floor(r!.round / 3) % 8]))
+      else
+        sheet(
+          txt(nodeText[kind]),
+          vista(landmarkArt(kind, 110), '#9dc9b6') + '<p>' + txt(nodeText[kind], true) + '</p>',
+        )
+      break
+    }
+    case 'forecast':
+      sheet(txt(bossText[n]), vista(keeperArt(n, 126), '#d6a294') + '<p>' + txt(bossText[n], true) + '</p>')
+      break
+    case 'stopInfo': {
+      const k = r!.route.rows[r!.route.path.length][n]
+      sheet(txt(nodeText[k]), vista(landmarkArt(k, 110), '#9dc9b6') + '<p>' + txt(nodeText[k], true) + '</p>')
+      break
+    }
+    case 'heroInfo':
+      sheet(
+        txt(heroText[n]),
+        vista(heroArt(n, 120), '#b3cfb2') +
+          '<p>' +
+          txt(heroText[n], true) +
+          '</p><p>' +
+          tr('masterInfo') +
+          '</p>' +
+          (!p.heroes.includes(n) ? v.tag('lock', set('unlock', n)) : ''),
+        'flask',
+      )
+      break
+    case 'setInfo':
+      sheet(
+        tr('resonance'),
+        '<div class="element-sets">' +
+          setCounts(r!)
+            .map(
+              (count, e) =>
+                '<div>' +
+                v.tag(
+                  ['fire', 'drop', 'leaf', 'coin'][e],
+                  set('elements', e) + ' ' + Math.min(3, count) + '/3',
+                ) +
+                '<div>' +
+                themesByElement[e]
+                  .map(
+                    (id) =>
+                      '<span class="' +
+                      (r!.relics.some((it) => it.id === id) ? 'lit' : '') +
+                      '">' +
+                      relicArt(id, 28) +
+                      '</span>',
+                  )
+                  .join('') +
+                '</div></div>',
+            )
+            .join('') +
+          '</div><p>' +
+          tr('setInfo') +
+          '</p>',
+      )
+      break
+    case 'wearSeal':
+      if (n >= 1 && n <= masteryLevel(p.mastery[hero])) {
+        p.seals[hero] = n
+        persist()
+        drawUI()
+      }
+      break
+    case 'focusNode':
+      mapFocus = n
+      drawUI()
+      screenEl
+        .querySelector<HTMLElement>('[data-act="focusNode"][data-n="' + n + '"]')
+        ?.focus({ preventScroll: true })
+      break
+    case 'travel':
+      if (r && chooseNode(r, n)) {
+        invalidateUndo()
+        track()
+        phase()
+      }
+      break
+    case 'gift':
+      if (!r || r.phase !== 'reward') break
+      if (n >= 0 && r.relics.length >= slots(r)) {
+        pendingGift = n
+        sheet(
+          tr('replaceRelic'),
+          r.relics
+            .map((it, i) => btn('swapGift', v.badge(relicIcon(it.id)) + txt(relicText[it.id]), 'entry', i))
+            .join(''),
+        )
+      } else if (collect(r, n)) {
+        synth.play('coin')
+        track()
+        phase()
+      }
+      break
+    case 'swapGift':
+      if (r && collect(r, pendingGift, n)) {
+        synth.play('coin')
+        track()
+        phase()
+      }
+      break
+    case 'bargain':
+      if (r && eventChoice(r, n)) {
+        track()
+        phase()
+      }
+      break
+    case 'campEtch': {
+      const entry = enchantText[enchants.indexOf(r!.route.enchant)]
+      sheet(txt(entry), '<p>' + txt(entry, true) + '</p>' + v.pouch(r!, 'etchTarget', p.settings.marks))
+      break
+    }
+    case 'campCut':
+      sheet(tr('campCut'), v.pouch(r!, 'cutFirst', p.settings.marks))
+      break
+    case 'cutFirst':
+      firstCut = n
+      sheet(tr('campSecond'), v.pouch(r!, 'cutSecond', p.settings.marks, n))
+      break
+    case 'cutSecond':
+    case 'etchTarget':
+      if (r && camp(r, a === 'cutSecond' ? [firstCut, n] : [n])) {
+        synth.play('clear')
+        track()
+        phase()
+      }
       break
     case 'start':
       begin()
@@ -592,7 +803,7 @@ function action(a: string, n: number) {
       close()
       aim = n
       selected = -1
-      if (it === 'redraw') targeted(0)
+      if (it === 'redraw' || it === 'hour' || it === 'prism') targeted(0)
       else drawUI()
       break
     }
@@ -663,6 +874,7 @@ function action(a: string, n: number) {
       break
     case 'next':
     case 'endless':
+      if (a === 'endless') r!.previousEndless = { ...p.endless }
       advance(r!)
       invalidateUndo()
       track()
@@ -727,6 +939,7 @@ function dropAt(index: number, x: number, y: number) {
     notify(tr('invalid'))
     return false
   }
+  screenEl.querySelector('#estimate')!.textContent = ''
   const before = r.board.slice(),
     oldScore = r.score,
     oldCombo = r.combo,
@@ -843,7 +1056,7 @@ app.addEventListener('pointerdown', (e) => {
   if (!el || !board || el.hasAttribute('disabled')) return
   const i = Number(el.dataset.tile)
   if (aim >= 0) {
-    if (getRun()!.items[aim] === 'turn') targeted(i)
+    if (onTray(getRun()!.items[aim])) targeted(i)
     return
   }
   e.preventDefault()
@@ -875,6 +1088,7 @@ window.addEventListener('pointermove', (e) => {
   if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 5) return
   if (!d.moved) {
     clearTimeout(hold)
+    tapPreview = null
     d.moved = true
     board.select()
     d.ghost = document.createElement('div')
@@ -959,7 +1173,35 @@ app.addEventListener('click', (e) => {
       targeted(y * 8 + x)
       return
     }
-    if (selected >= 0) dropAt(selected, x, y)
+    const r = getRun(),
+      piece = r?.tray[selected],
+      hit = y * 8 + x
+    if (r && piece) {
+      if (tapPreview && (tapPreview.hit === hit || tapPreview.cells.includes(hit))) {
+        const { x: left, y: top } = tapPreview
+        board.preview()
+        tapPreview = null
+        dropAt(selected, left, top)
+      } else {
+        const lessonAnchor =
+          screen === 'tutorial' && lessonDrops[lessonStep].includes(hit)
+            ? lessonDrops[lessonStep][0]
+            : undefined
+        const pos =
+          lessonAnchor === undefined
+            ? nearestPlacement(r, piece, x, y)
+            : { x: lessonAnchor % 8, y: lessonAnchor >> 3 }
+        if (!pos) {
+          notify(tr('invalid'))
+          return
+        }
+        const res = evaluate(r, piece, pos.x, pos.y)
+        tapPreview = { ...pos, hit, cells: res.drop }
+        board.preview(piece, res)
+        screenEl.querySelector('#estimate')!.textContent = '+' + fmt(res.score)
+        screenEl.querySelector('#hint')!.textContent = tr('confirmTap')
+      }
+    }
   }
   if (e.detail === 0 && el.closest('[data-tile]'))
     toggleTile(Number(el.closest<HTMLElement>('[data-tile]')!.dataset.tile))

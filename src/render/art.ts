@@ -1,6 +1,14 @@
+import { relicArt } from './portraits'
 import { form } from '../core/shapes'
 import type { BestHand, Tile } from '../core/model'
 const paths: Record<string, string> = {
+  grand: 'M3 9h18M5 10q-2 10 7 11 9-1 7-11M3 12H1v3h4m16-3h2v3h-4M8 7l-2-3 4 1 2-4 2 4 4-1-2 3z',
+  elite: 'm12 2 3 5 5-2-2 7H6L4 5l5 2zM4 14h16M6 15q0 7 6 7t6-7m-8 1 2 3 2-3',
+  chest: 'M3 11V8q0-5 5-5h8q5 0 5 5v3zm0 2h18v8H3zm6-10v8m6-8v8m-5 1h4v4h-4z',
+  camp: 'm3 21 17-4m-16 0 17 4M8 16q-5-4 1-10-1 4 2 4 3-3 2-8 9 9 4 14m-7 0q-1-3 3-6 0 3 2 5',
+  omen: 'M2 12q10-13 20 0-10 13-20 0zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0m-3-9v2m0 14v2M3 5l2 2m14 10 2 2',
+  citadel:
+    'M2 21h20M4 20V10L2 8l3-5 3 5-2 2v4h3V6l3-5 3 5v8h3v-4l-2-2 3-5 3 5-2 2v10M9 20v-3l3-3 3 3v3M11 8h2',
   flask: 'M9 3h6m-5 0v6L4.6 18a2 2 0 0 0 1.7 3h11.4a2 2 0 0 0 1.7-3L14 9V3M8 15h8',
   book: 'M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14',
   star: 'm12 2 2.5 7 7 2.5-7 2.5-2.5 7-2.5-7-7-2.5 7-2.5z',
@@ -37,6 +45,7 @@ const paths: Record<string, string> = {
   hand: 'M4 14l4 3V6q1-3 3 0v6-8q2-2 3 0v8-6q2-2 3 0v7-3q2-2 3 0v6l-3 6H9z',
 }
 export function icon(key: string, size = 20) {
+  if (key.startsWith('relic-')) return relicArt(Number(key.slice(6)), size)
   return (
     '<svg aria-hidden="true" width="' +
     size +
@@ -118,51 +127,7 @@ export function tileSvg(t: Tile, mirror = false, marks = true) {
     '</svg>'
   )
 }
-export const relicIcon = (id: number) =>
-  [
-    'fire',
-    'gem',
-    'flask',
-    'gem',
-    'sun',
-    'coin',
-    'pot',
-    'moon',
-    'wand',
-    'rotate',
-    'compass',
-    'grid',
-    'moon',
-    'clock',
-    'coin',
-    'drop',
-    'leaf',
-    'gem',
-    'sun',
-    'fire',
-    'star',
-    'leaf',
-    'bag',
-    'flask',
-    'pot',
-    'wand',
-    'clock',
-    'wand',
-    'fire',
-    'coin',
-    'compass',
-    'leaf',
-    'clock',
-    'moon',
-    'sand',
-    'coin',
-    'book',
-    'grid',
-    'award',
-    'star',
-    'bag',
-    'wand',
-  ][id] || 'star'
+export const relicIcon = (id: number) => 'relic-' + id
 const jewel = (x: number, y: number, side: number, color: number) => {
   const [a, b, c] = palette[color]
   return (

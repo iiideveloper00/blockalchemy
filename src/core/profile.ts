@@ -1,5 +1,7 @@
 import { basePool, level } from './game'
-import { alchemists, dayKey, hash, type Run } from './model'
+import { chart } from './route'
+import { relics } from './relics'
+import { alchemists, bosses, dayKey, enchants, hash, type Run, type NodeKind } from './model'
 export type Settings = {
   language: 'zh' | 'en'
   speed: 1 | 2 | 4
@@ -27,6 +29,10 @@ export type Daily = { day: string; progress: number[]; claimed: boolean[]; best:
 export type Tip = 'shop' | 'boss' | 'potion'
 export type Profile = {
   sand: number
+  seals: number[]
+  mastery: number[]
+  titles: number[]
+  endless: { floor: number; score: number }
   heat: number
   theme: number
   themes: number[]
@@ -41,7 +47,7 @@ export type Profile = {
   daily: Daily
 }
 export type Save = {
-  version: 3
+  version: 4
   recordAtStart: number
   profile: Profile
   run: Run | null
@@ -101,7 +107,7 @@ export function today(day = dayKey()): Daily {
 }
 export function fresh(day = dayKey()): Save {
   return {
-    version: 3,
+    version: 4,
     recordAtStart: 0,
     run: null,
     undo: null,
@@ -112,6 +118,10 @@ export function fresh(day = dayKey()): Save {
     unlocks: [],
     profile: {
       sand: 0,
+      seals: alchemists.map(() => 0),
+      mastery: alchemists.map(() => 0),
+      titles: [],
+      endless: { floor: 0, score: 0 },
       heat: 0,
       theme: 0,
       themes: [0],
@@ -132,12 +142,12 @@ export function migrate(raw: string | null, day = dayKey()): Save {
   if (!raw) return base
   try {
     const old = JSON.parse(raw)
-    if (!old || ![1, 2, 3].includes(old.version)) return base
+    if (!old || ![1, 2, 3, 4].includes(old.version)) return base
     const p = old.profile ?? {}
     const save = {
       ...base,
       ...old,
-      version: 3,
+      version: 4,
       recordAtStart: old.recordAtStart ?? p.stats?.best ?? 0,
       profile: {
         ...base.profile,
@@ -159,6 +169,27 @@ export function migrate(raw: string | null, day = dayKey()): Save {
     if (!save.run) save.undo = null
     for (const r of [save.run, save.undo]) {
       if (r) {
+        if (!r.route) {
+          r.route = chart(r.seed, level(r))
+          for (let depth = 0; depth <= r.round % 3; depth++) {
+            const kind: NodeKind = (['small', 'large', 'boss'] as const)[depth]
+            const i = r.route.rows[depth].indexOf(kind)
+            const col = i >= 0 ? i : 1
+            r.route.rows[depth][col] = kind
+            r.route.path.push(col)
+          }
+          r.pool = [...new Set([...r.pool, ...basePool])]
+          if (r.round < 21) r.order[7] = r.seed % 2 ? 'leviathan' : 'eclipse'
+        }
+        r.cellBonus ??= 0
+        r.nextSteps ??= 0
+        r.lastElement ??= -1
+        r.eliteWins ??= 0
+        r.eventsDone ??= 0
+        r.xpAwarded ??= 0
+        r.endlessBase ??= r.endless ? r.target / 1.5 ** (r.round - 23) : 0
+        r.endlessEntry ??= r.endless ? r.total - r.score : 0
+        r.previousEndless ??= { floor: 0, score: 0 }
         r.firstRun ??= false
         r.bestHand ??= null
         if (old.version < 3 && r.boss === 'picky' && r.last?.lines.length && r.last.score === 0)
@@ -166,6 +197,10 @@ export function migrate(raw: string | null, day = dayKey()): Save {
       }
     }
     if (save.undoProfile) {
+      save.undoProfile.seals ??= alchemists.map(() => 0)
+      save.undoProfile.mastery ??= alchemists.map(() => 0)
+      save.undoProfile.titles ??= []
+      save.undoProfile.endless ??= { floor: 0, score: 0 }
       save.undoProfile.tips ??= []
       save.undoProfile.login ??= { day: '', streak: 0 }
     }
@@ -193,8 +228,18 @@ export function visit(s: Save, day = dayKey()) {
   }
   return reward
 }
+export const codexTotals = [relics.length, enchants.length, bosses.length, alchemists.length]
+export const masteryThresholds = [0, 4, 10, 18, 28, 40, 54, 70, 88, 108]
+export const masteryLevel = (xp: number) => masteryThresholds.filter((n) => xp >= n).length
+export const endlessFloor = (r: Run) => Math.max(0, level(r) - 8)
+export const endlessScore = (r: Run) => Math.max(0, r.total - r.endlessEntry)
 export function seen(p: Profile, group: number, id: number) {
-  if (id >= 0 && !p.seen[group].includes(id)) p.seen[group].push(id)
+  if (id < 0 || id >= codexTotals[group]) return
+  if (!p.seen[group].includes(id)) p.seen[group].push(id)
+  if (p.seen[group].length === codexTotals[group] && !p.titles.includes(group)) {
+    p.titles.push(group)
+    p.sand += 20
+  }
 }
 export const poolFor = (p: Profile) => [
   ...basePool,
@@ -207,7 +252,7 @@ export function missionGoals(day: string) {
 export function metrics(r: Run): Stats {
   return {
     runs: 1,
-    wins: r.clears >= 24 ? 1 : 0,
+    wins: r.endless || r.phase === 'won' ? 1 : 0,
     level: level(r),
     best: r.best,
     combo: r.maxCombo,
@@ -248,15 +293,31 @@ export function sync(s: Save, day = dayKey()) {
       s.unlocks.push('a' + i)
     }
   })
-  ;[a.gold >= 30, r.clears >= 12, a.best >= 10000, a.wins > 0].forEach((ok, i) => {
+  ;[
+    a.gold >= 30,
+    r.round >= 12 || (r.round === 11 && r.phase === 'shop') || now.wins > 0,
+    a.best >= 10000,
+    a.wins > 0,
+    r.eliteWins >= 2,
+    r.eventsDone >= 3,
+  ].forEach((ok, i) => {
     if (ok && !p.heroes.includes(i + 2)) {
       p.heroes.push(i + 2)
       s.unlocks.push('h' + (i + 2))
     }
   })
   if (r.phase === 'won' && !r.daily) p.heat = Math.max(p.heat, Math.min(10, r.heat + 1))
+  if (r.endless) {
+    p.endless.floor = Math.max(p.endless.floor, endlessFloor(r))
+    p.endless.score = Math.max(p.endless.score, endlessScore(r))
+  }
+  if (r.phase === 'won' || r.phase === 'lost') {
+    const earned = level(r)
+    p.mastery[alchemists.indexOf(r.hero)] += Math.max(0, earned - r.xpAwarded)
+    r.xpAwarded = Math.max(earned, r.xpAwarded)
+  }
   if ((r.phase === 'won' || r.phase === 'lost') && !s.awarded) {
-    s.sandEarned = 2 + r.clears + (r.clears >= 24 ? 12 : 0)
+    s.sandEarned = 2 + r.clears + (now.wins ? 12 : 0)
     p.sand += s.sandEarned
     s.awarded = true
   }

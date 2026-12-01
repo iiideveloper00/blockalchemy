@@ -133,6 +133,153 @@ export const relicText: Entry[] = [
     'Per placed cell, gain 2, 3 or 4 power in stages 1, 2 or 3 of a floor.',
   ],
 ]
+relicText.push(
+  [
+    '灰燼印',
+    'Ash Seal',
+    '火方塊未消除時儲存 4 藥力，下次計分消除時釋放。',
+    'Store 4 power on quiet fire moves. Release on the next scoring clear.',
+  ],
+  [
+    '逆流閥',
+    'Backflow',
+    '放置水元素接續其他元素時，倍率 +3。',
+    'Water after a different element gains 3 multiplier.',
+  ],
+  [
+    '根系網',
+    'Root Net',
+    '木方塊清線時，每個仍在袋中的附魔方塊增加 4 藥力。',
+    'Wood clears gain 4 power per enchanted piece in the bag.',
+  ],
+  ['鑄幣模', 'Mint Die', '用金方塊清線，獲得 3 金。', 'Clear with metal for 3 coins.'],
+  ['餘燼芯', 'Cinder Wick', '計分線包含火格與木格時，倍率 ×1.6。', 'Score fire and wood together for ×1.6.'],
+  [
+    '月井',
+    'Moonwell',
+    '消除水格時，每個空藥劑欄增加 3 倍率。',
+    'Clear water for 3 multiplier per empty potion slot.',
+  ],
+  [
+    '嫁接剪',
+    'Grafting Shears',
+    '同一手消除木格與附魔格，藥力 +35。',
+    'Score wood and an enchanted cell together for 35 power.',
+  ],
+  ['金絲簧', 'Gold Spring', '金方塊接續金方塊，倍率 ×2。', 'Consecutive metal placements gain ×2.'],
+  [
+    '熔岩針',
+    'Magma Needle',
+    '火方塊計分消除石格時，每個石格增加 3 倍率。',
+    'Fire clears gain 3 multiplier per scored stone.',
+  ],
+  [
+    '潮汐鐘',
+    'Tide Bell',
+    '關卡開場若袋中水方塊至少五個，增加三步。',
+    'Start with 3 extra moves if the bag holds at least five water pieces.',
+  ],
+  [
+    '年輪',
+    'Growth Ring',
+    '每個計分木格每留在棋盤一步，藥力 +2，單格最多 +12。',
+    'Scored wood gains 2 power per turn on the board, up to 12 per cell.',
+  ],
+  ['金庫鑰', 'Vault Key', '通過鍋主關額外獲得 8 金。', 'Earn 8 extra coins when defeating a keeper.'],
+  [
+    '留白墨',
+    'Negative Ink',
+    '袋中至多 16 個方塊時，每次放置倍率 +4。',
+    'With at most 16 pieces in the bag, placements gain 4 multiplier.',
+  ],
+  [
+    '換色輪',
+    'Chromatic Wheel',
+    '接續不同元素消除計分線，倍率 ×1.6。',
+    'Change element and score a line for ×1.6.',
+  ],
+  [
+    '逆時針',
+    'Counterclock',
+    '每關第一手藥力 +40；最後一步藥力 +80，可疊加。',
+    'First move gains 40 power. Last move gains 80. Both can apply.',
+  ],
+  [
+    '瓶中星',
+    'Bottled Star',
+    '每次有計分線時，已使用的藥劑每瓶增加 1 倍率，最多 +6。',
+    'Scoring clears gain 1 multiplier per potion used this run, up to 6.',
+  ],
+  [
+    '交點釘',
+    'Cross Nail',
+    '同時消橫列與直行時，每個計分交點藥力 +50。',
+    'Gain 50 power for each scored crossing.',
+  ],
+  [
+    '孤星燈',
+    'Lone Star',
+    '托盤只剩一塊且沒有清線時，倍率 +4。',
+    'Play the final tray piece without clearing for +4 multiplier.',
+  ],
+  [
+    '燈芯草',
+    'Rushlight',
+    '每次有計分線時，未附魔的小方塊（1–2 格）增加 6 倍率。',
+    'Score with an unenchanted one- or two-cell piece for +6 multiplier.',
+  ],
+  [
+    '空瓶架',
+    'Empty Rack',
+    '每關開場若兩個藥劑欄都空著，獲得重抽藥。',
+    'Start a stage with no potions to gain a redraw.',
+  ],
+  ['採石契', 'Quarry Deed', '每個計分石格獲得 2 金。', 'Earn 2 coins per scored stone cell.'],
+  [
+    '龍息管',
+    'Bellows',
+    '放下五格以上的方塊時，未清線藥力 +20，有計分線則倍率 +4。',
+    'Pieces of five or more gain 20 power on quiet moves or 4 multiplier on scoring clears.',
+  ],
+  [
+    '露珠網',
+    'Dew Net',
+    '消除後空出至少 48 格時，獲得 2 金與 16 藥力。',
+    'Leave at least 48 empty cells on a scoring clear for 2 coins and 16 power.',
+  ],
+  ['年節環', 'Solstice Ring', '偶數連擊的計分消除倍率 ×1.8。', 'Scoring clears on even combos gain ×1.8.'],
+  ['旅人錢囊', 'Wayfarer Purse', '進入商店時獲得 2 金。', 'Earn 2 coins on entering a shop.'],
+  [
+    '永動星盤',
+    'Orrery',
+    '每次清線後補滿托盤，保留未出的方塊。每個補位為計分消除增加 16 藥力。',
+    'Refill empty tray slots after a clear. Each slot refilled adds 16 power to scoring clears.',
+  ],
+  [
+    '萬向儀',
+    'Gimbal',
+    '所有方塊皆可旋轉，連續五手未清線才斷連。每關開場少兩步。',
+    'Rotate all pieces. Combos break after five quiet moves. Start two moves short.',
+  ],
+  [
+    '雙色聖杯',
+    'Twin Grail',
+    '至多兩種元素、沒有石格的線算純淨線，以數量最多的元素為主，平手採線上先出現者。',
+    'Lines with at most two colors and no stones count as pure. Majority wins, ties favor the first color.',
+  ],
+  [
+    '折時沙漏',
+    'Folded Hour',
+    '放置托盤最後一塊永遠不消耗步數。',
+    'The last piece in each tray costs no move.',
+  ],
+  [
+    '碎星羅盤',
+    'Starbreaker',
+    '每關開場有空位就獲得炸藥包。每次清線一併移除盤上所有石格。',
+    'Gain a blast pack at stage start if space allows. Clearing a line removes every stone.',
+  ],
+)
 export const enchantText: Entry[] = [
   ['金箔', 'Gold Foil', '每個被消除的格子獲得 1 金幣。', 'Earn a coin for each removed cell.'],
   [
@@ -148,6 +295,27 @@ export const enchantText: Entry[] = [
   ['鉛塊', 'Lead', '格值 +15，放置後生成一個石格。', 'Adds 15 cell value and spawns a stone on placement.'],
   ['種子', 'Seed', '留在棋盤上每一步，格值 +1。', 'Gains 1 cell value per move spent on the board.'],
 ]
+enchantText.push(
+  ['炙紋', 'Scorch', '每次放置藥力 +12。', 'Gain 12 power when placed.'],
+  [
+    '凝露',
+    'Condense',
+    '這塊方塊清出至少一條計分線，獲得 2 金。',
+    'Score a line with this piece to earn 2 coins.',
+  ],
+  [
+    '苔衣',
+    'Lichen',
+    '格子留在棋盤至少兩步後，格值改為 15。',
+    'Cell value becomes 15 after two moves on the board.',
+  ],
+  [
+    '金印',
+    'Gilt Seal',
+    '放置時花 1 金換 25 藥力；金幣不足則照常放置。',
+    'Spend 1 coin on placement to gain 25 power when affordable.',
+  ],
+)
 export const bossText: Entry[] = [
   ['石化', 'Petrify', '開場時棋盤出現六個石格。', 'Six stones appear at the start.'],
   [
@@ -178,6 +346,29 @@ export const bossText: Entry[] = [
   ],
   ['貪食', 'Glutton', '每四次放置，鍋主吃掉一枚金幣。', 'Lose one coin every four placements.'],
 ]
+bossText.push(
+  ['落灰', 'Ashfall', '每五手後落下一顆石格。', 'A stone falls after every five placements.'],
+  ['霜凍', 'Frost', '連續兩手未清線就會斷連。', 'Combos break after two quiet moves.'],
+  ['徵稅', 'Tithe', '每關開始少三步。', 'Start the stage with three fewer moves.'],
+  [
+    '化石林',
+    'Fossil Grove',
+    '未清線的第四、八、十二手等會長出兩顆石格。',
+    'Every fourth placement sprouts two stones if it clears no line.',
+  ],
+  [
+    '蝕日王',
+    'Eclipse Regent',
+    '終焉鍋主。開場六顆石格，純淨線失去基礎加成，每五手再降一顆石格。',
+    'Final keeper. Start with six stones, lose base purity bonuses, and gain a stone every five moves.',
+  ],
+  [
+    '深海巨鯨',
+    'Leviathan',
+    '終焉鍋主。只抽四格以上方塊，每四手吞一金，開場少三步。',
+    'Final keeper. Draw large pieces only, lose a coin every fourth move and start three moves short.',
+  ],
+)
 export const heroText: Entry[] = [
   ['見習煉金師', 'Apprentice', '均衡方塊袋，攜帶一把碎石錘。', 'A balanced pouch and a stone hammer.'],
   ['火爐匠', 'Kilnsmith', '方塊袋偏火，起始持有炭火爐。', 'Fire-heavy pouch. Starts with Ember Kiln.'],
@@ -206,6 +397,20 @@ export const heroText: Entry[] = [
     'Small starting pieces and eight extra moves per stage.',
   ],
 ]
+heroText.push(
+  [
+    '刻印師',
+    'Engraver',
+    '起始袋每塊都有附魔，開場少四步。',
+    'Every starting piece is enchanted. Start stages four moves short.',
+  ],
+  [
+    '織色師',
+    'Color Weaver',
+    '連續放不同元素時倍率 +3；重複同元素時消耗兩步。',
+    'Switch element for +3 multiplier. Repeating an element costs two moves.',
+  ],
+)
 export const potionText: Entry[] = [
   ['旋轉藥', 'Twist Tonic', '選一個托盤方塊，順時針旋轉。', 'Rotate one tray piece clockwise.'],
   ['碎石錘', 'Stone Hammer', '點擊棋盤上一格將它移除。', 'Tap an occupied cell to remove it.'],
@@ -222,5 +427,19 @@ export const potionText: Entry[] = [
     'Phoenix Feather',
     '鍋滿時自動清除中央 4×4，每局限一次。',
     'Automatically clear the center 4×4 when blocked, once per run.',
+  ],
+  ['漏刻露', 'Hour Dew', '立即增加三步。', 'Gain three moves.'],
+  [
+    '虹彩露',
+    'Prism Ink',
+    '把本批所有剩餘方塊暫時附魔為彩虹。',
+    'Give all remaining tray pieces Rainbow for this draw.',
+  ],
+  ['裂隙鑿', 'Fault Chisel', '點擊棋盤，清除該橫列所有格子。', 'Tap a row to remove all its cells.'],
+  [
+    '縮形粉',
+    'Pocket Dust',
+    '把選定的托盤方塊暫時縮為單格。',
+    'Shrink a chosen tray piece to a single cell for this draw.',
   ],
 ]
