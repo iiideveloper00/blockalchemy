@@ -23,6 +23,18 @@
 
 Android 返回鍵或瀏覽器上一頁可以關閉目前的詳情，再回上一層。冒險落子、商店、試煉、慢煉與教學中按返回會開啟暫停選單。從暫停進入設定，返回後可繼續同一局。
 
+## 發起好友挑戰
+
+冒險、每日、試煉與異變局結束後，點交叉雙杖「發起挑戰」，可以改暱稱，再把挑戰書連結、圖卡或冒險回放交給朋友。圖卡和回放上的 QR 都能開啟這封挑戰書。收到連結時可先看角色、模式與對手總分，按「接受挑戰」開局。新玩家只需完成一次缺口教學。若同模式已有進度，挑戰書會提示接受後將取代哪一局。
+
+### 好友對決
+
+挑戰書保存發起時的種子、角色、火候、異變、首局輔助、觸媒池及第一站。兩端從相同的配方開局，之後可各自選路、改袋和購物。同一關的補牌批次和商店重抽各有固定順序，跨日或對手收藏更多觸媒都能重現。試煉保留原題號、盤面與預排方塊。
+
+分數條上的紫色菱形與幽靈數字標出對手在該關的得分。首次超前會閃出「超越！」。整局結束可對照總分與逐關長條，再點「回敬挑戰」。工坊右上的雙杖圖示可查看最近 30 筆收發紀錄，紅點表示有新紀錄。發起人打開回敬連結後，就能在自己送出的紀錄看到對手分數。
+
+資料全在網址片段與各自的瀏覽器內。遊戲規則改版後，舊挑戰書仍可打開並標示「不計勝負」。R12 之前的局中存檔會接續原牌序，歷史缺少的逐關分數以「—」呈現。
+
 ## 傳奇一手與精彩回放
 
 冒險和每日挑戰中，單手達到本關目標的 1.5 倍，或單手達 50,000 分，會觸發傳奇特寫。觸媒依計分順序登場，每關最多一次。連擊到 5、10、15 時，畫面邊緣依序亮起翠綠、琥珀、紫光，配樂也各加一層。
@@ -94,6 +106,7 @@ npm.cmd run dev
 | `npm.cmd run sim -- --runs 500 --heat 0 --alchemist apprentice` | 以相同種子分別跑基準與八種異變，每組 500 局，寫入 `sim-report.md` |
 | `npm.cmd run sim:matrix` | 8 位角色 × 6 個火候，每格 500 局，採全解鎖觸媒池。另測 500 個台灣日期的每日挑戰，更新同份報告的 R10 區段 |
 | `npm.cmd run qa:replay` | 建置後，用固定 worker-1 經正式介面實際匯出短片、逐格抽查播放內容、重拍 R11 截圖並量測四倍降速拖曳 |
+| `npm.cmd run qa:challenge` | 建置後在本機 4422 埠，用固定 worker-1 與 worker-2 實玩、分享及回敬，逐手比對牌序、貨架與鍋主，並產生 R12 截圖 |
 | `npm.cmd run qa:bugbash` | 建置後以固定 worker-1 驗證跨年、雙分頁存檔、service worker 更新、離線試煉與首頁 JS gzip |
 | `npm.cmd run fuzz -- 5000` | 重跑 R10 的 5,000 局壓測及 250 場慢煉，結果印在終端 |
 | `npm.cmd run trials` | 重新產生 90 道固定題目，窮舉最短解並寫入 `src/core/trials.json` |
@@ -121,4 +134,4 @@ R05 的棋盤驗收也使用同一個正式版預覽和持久 profile。執行 `
 - `src/ui/`、`src/render/`、`src/audio/` 分別負責操作介面、Canvas／SVG 美術和 Web Audio 合成。
 - `src/i18n/` 集中管理繁體中文及英文介面、物品名稱與規則說明。
 - `scripts/` 提供圖示、預快取、平衡模擬及瀏覽器驗收工具。
-- `dist/` 是靜態產物。`vercel.json` 設定資源快取。企劃與歷輪驗收紀錄見 [GDD](docs/GDD.md)、[R01](docs/TASKS/R01-full-game.md)、[R02](docs/TASKS/R02-feel-and-hook.md)、[R03](docs/TASKS/R03-depth-and-variety.md)、[R04](docs/TASKS/R04-visual-first.md)、[R05](docs/TASKS/R05-alive-board.md)、[R06](docs/TASKS/R06-modes-and-robustness.md)、[R07](docs/TASKS/R07-first-minute-and-loop.md)、[R08](docs/TASKS/R08-progression-and-collection.md)、[R09](docs/TASKS/R09-polish-pass.md)、[R10](docs/TASKS/R10-balance-and-bugbash.md) 與 [R11](docs/TASKS/R11-spectacle-and-replay.md)。
+- `dist/` 是靜態產物。`vercel.json` 設定資源快取。企劃與歷輪驗收紀錄見 [GDD](docs/GDD.md)、[R01](docs/TASKS/R01-full-game.md)、[R02](docs/TASKS/R02-feel-and-hook.md)、[R03](docs/TASKS/R03-depth-and-variety.md)、[R04](docs/TASKS/R04-visual-first.md)、[R05](docs/TASKS/R05-alive-board.md)、[R06](docs/TASKS/R06-modes-and-robustness.md)、[R07](docs/TASKS/R07-first-minute-and-loop.md)、[R08](docs/TASKS/R08-progression-and-collection.md)、[R09](docs/TASKS/R09-polish-pass.md)、[R10](docs/TASKS/R10-balance-and-bugbash.md)、[R11](docs/TASKS/R11-spectacle-and-replay.md) 與 [R12](docs/TASKS/R12-friend-challenge.md)。

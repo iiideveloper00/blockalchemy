@@ -12,7 +12,7 @@ import { beginIntent, currentIntent, finishIntent, syncHistory } from './ui/navi
 import { tr } from './ui/common'
 import { prepareAction, warmScreens } from './screenModules'
 
-syncHistory()
+if (!location.hash.startsWith('#c=')) syncHistory()
 const early = new AbortController()
 let controller: Promise<typeof import('./main')> | undefined
 function activate() {
@@ -26,6 +26,7 @@ function activate() {
   return controller
 }
 let navigating: number | undefined
+if (location.hash.startsWith('#c=')) void activate().catch(() => notify(tr('loadFailed')))
 app.addEventListener('click', async event => {
   const button = (event.target as Element).closest<HTMLElement>('[data-act]')
   if (!button || (navigating !== undefined && currentIntent(navigating))) return

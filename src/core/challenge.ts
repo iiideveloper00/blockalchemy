@@ -1,0 +1,211 @@
+import { mutations, type Mutation } from './calendar'
+import { basePool, chooseNode, handScore, newRun } from './game'
+import type { Highlight } from './replay'
+import { alchemists, hash, RULES_VERSION, type Run } from './model'
+import { replayTrial, type Attempt, type Trial } from './modes'
+import { relics } from './relics'
+import { gameUrl } from './links'
+
+export type Challenge = {
+  version: number
+  seed: number
+  hero: number
+  heat: number
+  daily: string
+  mutation?: Mutation
+  trial?: number
+  firstRun: boolean
+  opening?: number
+  pool: number[]
+  frame: number
+  name: string
+  total: number
+  scores: Record<number, number>
+  moves?: number[]
+  reply?: number
+}
+export type ChallengeEntry = {
+  token: string
+  sent: boolean
+  unread: boolean
+  rival?: string
+  mine?: number
+}
+export type ChallengeBook = { name?: string; entries: ChallengeEntry[] }
+export const challengeUrl = (token: string) => gameUrl + '/#c=' + token
+export const cleanName = (s: string) => [...s.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu, '').trim()].slice(0, 16).join('')
+export function fromResult(r: Run, name: string, frame: number, attempt?: Attempt): Challenge {
+  const scores = attempt ? { 0: r.total } : r.deal?.scores ?? { [r.round]: r.score }
+  return {
+    version: attempt ? RULES_VERSION : r.deal?.version ?? 0,
+    seed: r.seed, hero: alchemists.indexOf(r.hero), heat: r.heat, daily: r.daily,
+    mutation: r.mutation, firstRun: r.firstRun, opening: r.deal?.opening, pool: r.pool,
+    trial: attempt?.id, moves: attempt?.moves, frame, name: cleanName(name), total: r.total, scores,
+  }
+}
+export function acceptRun(c: Challenge) {
+  const r = newRun(c.seed, alchemists[c.hero], c.heat, c.daily, c.pool, c.firstRun, c.mutation)
+  if (c.version === 0) r.deal!.version = 0
+  if (c.opening !== undefined) chooseNode(r, c.opening)
+  return r
+}
+export function verifyTrial(c: Challenge, trial: Trial) {
+  if (c.version !== RULES_VERSION || !c.moves) return true
+  try {
+    const r = replayTrial(trial, c.moves)
+    return trial.id === c.trial && r.phase !== 'play' && r.total === c.total
+  } catch { return false }
+}
+export function verifyHighlight(c: Challenge, clip: Highlight) {
+  const focus = clip.events[clip.focus]
+  const stage = c.scores[clip.round]
+  return !!focus && focus.score === handScore(clip.chips, clip.mult) &&
+    clip.events.every(e => Number.isSafeInteger(e.score) && e.score >= 0) &&
+    clip.events.reduce((sum, e) => sum + e.score, 0) <= (stage ?? (c.version === 0 ? c.total : -1))
+}
+
+type Problem = 'brokenLink' | 'shortLink' | 'badSeal'
+export class LinkError extends Error {
+  constructor(readonly reason: Problem) { super(reason) }
+}
+const invalid = (): never => { throw new LinkError('brokenLink') }
+function put(bytes: number[], n: number) {
+  if (!Number.isSafeInteger(n) || n < 0) invalid()
+  while (n >= 128) {
+    bytes.push(n % 128 + 128)
+    n = Math.floor(n / 128)
+  }
+  bytes.push(n)
+}
+const binary = (bytes: number[] | Uint8Array) => String.fromCharCode(...bytes)
+function base64(bytes: number[] | Uint8Array) {
+  return btoa(binary(bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
+}
+const fullPool = relics.map(r => r.id)
+const same = (a: number[], b: number[]) => a.length === b.length && a.every((v, i) => v === b[i])
+const maxBytes = 1600 // Also fits a single medium-correction QR, including its URL and quiet zone.
+// Wire format 1: uint16LE length, format, rules, flags, seed, packed recipe, UTF-8 name,
+// total, delta-coded stage numbers and scores, optional trial moves/parent, uint32LE FNV-1a.
+// Lengths and scores use unsigned base-128 integers. Game rules and wire format evolve separately.
+export function encodeChallenge(c: Challenge) {
+  const bytes = [0, 0, 1]
+  put(bytes, c.version)
+  const mode = c.trial !== undefined ? 2 : c.daily ? 1 : c.mutation ? 3 : 0
+  bytes.push(mode | (+c.firstRun << 2) | (c.moves ? 8 : 0) | (c.reply !== undefined ? 16 : 0))
+  put(bytes, c.seed)
+  bytes.push(c.hero | (c.heat << 3), c.frame | ((c.opening === undefined ? 3 : c.opening) << 3),
+    c.mutation ? mutations.indexOf(c.mutation) + 1 : 0)
+  if (c.daily) put(bytes, Date.parse(c.daily) / 86400000)
+  if (c.trial !== undefined) put(bytes, c.trial)
+  const extras = [38, 39, 40, 41].filter(id => c.pool.includes(id))
+  if (same(c.pool, fullPool)) bytes.push(16)
+  else if (same(c.pool, [...basePool, ...extras])) bytes.push(extras.reduce((mask, id) => mask | 1 << (id - 38), 0))
+  else bytes.push(17, c.pool.length, ...c.pool)
+  const name = new TextEncoder().encode(cleanName(c.name))
+  bytes.push(name.length, ...name)
+  put(bytes, c.total)
+  const stages = Object.entries(c.scores)
+  put(bytes, stages.length)
+  let prev = -1
+  for (const [round, score] of stages) {
+    put(bytes, Number(round) - prev - 1)
+    put(bytes, score)
+    prev = Number(round)
+  }
+  if (c.moves) bytes.push(c.moves.length, ...c.moves)
+  if (c.reply !== undefined) put(bytes, c.reply)
+  const size = bytes.length + 4
+  if (size > maxBytes) invalid()
+  bytes[0] = size & 255
+  bytes[1] = size >> 8
+  const seal = hash(binary(bytes))
+  for (let shift = 0; shift < 32; shift += 8) bytes.push((seal >>> shift) & 255)
+  return base64(bytes)
+}
+export function decodeChallenge(token: string): Challenge {
+  if (token.length < 4) throw new LinkError('shortLink')
+  if (token.length > Math.ceil(maxBytes * 4 / 3) || /[^A-Za-z0-9_-]/.test(token)) invalid()
+  const input = token.replaceAll('-', '+').replaceAll('_', '/')
+  const header = atob(input.slice(0, 4))
+  const size = header.charCodeAt(0) + header.charCodeAt(1) * 256
+  if (token.length < Math.ceil(size * 4 / 3)) throw new LinkError('shortLink')
+  if (size < 12 || token.length !== Math.ceil(size * 4 / 3)) invalid()
+  const bytes = Uint8Array.from(atob(input), ch => ch.charCodeAt(0))
+  const end = size - 4
+  if (base64(bytes) !== token || new DataView(bytes.buffer).getUint32(end, true) !== hash(binary(bytes.subarray(0, end)))) throw new LinkError('badSeal')
+  let pos = 2
+  function byte(): number { return pos < end ? bytes[pos++] : invalid() }
+  function uint(max = Number.MAX_SAFE_INTEGER) {
+    let value = 0
+    for (let scale = 1; scale <= Number.MAX_SAFE_INTEGER; scale *= 128) {
+      const b = byte()
+      value += (b & 127) * scale
+      if (!Number.isSafeInteger(value) || value > max) invalid()
+      if (b < 128) return value
+    }
+    return invalid()
+  }
+  if (byte() !== 1) invalid()
+  const version = uint(), flags = byte(), mode = flags & 3, seed = uint(0xffffffff)
+  const heroHeat = byte(), hero = heroHeat & 7, heat = heroHeat >> 3
+  const appearance = byte(), frame = appearance & 7, col = appearance >> 3, sky = byte()
+  const mutation = mutations[sky - 1], firstRun = !!(flags & 4)
+  if (flags > 31 || heat > 10 || col > 3 || sky > mutations.length || (mode === 3 && !sky) || (mode === 0 && sky)) invalid()
+  const daily = mode === 1 ? new Date(uint(2932896) * 86400000).toISOString().slice(0, 10) : ''
+  const trial = mode === 2 ? uint(89) : undefined
+  const kind = byte()
+  if (kind > 17) invalid()
+  const pool = kind === 17 ? Array.from({ length: byte() }, byte) : kind === 16 ? [...fullPool] :
+    [...basePool, ...[38, 39, 40, 41].filter((_, i) => kind & 1 << i)]
+  if (new Set(pool).size !== pool.length || pool.length < 8 || pool.some(id => id >= relics.length)) invalid()
+  const len = byte()
+  if (len > 64 || pos + len > end) invalid()
+  let name: string
+  try { name = new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(pos, pos + len)) }
+  catch { return invalid() }
+  if (!name || name !== cleanName(name)) invalid()
+  pos += len
+  const total = uint(), count = uint(end), scores: Record<number, number> = {}
+  let sum = 0, round = -1
+  for (let i = 0; i < count; i++) {
+    round += uint() + 1
+    if (!Number.isSafeInteger(round)) invalid()
+    sum += scores[round] = uint()
+  }
+  const moves = flags & 8 ? Array.from({ length: byte() }, byte) : undefined
+  const reply = flags & 16 ? uint(0xffffffff) : undefined
+  if (pos !== end || !count || sum > total || (version !== 0 && sum !== total)) invalid()
+  if (mode === 2 && (seed !== trial || count !== 1 || scores[0] !== total || firstRun || sky || heat || hero || col !== 3)) invalid()
+  if (moves && (trial === undefined || moves.length > 80 || moves.some(n => n >= 81))) invalid()
+  if (daily && version === RULES_VERSION && (seed !== hash(daily) || hero !== seed % alchemists.length || heat || firstRun || kind !== 16)) invalid()
+  return { version, seed, hero, heat, daily, mutation, trial, firstRun, opening: col === 3 ? undefined : col,
+    pool, frame, name, total, scores, moves, reply }
+}
+
+export function findEntry(book: ChallengeBook, token: string, sent: boolean) {
+  return book.entries.find(e => e.token === token && e.sent === sent)
+}
+export function rememberChallenge(book: ChallengeBook, token: string, sent: boolean, rival?: string) {
+  const c = decodeChallenge(token)
+  let entry = findEntry(book, token, sent)
+  if (!entry) {
+    entry = { token, sent, unread: !sent }
+    book.entries.unshift(entry)
+    book.entries.length = Math.min(30, book.entries.length)
+  }
+  if (rival) entry.rival = rival
+  if (!sent && c.reply !== undefined) {
+    const original = book.entries.find(e => e.sent && hash(e.token) === c.reply)
+    if (original) {
+      const source = decodeChallenge(original.token)
+      if (source.seed === c.seed && source.daily === c.daily && source.trial === c.trial && source.hero === c.hero &&
+        source.heat === c.heat && source.mutation === c.mutation && source.firstRun === c.firstRun &&
+        source.opening === c.opening && same(source.pool, c.pool)) original.rival = token
+    }
+  }
+  return entry
+}
+export function verdict(c: Challenge, mine?: number) {
+  return c.version !== RULES_VERSION ? 'friendly' : mine === undefined ? 'pendingDuel' :
+    mine === c.total ? 'drawDuel' : mine > c.total ? 'wonDuel' : 'lostDuel'
+}

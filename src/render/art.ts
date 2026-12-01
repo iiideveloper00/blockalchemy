@@ -5,6 +5,7 @@ import type { BestHand, Tile } from '../core/model'
 import { palette, glyphs } from './palette'
 export { palette, glyphs } from './palette'
 export function handThumbnail(hand: BestHand, marks = true) {
+  const width = Math.sqrt(hand.board.length)
   const signs = [
     'm5 3 2 4H3z',
     'M6.8 5a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 1 1 3.6 0',
@@ -37,9 +38,9 @@ export function handThumbnail(hand: BestHand, marks = true) {
           : ''
       return (
         '<g transform="translate(' +
-        (i % 8) * 10 +
+        (i % width) * 10 +
         ' ' +
-        (i >> 3) * 10 +
+        Math.floor(i / width) * 10 +
         ')">' +
         tile +
         face +
@@ -48,7 +49,7 @@ export function handThumbnail(hand: BestHand, marks = true) {
       )
     })
     .join('')
-  return '<svg class="hand-thumb" viewBox="0 0 80 80" aria-hidden="true">' + squares + '</svg>'
+  return '<svg class="hand-thumb" viewBox="0 0 ' + width * 10 + ' ' + width * 10 + '" aria-hidden="true">' + squares + '</svg>'
 }
 export function tileSvg(t: Tile, mirror = false, marks = true, material = 0) {
   const s = form(t, mirror),

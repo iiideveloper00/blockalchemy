@@ -3,6 +3,7 @@ import type { Entry } from '../i18n/catalog'
 import { icon } from '../render/icons'
 
 export type Screen =
+  | 'letter' | 'opponents'
   | 'road'
   | 'trials' | 'trial' | 'zen'
   | 'clear'

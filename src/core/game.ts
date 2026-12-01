@@ -7,6 +7,8 @@ import {
   hash,
   pick,
   random,
+  RULES_VERSION,
+  seedStage,
   shuffle,
   type Alchemist,
   type Gem,
@@ -69,6 +71,7 @@ export function newRun(
   }
   const startingGold = (hero === 'merchant' ? 6 : 4) - (heat >= 9 ? 2 : 0)
   const r: Run = {
+    deal: { version: RULES_VERSION, draw: 0, scores: {} },
     seed,
     rng: seed,
     ...(mutation ? { mutation } : {}),
@@ -153,6 +156,7 @@ export function stones(r: Run, n: number) {
   for (const i of shuffle(r, empty).slice(0, n)) r.board[i] = { element: 4, piece: -1, born: r.turn }
 }
 export function draw(r: Run, fillOnly = false) {
+  if (r.deal) seedStage(r, 'tray', r.deal.draw++)
   let deck = r.deck
   if (r.boss === 'heavy' || r.boss === 'leviathan') {
     const heavy = deck.filter((p) => shapes[p.shape][0].cells.length >= 4)
@@ -177,6 +181,11 @@ export function draw(r: Run, fillOnly = false) {
   if (r.mutation === 'garden' && r.tray[0] && !r.tray[0].enchant) r.tray[0].enchant = 'seed'
 }
 export function startRound(r: Run) {
+  if (r.deal) {
+    r.deal.draw = 0
+    r.deal.scores[r.round] = 0
+    seedStage(r, 'board')
+  }
   delete r.clearPending
   r.phase = 'intro'
   const kind = r.endless ? undefined : nodeKind(r)
@@ -236,6 +245,8 @@ export function chooseNode(r: Run, col: number) {
   if (r.phase !== 'route' || !accessible(r.route, col)) return false
   const depth = r.route.path.length
   r.round = Math.floor(r.round / 3) * 3 + depth
+  if (r.deal && r.round === 0) r.deal.opening = col
+  seedStage(r, 'node', col)
   r.route.path.push(col)
   const kind = nodeKind(r)
   delete r.route.finds
@@ -534,6 +545,7 @@ function hasRescue(r: Run, mayUndo: boolean): boolean {
     for (let target = 0; target < targets; target++) {
       const copy = {
         ...r,
+        ...(r.deal ? { deal: { ...r.deal } } : {}),
         board: r.board.slice(),
         items: [...r.items],
         tray: r.tray.map((t) => t && { ...t }),
@@ -637,6 +649,7 @@ export function place(r: Run, index: number, x: number, y: number, at?: number) 
   const tile = r.tray[index]
   const result = layPiece(r, index, x, y)
   if (!result) return null
+  if (r.deal) r.deal.scores[r.round] = r.score
   if (result.lines.length && has(r, 67)) draw(r, true)
   else if (!r.tray.some(Boolean)) draw(r)
   normalizeMist(r)

@@ -23,7 +23,11 @@ import {
   trialStars,
   zenMove,
 } from './core/modes'
-import { trialAt } from './ui/lazyTrials'
+import { loadTrials, trialAt } from './ui/lazyTrials'
+import { acceptRun, challengeUrl, cleanName, decodeChallenge, encodeChallenge, fromResult, LinkError,
+  rememberChallenge, verifyHighlight, verifyTrial } from './core/challenge'
+import { duelView, ghostHUD, historyView, letterView, overtake, type Letter } from './ui/challenge'
+import { esc } from './ui/controls'
 
 import { labelled } from './ui/controls'
 import { setCounts, themesByElement } from './core/relics'
@@ -43,7 +47,7 @@ import {
   sync,
   visit,
 } from './core/profile'
-import { alchemists, boardWidth, bosses, dayKey, enchants, potions, type Run } from './core/model'
+import { alchemists, boardWidth, bosses, dayKey, enchants, hash, potions, type Run } from './core/model'
 import {
   advance,
   anyMove,
@@ -81,6 +85,10 @@ let screen: Screen = 'home',
   lessonBack = false,
   lessonStep = 0
 let cardFile: File | null = null
+let letter: Letter | undefined
+let lessonLetter = false
+let duelCard: { url: string; file: File } | undefined
+const opponentOf = (r: Run) => screen === 'trial' ? save.modes.trial?.opponent : r.opponent
 let sharePreview = ''
 let filmJob: AbortController | undefined
 function stopFilm() {
@@ -229,6 +237,10 @@ function sheet(title: string, body: string, actions = '', key = 'flask') {
 }
 function go(next: Screen) {
   close()
+  if (screen === 'letter' && next !== 'letter' && location.hash.startsWith('#c=')) {
+    history.replaceState(history.state, '', location.pathname + location.search)
+  }
+  if (next !== 'tutorial') lessonLetter = false
   selected = -1
   aim = -1
   mapFocus = -1
@@ -297,7 +309,15 @@ function drawUI() {
   screenEl.className = 'view v-' + screen
   screenEl.dataset.keeper = screen === 'play' ? r?.boss || '' : ''
   let html = ''
+  const opponent = r && opponentOf(r)
+  const duel = opponent ? decodeChallenge(opponent) : undefined
   switch (screen) {
+    case 'letter':
+      html = letterView(letter!, save)
+      break
+    case 'opponents':
+      html = historyView(save)
+      break
     case 'road':
       displayedSeason = p.sky.season
       html = progression.starPath(p, starFocus, received, roadParent === 'looks' ? 'back' : 'home')
@@ -310,7 +330,8 @@ function drawUI() {
       break
     case 'trial':
     case 'zen':
-      html = modes.modeBoard(r!, screen === 'trial' ? currentTrial() : null, save)
+      html = screen === 'trial' && duel && r!.phase !== 'play' ? duelView(duel, r!, save, true) :
+        modes.modeBoard(r!, screen === 'trial' ? currentTrial() : null, save)
       break
     case 'home':
       html = paintHome()
@@ -339,6 +360,7 @@ function drawUI() {
         r!,
         screen === 'tutorial' ? lessonStep : -1,
         aim >= 0 ? tr(onTray(r!.items[aim]) ? 'tapTray' : 'tapBoard') : selected >= 0 ? tr('firstTap') : '',
+        lessonLetter ? 1 : 3,
       )
       break
     case 'shop':
@@ -348,7 +370,7 @@ function drawUI() {
       html = journey.gallery.clearance(r!, save)
       break
     case 'end':
-      html = journey.gallery.result(save, r!)
+      html = duel ? duelView(duel, r!, save, false) : journey.gallery.result(save, r!)
       break
     case 'settings':
       html = preferences.settings(save, !!journal.backup())
@@ -363,6 +385,11 @@ function drawUI() {
       html = collection.walls(screen, save, tab, wallPage)
   }
   screenEl.innerHTML = html
+  if (duel && r && (screen === 'play' || (screen === 'trial' && r.phase === 'play'))) ghostHUD(screenEl, r, duel, screen === 'trial')
+  if (opponent && r && (screen === 'end' || (screen === 'trial' && r.phase !== 'play'))) {
+    const entry = rememberChallenge(save.challenges, opponent, false)
+    if (entry.mine !== r.total) { entry.mine = r.total; entry.unread = true; persist() }
+  }
   if (screen === 'road') {
     const port = screenEl.querySelector<HTMLElement>('.sky-window')!
     const node = port.querySelector<HTMLElement>('.star-node.focus')!
@@ -516,7 +543,7 @@ function startTraining(step = 0) {
   go('tutorial')
 }
 function nextLesson() {
-  if (lessonStep < 2) startTraining(lessonStep + 1)
+  if (!lessonLetter && lessonStep < 2) startTraining(lessonStep + 1)
   else afterLesson()
 }
 function afterLesson() {
@@ -524,7 +551,10 @@ function afterLesson() {
   save.profile.tutorial = true
   persist()
   training = null
-  if (lessonBack) {
+  if (lessonLetter) {
+    lessonLetter = false
+    startDuel()
+  } else if (lessonBack) {
     lessonBack = false
     go('settings')
   } else if (daily) begin(dayKey(), 'departure')
@@ -555,23 +585,72 @@ function begin(dailyDate = dayKey(), opening: 'map' | 'quick' | 'departure' = 'm
   const p = save.profile,
     seed = crypto.getRandomValues(new Uint32Array(1))[0]
   if (!daily) p.preferredHero = hero
-  archiveReplay()
-  save.recordAtStart = p.stats.best
-  save.run = newRun(seed, alchemists[hero], heat, daily ? dailyDate : '', poolFor(p), p.stats.runs === 0, weekly(daily ? dailyDate : dayKey()))
-  save.undo = null
-  save.undoProfile = null
-  save.prior = null
-  save.awarded = false
-  save.sandEarned = 0
-  save.unlocks = []
+  resetRun(newRun(seed, alchemists[hero], heat, daily ? dailyDate : '', poolFor(p), p.stats.runs === 0, weekly(daily ? dailyDate : dayKey())))
   if (opening === 'departure') save.visits.awaitingFirstMap = true
-  if (opening !== 'map') chooseNode(save.run, save.run.route.rows[0].indexOf('small'))
+  if (opening !== 'map') chooseNode(save.run!, save.run!.route.rows[0].indexOf('small'))
   track()
   if (opening === 'departure') {
     synth.play('win')
     go('departure')
     setTimeout(() => { if (screen === 'departure') phase() }, 1500)
   } else phase()
+}
+function resetRun(r: Run) {
+  archiveReplay()
+  save.recordAtStart = save.profile.stats.best
+  save.run = r
+  save.undo = null
+  save.undoProfile = null
+  save.prior = null
+  save.awarded = false
+  save.sandEarned = 0
+  save.unlocks = []
+}
+function startDuel() {
+  if (!letter || !('data' in letter)) return
+  const { data: c, token } = letter
+  if (c.trial !== undefined) {
+    const attempt = save.modes.trial
+    const t = trialAt(c.trial)!
+    if (attempt?.opponent !== token || replayTrial(t, attempt.moves).phase !== 'play')
+      save.modes.trial = { id: c.trial, moves: [], opponent: token }
+    action('openTrial', c.trial)
+  } else {
+    if (save.run?.opponent !== token || ['lost', 'won'].includes(save.run.phase)) {
+      resetRun(acceptRun(c))
+      save.run!.opponent = token
+      track()
+    }
+    phase()
+  }
+}
+async function readLetter(token: string, current: () => boolean = () => true, received = true) {
+  let next: Letter
+  try {
+    const data = decodeChallenge(token)
+    if (data.trial !== undefined) {
+      await loadTrials()
+      if (!verifyTrial(data, trialAt(data.trial)!)) throw Error('replay')
+    }
+    next = { token, data }
+  } catch (e) {
+    next = { error: e instanceof LinkError ? e.reason : 'invalidReplay' }
+  }
+  if (!current()) return
+  if (received && 'data' in next) { rememberChallenge(save.challenges, token, false); persist() }
+  const fragment = location.hash
+  // Keep the workshop history entry clean. Only the open letter carries the reloadable URL.
+  if (fragment.startsWith('#c=')) history.replaceState(history.state, '', location.pathname + location.search)
+  anim?.end()
+  letter = next
+  go('letter')
+  if (fragment.startsWith('#c=')) queueMicrotask(() => {
+    if (screen === 'letter' && letter === next) history.replaceState(history.state, '', fragment)
+  })
+}
+function openFragment() {
+  const fragment = location.hash
+  if (fragment.startsWith('#c=')) void readLetter(fragment.slice(3), () => location.hash === fragment)
 }
 function invalidateUndo() {
   save.undo = null
@@ -847,12 +926,71 @@ async function share(sendCard = false) {
     'share',
   )
 }
-async function makeFilm(clip: Highlight, index: number) {
+function draftLetter(r: Run) {
+  const book = save.challenges
+  if (!book.name) {
+    const chars = tr('nameChars'), dice = crypto.getRandomValues(new Uint32Array(2))
+    book.name = tr('defaultDuelName') + chars[dice[0] % chars.length] + chars[dice[1] % chars.length]
+    persist()
+  }
+  sheet(tr(opponentOf(r) ? 'rematch' : 'challenge'),
+    '<label class="duel-field">' + tr('nickname') + '<input id="duel-name" maxlength="32" value="' +
+    esc(book.name) + '" autocomplete="nickname"></label>', btn('createDuel', tr('createLink'), 'primary'), 'duel')
+}
+async function publishLetter(r: Run) {
+  const book = save.challenges
+  const name = cleanName(overlay.querySelector<HTMLInputElement>('#duel-name')!.value) || book.name!
+  const attempt = screen === 'trial' ? save.modes.trial! : undefined
+  const trial = attempt ? currentTrial() : undefined
+  const invitation = fromResult(r, name, save.profile.sky.frame, attempt)
+  const opponent = opponentOf(r)
+  if (opponent) {
+    invitation.reply = hash(opponent)
+    // A return letter in an exhibition match must remain unranked on both devices.
+    const original = decodeChallenge(opponent)
+    invitation.version = original.version
+  }
+  const token = encodeChallenge(invitation), url = challengeUrl(token)
+  rememberChallenge(book, token, true, opponent)
+  book.name = name
+  persist()
+  duelCard = undefined
+  sheet(tr('duelLetter'), '<div class="duel-print"></div><input class="duel-link" readonly aria-label="' +
+    tr('sendLink') + '" value="' + url + '">', (typeof navigator.share === 'function' ? btn('sendDuel', icon('share') + tr('sendLink'), 'primary') : '') +
+    btn('copyDuel', icon('chain') + tr('copyLink')) + (highlights(r).length ? btn('film', tr('film')) : ''), 'duel')
+  const holder = overlay.querySelector<HTMLElement>('.duel-print')!
+  try {
+    const { shareCard } = await import('./render/shareCard')
+    const file = await shareCard(r, save.profile.settings.marks, url, trial)
+    if (!holder.isConnected) return
+    duelCard = { url, file }
+    if (sharePreview) URL.revokeObjectURL(sharePreview)
+    sharePreview = URL.createObjectURL(file)
+    holder.innerHTML = '<img class="share-print" src="' + sharePreview + '" alt="' + tr('duelLetter') + '">' +
+      (navigator.canShare?.({ files: [file] }) ? btn('sendDuelCard', tr('printCard')) : '')
+  } catch { if (holder.isConnected) notify(tr('loadFailed')) }
+}
+async function sendLetter(a: string) {
+  const input = overlay.querySelector<HTMLInputElement>('.duel-link')
+  if (!input) return
+  try {
+    if (a === 'sendDuelCard' && duelCard?.url === input.value)
+      await navigator.share({ title: tr('duelLetter'), text: input.value, files: [duelCard.file] })
+    else if (a === 'sendDuel' && navigator.share) await navigator.share({ title: tr('duelLetter'), url: input.value })
+    else { await navigator.clipboard.writeText(input.value); notify(tr('copied')) }
+  } catch (e) { if ((e as Error).name !== 'AbortError') { input.focus(); input.select() } }
+}
+async function makeFilm(clip: Highlight, index: number, link = gameUrl) {
+  if (link !== gameUrl && !verifyHighlight(decodeChallenge(link.split('#c=')[1]), clip)) {
+    notify(tr('invalidReplay'))
+    return
+  }
   stopFilm()
   const job = new AbortController()
   filmJob = job
   sheet(tr('renderFilm'), '<div class="film-work" role="status"><progress max="100" value="0"></progress><b>0%</b></div>', '', 'share')
   const work = overlay.querySelector<HTMLElement>('.film-work')!
+  work.dataset.filmLink = link
   const meter = work.querySelector('progress')!, label = work.querySelector('b')!
   const retry = () => btn(index < 0 ? 'lastFilm' : 'recordFilm', tr('renderFilm'), 'btn', index)
   try {
@@ -861,7 +999,7 @@ async function makeFilm(clip: Highlight, index: number) {
     if (!media.supported()) { work.textContent = tr('filmUnsupported'); return }
     const file = await media.record(clip, synth, n => {
       if (n !== meter.value) { meter.value = n; label.textContent = n + '%' }
-    }, job.signal)
+    }, job.signal, link)
     job.signal.throwIfAborted()
     const url = URL.createObjectURL(file)
     job.signal.addEventListener('abort', () => URL.revokeObjectURL(url), { once: true })
@@ -873,7 +1011,7 @@ async function makeFilm(clip: Highlight, index: number) {
     const download = work.querySelector<HTMLAnchorElement>('a')!
     download.href = url; download.download = file.name
     work.querySelector('button')?.addEventListener('click', () => {
-      void navigator.share({ files: [file], title: tr('title') }).catch(err => {
+      void navigator.share({ files: [file], title: tr('title'), ...(link !== gameUrl ? { text: link } : {}) }).catch(err => {
         if (err.name !== 'AbortError') download.focus()
       })
     })
@@ -901,6 +1039,33 @@ function action(a: string, n: number) {
   const r = getRun(),
     p = save.profile
   switch (a) {
+    case 'opponents':
+      for (const entry of save.challenges.entries) entry.unread = false
+      persist()
+      go('opponents')
+      break
+    case 'historyLetter': {
+      const entry = save.challenges.entries[n]
+      if (entry) void readLetter(entry.sent && entry.rival ? entry.rival : entry.token, () => screen === 'opponents', !entry.sent)
+      break
+    }
+    case 'acceptDuel':
+      if (letter && 'data' in letter) {
+        if (!p.tutorial) { lessonBack = false; lessonLetter = true; startTraining() }
+        else startDuel()
+      }
+      break
+    case 'challenge':
+      if (r && (r.phase === 'lost' || r.phase === 'won')) draftLetter(r)
+      break
+    case 'createDuel':
+      if (r) void publishLetter(r).catch(() => notify(tr('loadFailed')))
+      break
+    case 'sendDuel':
+    case 'sendDuelCard':
+    case 'copyDuel':
+      void sendLetter(a)
+      break
     case 'road':
       starFocus = nextTier(p)
       received = false
@@ -980,7 +1145,9 @@ function action(a: string, n: number) {
     case 'trialReset': {
       const id = a === 'trialReset' ? save.modes.trial!.id : n
       const t = trialAt(id)!
-      if (a === 'trialReset' || save.modes.trial?.id !== id) save.modes.trial = { id, moves: [] }
+      if (a === 'trialReset') save.modes.trial = { ...save.modes.trial!, moves: [] }
+      else if (save.modes.trial?.id !== id) save.modes.trial = { id, moves: [] }
+      if (a === 'trialReset') delete save.modes.trial!.hint
       chapter = Math.floor(id / 10)
       trialRun = save.modes.trial!.moves.length ? replayTrial(t, save.modes.trial!.moves) : openTrial(t)
       persist()
@@ -1573,19 +1740,20 @@ function action(a: string, n: number) {
       break
     case 'film': {
       const clips = r ? highlights(r) : []
-      if (clips.length === 1) void makeFilm(clips[0], 0)
+      const link = overlay.querySelector<HTMLInputElement>('.duel-link')?.value ?? gameUrl
+      if (clips.length === 1) void makeFilm(clips[0], 0, link)
       else if (clips.length) {
         const choices = clips.map((clip, i) => btn('recordFilm',
           tr(clip === r?.replay?.best ? 'best' : 'legendHand') + ' · ' +
           tr('floor').replace('{n}', String(1 + Math.floor(clip.round / 3))) + ' · +' +
           fmt(clip.events[clip.focus].score), i ? 'btn' : 'primary', i)).join('')
-        sheet(tr('film'), '<div class="film-actions">' + choices + '</div>', '', 'share')
+        sheet(tr('film'), '<div class="film-actions" data-film-link="' + link + '">' + choices + '</div>', '', 'share')
       }
       break
     }
     case 'recordFilm': {
       const clip = r && highlights(r)[n]
-      if (clip) void makeFilm(clip, n)
+      if (clip) void makeFilm(clip, n, overlay.querySelector<HTMLElement>('[data-film-link]')?.dataset.filmLink)
       break
     }
     case 'lastFilm': {
@@ -1662,11 +1830,20 @@ function dropAt(index: number, x: number, y: number) {
     oldScore = r.score,
     oldCombo = r.combo,
     tut = screen === 'tutorial'
+  const token = !tut && opponentOf(r)
+  let ghost = token ? decodeChallenge(token).scores[r.round] : undefined
+  const checkLead = (displayed: number) => {
+    if (ghost !== undefined && oldScore <= ghost && displayed > ghost) {
+      ghost = undefined
+      overtake(app)
+    }
+  }
   if (screen === 'trial' || screen === 'zen') {
     const width = boardWidth(r)
     const zen = screen === 'zen'
     const calm = zen ? zenMove(r, index, x, y) : null
     const res = zen ? calm!.res : trialMove(currentTrial(), r, y * width + x)!
+    if (!zen) checkLead(r.score)
     earnLight(save.profile.sky, 1, res.lines.length)
     if (save.undoProfile) earnLight(save.undoProfile.sky, 1, res.lines.length)
     if (!zen) {
@@ -1725,6 +1902,7 @@ function dropAt(index: number, x: number, y: number) {
   const finishMove = () => {
     anim = null
     if (tut) return nextLesson()
+    checkLead(r.score)
     if (r.phase === 'lost') synth.play('lose')
     if (r.boss && r.clearPending) cut({ kind: 'keeper', r }, phase)
     else phase()
@@ -1750,6 +1928,7 @@ function dropAt(index: number, x: number, y: number) {
     save.profile.settings.speed,
     save.profile.settings.vibration,
     finishMove,
+    ghost !== undefined ? checkLead : undefined,
   )
   return true
 }
@@ -2083,5 +2262,6 @@ function rollover() {
   )
 }
 rollover()
-syncHistory()
-maybeInstall()
+window.addEventListener('hashchange', openFragment)
+if (location.hash.startsWith('#c=')) openFragment()
+else { syncHistory(); maybeInstall() }

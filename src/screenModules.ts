@@ -12,11 +12,11 @@ const loadModes = async () => { modes ??= await import('./ui/modes') }
 
 export async function prepareAction(a: string) {
   const needs: Promise<unknown>[] = []
-  if (['new', 'daily', 'replace', 'resume', 'learn', 'zen', 'openTrial', 'trialReset'].includes(a)) needs.push(loadJourney())
+  if (['new', 'daily', 'replace', 'resume', 'learn', 'zen', 'openTrial', 'trialReset','acceptDuel'].includes(a)) needs.push(loadJourney())
   if ((a === 'settings' || a === 'stats') && !preferences) needs.push(import('./ui/preferences').then(module => { preferences = module }))
   if (['road', 'looks', 'weekly', 'runWeek', 'stamp', 'titles', 'wearLook'].includes(a)) needs.push(loadProgression())
   if (['codex', 'awards', 'tasks', 'wearLook'].includes(a)) needs.push(loadCollection())
-  if (['trials', 'zen', 'openTrial', 'trialReset'].includes(a)) needs.push(loadModes())
+  if (['trials', 'zen', 'openTrial', 'trialReset','acceptDuel'].includes(a)) needs.push(loadModes())
   if (['openTrial', 'trialReset'].includes(a) || (['settings','backup','restoreBackup'].includes(a) && savedTrialNeedsData())) needs.push(loadTrials())
   await Promise.all(needs)
 }

@@ -7,6 +7,7 @@ import { relics } from './relics'
 import { shapes } from './shapes'
 import type { Trial } from './modes'
 import { replayTrial } from './modes'
+import { cleanName, decodeChallenge } from './challenge'
 
 export type Store = { getItem(key: string): string | null; setItem(key: string, value: string): void }
 type Issue = 'staleSave' | 'newerSave' | 'corruptSave' | 'recovered' | 'saveFail'
@@ -209,6 +210,22 @@ function inspect(raw: string, day: string, trialAt: (id: number) => Trial | unde
   )
     throw Error('Invalid save')
   // A damaged optional film should never cost the player their adventure.
+  const validLink = (token: string) => {
+    try { decodeChallenge(token); return true } catch { return false }
+  }
+  const book = s.challenges
+  if (!book || !Array.isArray(book.entries)) s.challenges = { entries: [] }
+  else {
+    if (typeof book.name !== 'string' || book.name !== cleanName(book.name)) delete book.name
+    book.entries = book.entries.filter(e => e && typeof e.sent === 'boolean' && typeof e.unread === 'boolean' &&
+      validLink(e.token) && (e.mine === undefined || nat(e.mine)) && (!e.rival || validLink(e.rival))).slice(0, 30)
+  }
+  for (const r of [s.run, s.undo]) {
+    if (r?.opponent && !validLink(r.opponent)) delete r.opponent
+    if (r?.deal && (!nat(r.deal.version) || !nat(r.deal.draw) || !r.deal.scores ||
+      !Object.entries(r.deal.scores).every(([k,v]) => String(Number(k)) === k && nat(Number(k)) && nat(v)))) delete r.deal
+  }
+  if (m.trial?.opponent && !validLink(m.trial.opponent)) delete m.trial.opponent
   for (const run of [s.run, s.undo]) if (run?.replay && !replay(run.replay)) delete run.replay
   if (s.lastReplay && !clip(s.lastReplay)) delete s.lastReplay
   if (m.trial) {

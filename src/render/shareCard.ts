@@ -1,7 +1,9 @@
-import qrcode from 'qrcode-generator'
+import { qrPainter } from './qr'
 import { releaseCanvas } from './canvas'
 import { clearStars, level } from '../core/game'
 import { alchemists, dayKey, type Run } from '../core/model'
+import { trialStars, type Trial } from '../core/modes'
+import { chapters } from '../i18n/modes'
 import { regionNames } from '../i18n/atlas'
 import { heroText } from '../i18n/catalog'
 import { handThumbnail } from './art'
@@ -19,24 +21,10 @@ async function raster(body: string, width: number, height: number) {
   await img.decode()
   return img
 }
-function qr(ctx: CanvasRenderingContext2D) {
-  const code = qrcode(0, 'M')
-  code.addData(gameUrl)
-  code.make()
-  const n = code.getModuleCount(),
-    unit = 5,
-    x = 835,
-    y = 1138
-  ctx.fillStyle = '#fff9e9'
-  ctx.fillRect(x, y, (n + 8) * unit, (n + 8) * unit)
-  ctx.fillStyle = '#142730'
-  for (let row = 0; row < n; row++)
-    for (let col = 0; col < n; col++)
-      if (code.isDark(row, col)) ctx.fillRect(x + (4 + col) * unit, y + (4 + row) * unit, unit, unit)
-}
-export async function shareCard(r: Run, marks: boolean) {
+export async function shareCard(r: Run, marks: boolean, url = gameUrl, trial?: Trial) {
   const hero = alchemists.indexOf(r.hero),
-    region = (level(r) - 1) % 8,
+    chapter = trial ? Math.floor(trial.id / 10) : level(r) - 1,
+    region = chapter % 8,
     date = r.daily || dayKey()
   const [art, figure, hand] = await Promise.all([
     raster(landscape(region).replace('viewBox=', 'width="1080" height="580" viewBox='), 1080, 580),
@@ -127,10 +115,11 @@ export async function shareCard(r: Run, marks: boolean) {
   type(date, 1012, 79, 27, gold, 500)
   c.textAlign = 'left'
   rule(30, 110, 1020)
-  type(r.daily ? tr('daily') : tr('record'), 68, 238, 28, glint)
-  type(regionNames[region][lng], 66, 337, 70, milk, 700, serif, 490)
-  type(floor(r) + '   ·   ' + txt(heroText[hero]), 68, 400, 31, milk, 550, sans, 470)
-  const rating = r.score < r.target ? 0 : clearStars(r.score, r.target)
+  type(url !== gameUrl ? tr('duelLetter') : r.daily ? tr('daily') : tr('record'), 68, 238, 28, glint)
+  type(trial ? chapters[chapter][lng] : regionNames[region][lng], 66, 337, 70, milk, 700, serif, 490)
+  const stage = trial ? tr('stageNumber').replace('{n}', String(1 + trial.id % 10)) : floor(r)
+  type(stage + '   ·   ' + txt(heroText[hero]), 68, 400, 31, milk, 550, sans, 470)
+  const rating = trial ? trialStars(trial, r) : r.score < r.target ? 0 : clearStars(r.score, r.target)
   for (let i = 0; i < 3; i++) star(91 + i * 65, 499, i < rating)
   type(tr('grade'), 69, 563, 23, milk, 500)
   rule(30, 691, 1020)
@@ -146,9 +135,9 @@ export async function shareCard(r: Run, marks: boolean) {
   if (r.bestHand)
     type(formula(r.bestHand.chips, r.bestHand.mult, r.bestHand.score), 480, 1017, 28, gold, 500, sans, 520)
   rule(62, 1128, 956, '#839084')
-  type(tr('brand'), 62, 1227, 48, milk, 600, serif)
+  type(url === gameUrl ? tr('brand') : tr('total') + '  ' + fmt(r.total), 62, 1227, 48, milk, 600, serif)
   type(gameUrl, 63, 1283, 29, gold, 500)
-  qr(c)
+  qrPainter(url)(c, 810, 1135, 182)
   c.strokeStyle = '#b8a982'
   c.lineWidth = 2
   c.strokeRect(19, 19, 1042, 1312)

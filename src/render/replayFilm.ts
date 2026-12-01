@@ -1,6 +1,7 @@
 import type { Cue, Synth } from '../audio/synth'
 import { boardAt, elementOf, type Highlight } from '../core/replay'
 import { gameUrl } from '../core/links'
+import { qrPainter } from './qr'
 import { regionNames } from '../i18n/atlas'
 import { fmt, lng, tr } from '../ui/common'
 import { biomes, landscape } from './biomes'
@@ -59,7 +60,8 @@ function cell(c: Brush, at: number, code: number, shift = 0, alpha = 1) {
   c.restore()
 }
 
-async function framesForClip(clip: Highlight) {
+async function framesForClip(clip: Highlight, url: string) {
+  const qr = url !== gameUrl ? qrPainter(url) : undefined
   const id = Math.floor(clip.round / 3) % 8,
     highlight = clip.events[clip.focus]
   const [sky, legend] = await Promise.all([
@@ -137,7 +139,16 @@ async function framesForClip(clip: Highlight) {
     c.fillText(tr('title'), 677, 1215)
     c.fillStyle = gold
     c.font = '21px system-ui'
-    c.fillText(gameUrl, 677, 1253)
+    if (qr) {
+      const size = url.length > 250 ? 192 : 104
+      qr(c, 36, 1277 - size, size)
+      c.font = '16px monospace'
+      const chunks = url.match(/.{1,52}/g)!
+      const perPage = 3
+      const pages = Math.ceil(chunks.length / perPage)
+      const start = Math.min(pages - 1, Math.floor(ms / duration * pages)) * perPage
+      chunks.slice(start, start + perPage).forEach((line, i) => c.fillText(line, 677, 1233 + i * 18, 525))
+    } else c.fillText(url, 677, 1253)
   }
   return { cues, paint }
 }
@@ -226,8 +237,9 @@ export async function record(
   synth: Synth,
   progress: (n: number) => void,
   signal: AbortSignal,
+  url = gameUrl,
 ) {
-  const frames = await framesForClip(clip)
+  const frames = await framesForClip(clip, url)
   const canvas = document.createElement('canvas')
   canvas.width = 720
   canvas.height = 1280

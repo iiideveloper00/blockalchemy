@@ -385,6 +385,7 @@ export function result(s: Save, r: Run) {
     '</div>' + goalCards(s, alchemists.indexOf(r.hero)) + '</main><footer class="result-actions">' +
     btn('retry', icon('rotate') + tr('retry'), 'primary') +
     (won ? control('endless', icon('infinity'), tr('endless'), 'action-tile') : '') +
+    control('challenge', icon('duel'), tr('challenge'), 'action-tile') +
     control('share', icon('share'), tr('share'), 'action-tile') +
     (r.items.includes('sand') && s.undo && !r.boss && !won
       ? control('undo', icon('sand'), tr('undo'), 'action-tile')

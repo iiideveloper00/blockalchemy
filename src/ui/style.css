@@ -207,6 +207,8 @@ svg {
   letter-spacing: 0.19em;
   color: #d3bf99;
 }
+.opponents-key { position: relative; }
+.unread-dot { position: absolute; top: 2px; right: 2px; width: 9px; height: 9px; border: 1px solid #ffcebb; background: #d94d49; border-radius: 50%; }
 .homebar .iconbtn {
   border: 1px solid #83775f66;
   border-radius: 50%;

@@ -29,6 +29,7 @@ export function brew(
   speed: number,
   vibrate: boolean,
   finish: () => void,
+  onScore?: (score: number) => void,
 ) {
   const get = (s: string) => view.querySelector<HTMLElement>(s)!
   const ledger = get('#equation'),
@@ -165,7 +166,8 @@ export function brew(
     const collected = Math.min(1, Math.max(0, win ? (ms - 190) / 420 : (f - 0.34) / 0.48))
     const value = oldScore + Math.round(res.score * (1 - (1 - collected) ** 2))
     score.textContent = fmt(value)
-    if (track) track.style.width = Math.min(100, (100 * value) / r.target) + '%'
+    onScore?.(value)
+    if (track) track.style.width = Math.min(100, (100 * value) / Number(track.parentElement?.dataset.scale || r.target)) + '%'
     const near = !!track && nearGoal(r, value)
     hud.classList.toggle('near', near)
     caption.textContent = near ? tr('near').replace('{n}', fmt(r.target - value)) : ''

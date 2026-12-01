@@ -122,6 +122,8 @@ export type Route = {
   enchant: Enchant
 }
 export type Run = {
+  deal?: { version: number; draw: number; scores: Record<number, number>; opening?: number }
+  opponent?: string
   ending?: 'first' | 'short'
   replay?: import('./replay').ReplayLog
   /** In a trial only the engraved sockets accept new pieces. */
@@ -186,6 +188,11 @@ export type Run = {
   golden: number
   pool: number[]
   last: Result | null
+}
+/** Bump whenever a change can affect a seeded game or its score. */
+export const RULES_VERSION = 1
+export function seedStage(r: Run, event: string, index = 0) {
+  if (r.deal && r.deal.version > 0) r.rng = hash(r.seed + '/' + r.round + '/' + event + '/' + index)
 }
 export const boardWidth = (r: Run) => r.board.length === 81 ? 9 : 8
 export function hash(s: string) {

@@ -1,7 +1,7 @@
 import { endingTitle } from './replay'
 import { freshSky, equipLook, rollSeason, earnLight, markSky, type Sky } from './progression'
 import { basePool, level } from './game'
-import { chart } from './route'
+import { chart, nodeKind } from './route'
 import { freshModes, type Modes } from './modes'
 import { relics } from './relics'
 import { alchemists, bosses, dayKey, enchants, hash, type Run, type NodeKind } from './model'
@@ -53,6 +53,7 @@ export type Profile = {
   daily: Daily
 }
 export type Save = {
+  challenges: import('./challenge').ChallengeBook
   lastReplay?: import('./replay').Highlight
   visits: { opens: number; lastActive: number; firstLayer: boolean; dismissedAt: number; awaitingFirstMap: boolean }
   modes: Modes
@@ -120,6 +121,7 @@ export function today(day = dayKey()): Daily {
 }
 export function fresh(day = dayKey()): Save {
   return {
+    challenges: { entries: [] },
     visits: { opens: 0, lastActive: 0, firstLayer: false, dismissedAt: 0, awaitingFirstMap: false },
     modes: freshModes(),
     version: 5,
@@ -217,6 +219,12 @@ export function decodeSave(raw: string, day = dayKey()): Save {
       r.previousEndless ??= { floor: 0, score: 0 }
       r.firstRun ??= false
       r.bestHand ??= null
+      if (!r.deal) {
+        const combat = r.endless || ['intro', 'play', 'won', 'lost'].includes(r.phase) ||
+          ['small', 'large', 'elite', 'boss'].includes(nodeKind(r) ?? '')
+        r.deal = { version: 0, draw: 0, scores: combat ? { [r.round]: r.score } : {} }
+        if (r.round < 3 && r.route.path.length) r.deal.opening = r.route.path[0]
+      }
       if (old.version < 3 && r.boss === 'picky' && r.last?.lines.length && r.last.score === 0) r.last.mult = 0
     }
   }

@@ -149,7 +149,7 @@ export function modeBoard(r: Run, t: Trial | null, s: Save) {
       <div class="mode-metrics">${metric('sand', tr('moves'), String(r.turn))}${metric(goalIcons[t.goal], name, fmt(t.goal === 'empty' ? r.board.filter(Boolean).length : trialProgress(t, r)))}</div>
       ${goalCards(s, s.profile.preferredHero ?? 0, chapter)}</section>
       <footer>${rating && t.id < chapters.length * 10 - 1 ? btn('openTrial', tr('nextTrial') + icon('next'), 'primary', t.id + 1) : ''}
-      ${btn('trialReset', icon('rotate') + tr('retryTrial'), 'btn')}${btn('trials', icon('compass') + tr('trialMap'), 'textbtn')}</footer>`
+      ${btn('trialReset', icon('rotate') + tr('retryTrial'), 'btn')}${ib('challenge', 'duel', tr('challenge'))}${ib('trials', 'compass', tr('trialMap'))}</footer>`
     )
   }
   const tiles = r.tray

@@ -33,6 +33,7 @@ export function home(s: Save, hero: number) {
   return (
     '<header class="homebar">' +
     skyLinks(p) +
+    control('opponents', icon('duel') + (s.challenges.entries.some(e => e.unread) ? '<i class="unread-dot"></i>' : ''), tr('duelHistory'), 'iconbtn opponents-key') +
     (s.run ? control('new', icon('flask'), tr('newRun'), 'iconbtn') : '') +
     ib('settings', 'gear', tr('settings')) +
     '</header>' +

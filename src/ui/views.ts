@@ -84,7 +84,7 @@ export function formula(chips: number, mult: number, score = handScore(chips, mu
 }
 export const nearGoal = (r: Run, score = r.score) =>
   r.steps <= 3 && score < r.target && r.target - score < r.target * 0.2
-export function game(s: Save, r: Run, step: number, targeting: string) {
+export function game(s: Save, r: Run, step: number, targeting: string, lessonCount = 3) {
   const hero = alchemists.indexOf(r.hero)
   const tutorial = step >= 0
   const remaining = r.target - r.score
@@ -168,7 +168,7 @@ export function game(s: Save, r: Run, step: number, targeting: string) {
         tr('tutorial') +
         ' ' +
         (step + 1) +
-        ' / 3</b><i></i></header>'
+        ' / ' + lessonCount + '</b><i></i></header>'
       : horizon(r, resonance, liveBadge(r))) +
     (tutorial
       ? '<div class="tutnote">' +

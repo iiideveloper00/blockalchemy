@@ -17,7 +17,7 @@ export type Trial = {
   solution: number[]
   thresholds: [number, number, number] // three, two, one stars
 }
-export type Attempt = { id: number; moves: number[]; hint?: number }
+export type Attempt = { id: number; moves: number[]; hint?: number; opponent?: string }
 export type Modes = {
   stars: number[]
   hints: { day: string; used: number }
@@ -152,6 +152,7 @@ export function solveTrial(t: Trial, initial = openTrial(t)): number[] | null {
 }
 export function newZen(seed: number) {
   const r = newRun(seed)
+  delete r.deal
   r.phase = 'play'
   r.items = []
   draw(r)
