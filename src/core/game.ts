@@ -174,6 +174,7 @@ export function draw(r: Run, fillOnly = false) {
   }
 }
 export function startRound(r: Run) {
+  delete r.clearPending
   r.phase = 'intro'
   const kind = r.endless ? undefined : nodeKind(r)
   r.boss =
@@ -265,6 +266,7 @@ export function advance(r: Run) {
     r.endlessEntry = r.total
     r.endlessBase = r.target
   } else if (r.phase !== 'shop') return false
+  delete r.clearPending
   if (r.endless) {
     r.round++
     startRound(r)
@@ -510,9 +512,14 @@ export function checkSpace(r: Run) {
     r.endReason = 'full'
   }
 }
+export function clearStars(score: number, target: number) {
+  if (score >= target * 1.5) return 3
+  return score >= target * 1.25 ? 2 : 1
+}
 export function resolveRound(r: Run) {
   if (r.score >= r.target) {
     r.clears++
+    r.clearPending = true
     const interest = Math.min(
       (r.hero === 'merchant' ? 10 : 5) - (r.heat >= 5 ? 2 : 0),
       Math.floor(r.gold / 5),

@@ -2,6 +2,25 @@ import { relicArt } from './portraits'
 import { form } from '../core/shapes'
 import type { BestHand, Tile } from '../core/model'
 const paths: Record<string, string> = {
+  rod: 'M2 9h20v6H2zM7 9v6m5-6v6m5-6v6',
+  chain: 'm8 8 3-3q5-4 8 0t-1 8l-4 4m1-5-4 5q-5 4-8-1t3-9l3-2',
+  rock: 'm3 16 4-10 8-3 6 8-4 9H6zM7 6l5 5 9 0m-9 0 5 9',
+  column: 'M9 2h6v20H9zM9 7h6m-6 5h6m-6 5h6',
+  row: 'M2 9h20v6H2zM7 9v6m5-6v6m5-6v6',
+  prism: 'm12 2 10 18H2zM6 17l6-10 6 10',
+  crossing: 'M9 2h6v7h7v6h-7v7H9v-7H2V9h7z',
+  dice: 'm4 5 12-3 6 5-2 12-12 3-6-6zM4 5l6 5 12-3m-12 3-2 12M8 6h.1m5-1h.1m1 9h.1m3-3h.1m-4 6h.1M5 12h.1m1 5h.1',
+  target: 'M21 12a9 9 0 1 1-9-9m5 10a5 5 0 1 1-6-6m1 5 8-8m-3 0h3v3',
+  journal: 'M4 3h14l3 3v15H5q-2 0-2-2V6q0-2 1-3zm3 0v18m3-12 3-3 3 3-3 4z',
+  cloud: 'M4 18a4 4 0 0 1-1-8 5 5 0 0 1 9-3 4 4 0 0 1 7 4 3.5 3.5 0 0 1 1 7ZM3 21h12',
+  lines: 'M3 5h18M3 11h18M3 17h18M7 4v3m5-3v3m5-3v3M7 10v3m5-3v3m5-3v3',
+  mult: 'm5 18 5-12m2 12 6-12m-14 5h16m-17 4h16',
+  cell: 'M3 6l9-4 9 4v11l-9 5-9-5zM3 6l9 5 9-5m-9 5v11',
+  metal: 'm12 2 2 6 7 1-5 5 1 7-5-3-6 3 1-7-5-5 8-1z',
+  infinity: 'M12 12q-6-10-10-3-3 7 4 8 4 0 6-5 6-10 10-3 3 7-4 8-4 0-6-5',
+  gemdust: 'm12 2 3 5-3 5-3-5zM4 11l2 3-2 3-2-3zm13 4 2-4 3 4-3 4zM5 21h12',
+  mystery: 'M8 8a4 4 0 1 1 7 2q-3 2-3 5m0 4h.01',
+
   grand: 'M3 9h18M5 10q-2 10 7 11 9-1 7-11M3 12H1v3h4m16-3h2v3h-4M8 7l-2-3 4 1 2-4 2 4 4-1-2 3z',
   elite: 'm12 2 3 5 5-2-2 7H6L4 5l5 2zM4 14h16M6 15q0 7 6 7t6-7m-8 1 2 3 2-3',
   chest: 'M3 11V8q0-5 5-5h8q5 0 5 5v3zm0 2h18v8H3zm6-10v8m6-8v8m-5 1h4v4h-4z',
@@ -64,22 +83,47 @@ export const palette = [
   ['#b5b5c8', '#787587', '#454255'],
 ]
 export const glyphs = ['△', '○', '◇', '☆', '×']
-export function handThumbnail(hand: BestHand) {
+export function handThumbnail(hand: BestHand, marks = true) {
+  const signs = [
+    'm5 3 2 4H3z',
+    'M6.8 5a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 1 1 3.6 0',
+    'm5 2.5 2.5 2.5L5 7.5 2.5 5z',
+    'm5 2 1 2 2 1-2 1-1 2-1-2-2-1 2-1z',
+    'm3 3 4 4m0-4L3 7',
+  ]
   const lit = new Set(hand.lines.flat())
   const squares = hand.board
     .map((e, i) => {
       const color = palette[e]
       const fill = color ? color[lit.has(i) ? 0 : 1] : '#24323c'
-      return (
-        '<rect x="' +
-        ((i % 8) * 10 + 1) +
-        '" y="' +
-        ((i >> 3) * 10 + 1) +
-        '" width="8" height="8" rx="1.3" fill="' +
+      const outline = hand.drop.includes(i) ? '#fff7d4' : color ? color[2] : '#303c47'
+      const tile =
+        '<rect x="1" y="1" width="8" height="8" rx="1.25" fill="' +
         fill +
         '" stroke="' +
-        (hand.drop.includes(i) ? '#fffae7' : 'none') +
-        '"/>'
+        outline +
+        '" stroke-width=".75"/>'
+      const face = color
+        ? '<path d="m2 2 1.3 1.3h3.3L8 2Z" fill="' +
+          color[0] +
+          '"/><path d="M2 8h6L7 6.9H3Z" fill="' +
+          color[2] +
+          '"/>'
+        : ''
+      const sign =
+        marks && color
+          ? '<path d="' + signs[e] + '" fill="none" stroke="' + color[2] + '" stroke-width=".7"/>'
+          : ''
+      return (
+        '<g transform="translate(' +
+        (i % 8) * 10 +
+        ' ' +
+        (i >> 3) * 10 +
+        ')">' +
+        tile +
+        face +
+        sign +
+        '</g>'
       )
     })
     .join('')
@@ -187,5 +231,5 @@ export function labArt() {
  <g fill="none" stroke="#ac9970"><path d="M140 154q70 31 140 0m-141 4q71 31 142-1M148 199q64 34 124-1" opacity=".68"/><path d="m148 165 10 12 8-6 10 12 10-7m49-1 9 7 11-12 8 5 9-12" opacity=".46"/></g>
  <ellipse cx="210" cy="143" rx="76" ry="19" fill="#70563c" stroke="#e6c182" stroke-width="2"/><ellipse cx="210" cy="141" rx="70" ry="15" fill="#172f39" stroke="#ab9967" stroke-width="2"/><ellipse cx="210" cy="143" rx="65" ry="11" fill="url(#brew)"/><ellipse cx="210" cy="142" rx="53" ry="7" fill="none" stroke="#b8f7db" opacity=".55"/><ellipse cx="210" cy="140" rx="44" ry="5" fill="#8affdd" opacity=".4" filter="url(#glow)"/>
  <g stroke="url(#brass)" fill="#1a353c"><path d="m210 159 19 20-19 25-19-25z" stroke-width="3"/><path d="m210 170 9 10-9 12-9-12z"/><path d="m210 173 4 7-4 6-4-6z" fill="#95ddbd"/></g>
- <g fill="#9fe5c9"><circle cx="179" cy="120" r="2"/><circle cx="231" cy="111" r="1.5"/><circle cx="220" cy="132" r="2.5"/><path d="m181 62 1.4 4.6 4.6 1.4-4.6 1.4L181 74l-1.4-4.6L175 68l4.6-1.4z"/></g></svg>`
+ <g class="brew-bubbles" fill="#9fe5c9"><circle cx="179" cy="120" r="2"/><circle cx="231" cy="111" r="1.5"/><circle cx="220" cy="132" r="2.5"/><path d="m181 62 1.4 4.6 4.6 1.4-4.6 1.4L181 74l-1.4-4.6L175 68l4.6-1.4z"/></g></svg>`
 }

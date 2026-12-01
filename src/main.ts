@@ -1,18 +1,29 @@
 import './ui/style.css'
 import './ui/atlas.css'
+import './ui/gallery.css'
+import * as gallery from './ui/gallery'
+import { walls, wallDetail, prizeText } from './ui/collections'
+import { labelled, relicRecipe } from './ui/illustrations'
+import { animatePurchase, countRewards, pulsePotion } from './ui/rewards'
+import { specimen } from './render/specimens'
+import { stall } from './render/scenes'
+import { enamelDefs } from './render/engraving'
 import { encounters, nodeText } from './i18n/atlas'
 import { heroText } from './i18n/catalog'
 import { heroArt, keeperArt, relicArt, eventArt, landmarkArt, vista, plateDefs } from './render/portraits'
 import { setCounts, themesByElement } from './core/relics'
 import { events } from './core/events'
-import { atlas, encounterScreen, relicTheme } from './ui/atlas'
+import { atlas, encounterScreen, relicTheme, stageName } from './ui/atlas'
 import { chooseNode, nearestPlacement } from './core/game'
 import { camp, collect } from './core/route'
 import { eventChoice } from './core/events'
 import {
   claim,
+  loginRewards,
   masteryLevel,
   encode,
+  endlessFloor,
+  endlessScore,
   fresh,
   metrics,
   migrate,
@@ -61,6 +72,7 @@ try {
 const app = document.querySelector<HTMLElement>('#app')!
 const synth = new Synth()
 app.innerHTML =
+  enamelDefs +
   plateDefs +
   '<div class="sky" aria-hidden="true"></div><article class="shell"><div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div id="screen"></div><div id="overlay"></div><div id="toast" role="status"></div><div id="update"></div></article>'
 const screenEl = document.querySelector<HTMLElement>('#screen')!,
@@ -68,13 +80,14 @@ const screenEl = document.querySelector<HTMLElement>('#screen')!,
   toast = document.querySelector<HTMLElement>('#toast')!
 let screen: Screen = 'home',
   previous: Screen = 'home',
-  hero = 0,
+  hero = save.profile.preferredHero ?? 0,
   heat = 0,
   tab = 0,
   daily = false,
   training: Run | null = null,
   lessonBack = false,
   lessonStep = 0
+let wallPage = 0
 let mapFocus = -1
 let pendingGift = -1
 let firstCut = -1
@@ -165,6 +178,10 @@ function phase() {
     return
   }
   const p = save.run.phase
+  if (save.run.clearPending && (p === 'won' || p === 'shop' || p === 'reward')) {
+    go('clear')
+    return
+  }
   go(p === 'lost' || p === 'won' ? 'end' : p)
 }
 function drawUI() {
@@ -186,10 +203,10 @@ function drawUI() {
   let html = ''
   switch (screen) {
     case 'home':
-      html = v.home(save)
+      html = gallery.home(save, p.preferredHero ?? 0)
       break
     case 'choose':
-      html = v.choose(save, hero, heat)
+      html = gallery.choose(save, hero, heat)
       break
     case 'route':
       html = atlas(r!, mapFocus)
@@ -200,7 +217,7 @@ function drawUI() {
       html = encounterScreen(r!)
       break
     case 'intro':
-      html = v.intro(r!)
+      html = gallery.intro(r!)
       break
     case 'play':
     case 'tutorial':
@@ -212,10 +229,13 @@ function drawUI() {
       )
       break
     case 'shop':
-      html = v.shop(r!, !!save.undo && !r!.boss && r!.items.includes('sand'))
+      html = gallery.shop(r!, !!save.undo && !r!.boss && r!.items.includes('sand'))
+      break
+    case 'clear':
+      html = gallery.clearance(r!, save)
       break
     case 'end':
-      html = v.result(save, r!)
+      html = gallery.result(save, r!)
       break
     case 'settings':
       html = v.settings(save)
@@ -223,10 +243,14 @@ function drawUI() {
     case 'bag':
       html = v.bar(tr('bag')) + '<div class="scroll">' + v.pouch(r!, '', p.settings.marks) + '</div>'
       break
+    case 'stats':
+      html = v.stats(save)
+      break
     default:
-      html = v.library(screen, save, tab)
+      html = walls(screen, save, tab, wallPage)
   }
   screenEl.innerHTML = html
+  if (screen === 'clear') countRewards(screenEl, p.settings.speed)
   heatGlow(screen === 'play' || screen === 'tutorial' ? r!.combo : 0)
   const el = document.querySelector<HTMLCanvasElement>('#board')
   if (el && r) {
@@ -275,7 +299,18 @@ function contextTip() {
   if (save.profile.tips.includes(tip)) return
   save.profile.tips.push(tip)
   persist()
-  sheet(title, '<p>' + body + '</p>', btn('close', tr('gotIt'), 'primary'), glyph)
+  const image =
+    tip === 'shop'
+      ? stall()
+      : tip === 'boss'
+        ? keeperArt(bosses.indexOf(r.boss!), 96)
+        : specimen('potion', potions.indexOf(r.items[0]), 82)
+  sheet(
+    title,
+    labelled(image, title, 'detail-art') + '<p>' + body + '</p>',
+    btn('close', tr('gotIt'), 'primary'),
+    glyph,
+  )
 }
 function startTraining(step = 0) {
   lessonStep = step
@@ -299,6 +334,7 @@ function afterLesson() {
 }
 function launch(isDaily: boolean, force = false) {
   daily = isDaily
+  hero = save.profile.preferredHero ?? 0
   lessonBack = false
   if (save.run && !force) {
     sheet(
@@ -315,6 +351,7 @@ function launch(isDaily: boolean, force = false) {
 function begin(dailyDate = dayKey()) {
   const p = save.profile,
     seed = crypto.getRandomValues(new Uint32Array(1))[0]
+  if (!daily) p.preferredHero = hero
   save.recordAtStart = p.stats.best
   save.run = newRun(seed, alchemists[hero], heat, daily ? dailyDate : '', poolFor(p), p.stats.runs === 0)
   save.undo = null
@@ -337,12 +374,14 @@ function undo() {
     notify(tr('unavailable'))
     return
   }
+  pulsePotion(screenEl, r.items.indexOf('sand'), save.profile.settings.speed)
   const current = save.profile
   const prefs = current.settings
   save.profile = save.undoProfile
   save.profile.settings = prefs
   save.profile.tips = current.tips
   save.profile.seals = current.seals
+  if (r.endless) save.sandEarned -= Math.max(0, (r.paidStageDust ?? 0) - (old.paidStageDust ?? 0))
   save.run = old
   save.prior = metrics(old)
   save.awarded = old.endless
@@ -377,7 +416,10 @@ function itemInfo(i: number) {
   const entry = potionText[potions.indexOf(item)]
   sheet(
     txt(entry),
-    '<p>' + txt(entry, true) + '</p>',
+    labelled(specimen('potion', potions.indexOf(item), 90), txt(entry), 'detail-art') +
+      '<p>' +
+      txt(entry, true) +
+      '</p>',
     item === 'phoenix'
       ? v.tag('leaf', tr('auto'))
       : btn('useItem', tr('use'), 'primary', i, item === 'sand' && !save.undo),
@@ -394,6 +436,7 @@ function relicInfo(i: number) {
   sheet(
     txt(relicText[it.id]),
     vista(relicArt(it.id, 106), '#d5bb8c') +
+      labelled(relicRecipe(it.id), txt(relicText[it.id], true)) +
       v.tag('gem', set('rarity', relics[it.id].rarity)) +
       (relicTheme(it.id) ? v.tag('star', relicTheme(it.id)) : '') +
       '<p>' +
@@ -410,6 +453,7 @@ function relicInfo(i: number) {
 function targeted(i: number) {
   const r = getRun()!
   if (useItem(r, aim, i)) {
+    pulsePotion(screenEl, aim, save.profile.settings.speed)
     invalidateUndo()
     aim = -1
     synth.play('clear')
@@ -419,6 +463,10 @@ function targeted(i: number) {
 }
 function purchase(target?: number) {
   const r = save.run!
+  const o = r.shop[shopIndex]
+  const source = screenEl
+    .querySelector<HTMLElement>('[data-act="offer"][data-n="' + shopIndex + '"]')
+    ?.getBoundingClientRect()
   if (!buy(r, shopIndex, target)) {
     notify(tr('unavailable'))
     return
@@ -428,6 +476,7 @@ function purchase(target?: number) {
   track()
   close()
   drawUI()
+  if (source) animatePurchase(screenEl, source, o, r.relics.length - 1)
 }
 function offer(i: number) {
   shopIndex = i
@@ -442,10 +491,7 @@ function offer(i: number) {
       : tr('buy') + ' · ' + o.cost + ' ' + tr('gold')
   sheet(
     v.offerName(o),
-    (o.kind === 'relic' ? v.tag('gem', set('rarity', relics[o.id].rarity)) : '') +
-      '<p>' +
-      v.offerDesc(o) +
-      '</p>',
+    gallery.offerBack(o),
     btn('buy', label, 'primary', i, full || r.gold < o.cost || (o.kind === 'remove' && r.deck.length <= 1)),
     'shop',
   )
@@ -573,6 +619,7 @@ function action(a: string, n: number) {
     case 'looks':
     case 'awards':
     case 'stats':
+      wallPage = 0
       go(a)
       break
     case 'settings':
@@ -589,18 +636,149 @@ function action(a: string, n: number) {
     case 'lessonNext':
       nextLesson()
       break
-    case 'hero':
+    case 'hero': {
+      const direction = (n - hero + alchemists.length) % alchemists.length === 1 ? 1 : -1
+      const fromKey = document.activeElement?.getAttribute('data-act') === 'hero'
       hero = n
+      if (p.heroes.includes(n)) {
+        p.preferredHero = n
+        persist()
+      }
       drawUI()
-      if (!p.heroes.includes(n)) action('heroInfo', n)
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        screenEl.querySelector('.portrait-landscape .figure')?.animate(
+          [
+            { transform: 'translateX(' + direction * 16 + '%)', opacity: 0.28 },
+            { transform: 'none', opacity: 1 },
+          ],
+          { duration: 220, easing: 'ease-out' },
+        )
+      }
+      if (fromKey) {
+        const next = (n + direction + alchemists.length) % alchemists.length
+        screenEl
+          .querySelector<HTMLElement>('[data-act="hero"][data-n="' + next + '"]')
+          ?.focus({ preventScroll: true })
+      }
       break
+    }
     case 'heat':
       heat = Math.min(p.heat, Math.max(0, heat + n))
       drawUI()
       break
-    case 'codexInfo': {
-      const entry = [relicText, enchantText, bossText, heroText][tab][n]
-      sheet(txt(entry), vista(v.codexArt(tab, n, 110), '#b9cba8') + '<p>' + txt(entry, true) + '</p>')
+    case 'continueClear':
+      if (r?.clearPending) {
+        delete r.clearPending
+        persist()
+        phase()
+      }
+      break
+    case 'ratingInfo':
+      sheet(tr('grade'), '<p>' + tr('grading') + '</p>', '', 'award')
+      break
+    case 'loginInfo':
+      sheet(
+        tr('loginTrack'),
+        '<p>' +
+          tr('streak').replace('{n}', fmt(p.login.streak)) +
+          ' · ' +
+          tr('loginGift').replace('{n}', fmt(loginRewards[(p.login.streak - 1) % 7])) +
+          '</p><p>' +
+          tr('loginHelp') +
+          '</p>',
+        '',
+        'gemdust',
+      )
+      break
+    case 'stageRule':
+      if (r!.boss === 'picky')
+        sheet(
+          txt(bossText[3]),
+          vista(keeperArt(3, 120), '#d6a294') +
+            v.tag(['fire', 'drop', 'leaf', 'metal'][r!.picky], set('elements', r!.picky)) +
+            '<p>' +
+            txt(bossText[3], true) +
+            '</p>',
+        )
+      else if (r!.boss) action('forecast', bosses.indexOf(r!.boss))
+      else sheet(tr('recipe'), '<p>' + tr('normal') + '</p>')
+      break
+    case 'dailyRule':
+      sheet(tr('dailyRules'), '<p>' + set('rule', r!.rule) + '</p>', '', 'moon')
+      break
+    case 'heatInfo':
+      sheet(tr('heat'), '<p>' + set('heat', heat) + '</p><p>' + tr('heatHint') + '</p>', '', 'fire')
+      break
+    case 'masterInfo':
+      if (!p.heroes.includes(hero)) {
+        action('heroInfo', hero)
+        break
+      }
+      sheet(tr('mastery'), v.masteryCard(save, hero, true), '', 'award')
+      break
+    case 'stockBag':
+      sheet(
+        tr('bag'),
+        r!.items
+          .map((item) =>
+            labelled(specimen('potion', potions.indexOf(item), 40), txt(potionText[potions.indexOf(item)])),
+          )
+          .join('') + v.pouch(r!, '', p.settings.marks),
+      )
+      break
+    case 'resultInfo':
+      sheet(
+        tr('record'),
+        v.tag('compass', v.floor(r!) + ' · ' + stageName(r!)) +
+          (r!.phase === 'lost'
+            ? v.tag('pot', tr(r!.endReason === 'full' ? 'defeatFull' : 'defeatSteps'))
+            : '') +
+          v.row(tr('total'), fmt(r!.total)) +
+          v.row(tr('sand'), '+' + fmt(save.sandEarned)) +
+          (r!.daily ? v.row(tr('dailyBest'), fmt(p.daily.best)) : '') +
+          (r!.endless
+            ? v.row(
+                tr('endDepth'),
+                fmt(endlessFloor(r!)) + ' · ' + tr('oldRecord') + ' ' + fmt(r!.previousEndless.floor),
+              ) +
+              v.row(
+                tr('endPoints'),
+                fmt(endlessScore(r!)) + ' · ' + tr('oldRecord') + ' ' + fmt(r!.previousEndless.score),
+              )
+            : '') +
+          v.masteryCard(save, alchemists.indexOf(r!.hero)) +
+          (save.unlocks.length
+            ? '<h3>' +
+              tr('newUnlock') +
+              '</h3>' +
+              save.unlocks
+                .map((k) =>
+                  v.tag(
+                    k[0] === 'a' ? 'award' : 'flask',
+                    k[0] === 'a' ? set('achievement', +k.slice(1)) : txt(heroText[+k.slice(1)]),
+                  ),
+                )
+                .join('')
+            : ''),
+      )
+      break
+    case 'wallPage':
+      wallPage = n
+      drawUI()
+      break
+    case 'codexPrize':
+      sheet(tr('progressInfo'), '<p>' + prizeText(save, tab) + '</p>', '', 'award')
+      break
+    case 'codexInfo':
+    case 'awardInfo':
+    case 'lookInfo':
+    case 'missionInfo': {
+      const d = wallDetail(screen, save, tab, n)
+      sheet(
+        d.title,
+        labelled(d.art, d.title, 'detail-art ' + (d.known ? '' : 'silhouette')) + '<p>' + d.body + '</p>',
+        d.actions,
+      )
       break
     }
     case 'inspectGift':
@@ -642,19 +820,28 @@ function action(a: string, n: number) {
       break
     case 'stopInfo': {
       const k = r!.route.rows[r!.route.path.length][n]
-      sheet(txt(nodeText[k]), vista(landmarkArt(k, 110), '#9dc9b6') + '<p>' + txt(nodeText[k], true) + '</p>')
+      sheet(
+        txt(nodeText[k]),
+        vista(landmarkArt(k, 110), '#9dc9b6') + '<p>' + txt(nodeText[k], true) + '</p>',
+      )
       break
     }
     case 'heroInfo':
       sheet(
         txt(heroText[n]),
-        vista(heroArt(n, 120), '#b3cfb2') +
+        vista(
+          p.heroes.includes(n)
+            ? heroArt(n, 120)
+            : '<span class="silhouette">' + heroArt(n, 120) + '</span>',
+          '#b3cfb2',
+        ) +
           '<p>' +
           txt(heroText[n], true) +
           '</p><p>' +
           tr('masterInfo') +
           '</p>' +
           (!p.heroes.includes(n) ? v.tag('lock', set('unlock', n)) : ''),
+        '',
         'flask',
       )
       break
@@ -694,6 +881,7 @@ function action(a: string, n: number) {
         p.seals[hero] = n
         persist()
         drawUI()
+        action('masterInfo', 0)
       }
       break
     case 'focusNode':
@@ -893,16 +1081,19 @@ function action(a: string, n: number) {
       void share()
       break
     case 'claim':
+      close()
       if (claim(p, n)) invalidateUndo()
       persist()
       drawUI()
       break
     case 'theme':
+      close()
       if (selectTheme(p, n)) invalidateUndo()
       persist()
       drawUI()
       break
     case 'tab':
+      wallPage = 0
       tab = n
       drawUI()
       break
@@ -952,8 +1143,11 @@ function dropAt(index: number, x: number, y: number) {
     save.undo = structuredClone(r)
     save.undoProfile = structuredClone(save.profile)
   }
+  const feather = r.items.indexOf('phoenix')
   const res = place(r, index, x, y)
   if (!res) return false
+  if (feather >= 0 && !r.items.includes('phoenix'))
+    pulsePotion(screenEl, feather, save.profile.settings.speed)
   for (const i of res.drop) before[i] = { ...t, piece: t.id, born: r.turn - 1 }
   selected = -1
   aim = -1
@@ -1215,7 +1409,33 @@ app.addEventListener('input', (e) => {
     persist()
   }
 })
+let swipeStart: { x: number; y: number } | null = null
+screenEl.addEventListener('pointerdown', (e) => {
+  if (screen === 'choose' && (e.target as Element).closest('.character-card')) {
+    swipeStart = { x: e.clientX, y: e.clientY }
+  }
+})
+screenEl.addEventListener('pointercancel', () => {
+  swipeStart = null
+})
+window.addEventListener('pointerup', (e) => {
+  const start = swipeStart
+  swipeStart = null
+  if (!start || screen !== 'choose' || modal) return
+  const dx = e.clientX - start.x
+  if (Math.abs(dx) >= 36 && Math.abs(dx) > 1.5 * Math.abs(e.clientY - start.y)) {
+    consumedGesture = true
+    action('hero', (hero + (dx < 0 ? 1 : 7)) % 8)
+    setTimeout(() => {
+      consumedGesture = false
+    }, 0)
+  }
+})
 document.addEventListener('keydown', (e) => {
+  if (!modal && screen === 'choose' && ['ArrowRight', 'ArrowLeft'].includes(e.key)) {
+    e.preventDefault()
+    action('hero', (hero + (e.key === 'ArrowRight' ? 1 : 7)) % 8)
+  }
   if (e.key === 'Escape') {
     if (anim) anim.end()
     else if (modal) close()

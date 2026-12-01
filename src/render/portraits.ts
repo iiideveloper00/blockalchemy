@@ -4,7 +4,10 @@ export const plateDefs =
   '<linearGradient id="plate-metal" x2=".8" y2="1"><stop stop-color="#effbea" stop-opacity=".78"/><stop offset=".43" stop-color="#f7dbab" stop-opacity=".05"/><stop offset=".52" stop-color="#222532" stop-opacity=".42"/><stop offset=".78" stop-color="#282a35" stop-opacity=".08"/><stop offset="1" stop-color="#0f1c29" stop-opacity=".42"/></linearGradient></defs></svg>'
 
 import type { NodeKind } from '../core/model'
-import { relicGlyphs } from './relicGlyphs'
+import { keeperFigure } from './keepers'
+import { figure } from './alchemists'
+import { instrument } from './specimens'
+import { brass, glass, group, metal, oval, path, stone } from './engraving'
 
 // Engraved illustrations use a dark silhouette, a colored body and a separate highlight plate.
 type Plate = readonly [string, string, string, string]
@@ -237,27 +240,6 @@ const faces: Plate[] = [
     'M35 24l8-3 4 4-7 4m-21 9 3 7m4-7 3 8m4-10 3 8m4-11 3 8',
   ],
 ]
-const hats = [
-  'M10 25l15-5L37 3l8 19 10 5-26 3z',
-  'M12 25l5-15 15-4 15 7 6 13-16-5z',
-  'M9 24l6-8 7-1 1-9 20 2 4 14 8 3-26 3z',
-  'M3 29l15-7L35 1l-1 13 17 7 11 3-26 7z',
-  'M10 24l5-14 12-3 9 3 10-4 7 19-14-4-12 4z',
-  'M12 24q-1-11 12-15 18-8 25 8l3 9-17-4z',
-  'M9 25l7-17 10 2 7-6 15 6 4 17-16-7-14 7z',
-  'M10 27l6-13 7-2 8-9 8 8 9 1 5 13-12-4-9 3-9-2z',
-]
-const heroColors = ['#8fcab7', '#dd9474', '#d9b880', '#baa2d9', '#9ebbd0', '#b2c79d', '#d6a28b', '#9ecbd8']
-const insignia = [
-  'M29 42h5v3l3 5h-10l3-5z',
-  'M26 44l5-5 9 6-4 4-4-3-5 7-3-2z',
-  'M26 47a6 6 0 1 1 12 0 6 6 0 1 1-12 0m6-3v6',
-  'M37 40q-12 4-5 13-14-4-5-12z',
-  'M24 43l8 2 8-4v10l-8 3-8-2z',
-  'M24 52q2-11 16-12-4 13-16 12z',
-  'M26 54l3-9 9-7 3 4-8 8z',
-  'M24 44l8-5 9 6-9 8z',
-]
 function frame(size: number, content: string) {
   return (
     '<svg aria-hidden="true" width="' +
@@ -273,54 +255,84 @@ function plate(p: Plate, size: number) {
   const [tone, body, light, etch] = p
   return frame(
     size,
-    '<ellipse cx="32" cy="55" rx="25" ry="4" fill="#0b181f" opacity=".55"/><path d="' +
-      body +
-      '" fill="' +
-      tone +
-      '" stroke="' +
-      ink +
-      '" stroke-width="1.2"/><path d="' +
-      body +
-      '" fill="url(#plate-enamel)"/><path d="' +
-      light +
-      '" fill="#fff2c7" fill-opacity=".73" stroke="' +
-      ink +
-      '" stroke-width=".95"/><path d="' +
-      etch +
-      '" stroke="' +
-      ink +
-      '" stroke-width="1.45"/>',
+    oval(32, 55, 24, 3.2, '#10202b77') +
+      group('translate(0 1.3)', path(body, ink, ink, 1.6)) +
+      path(body, tone, ink, 1.15) +
+      path(body, 'url(#plate-enamel)') +
+      path(body, 'url(#hatching)').replace('<path', '<path opacity=".26"') +
+      path(light, '#e5d6ae', ink, 0.85) +
+      path(light, 'url(#plate-metal)') +
+      group('translate(.15 .8)', path(etch, 'none', '#ffe8ac99', 1)) +
+      path(etch, 'none', ink, 1.33),
   )
 }
 export const landmarkArt = (kind: NodeKind, size: number) => plate(landmarks[kind], size)
-export const keeperArt = (id: number, size: number) => plate(faces[id], size)
-export const eventArt = (id: number, size: number) => plate(encounterPlates[id], size)
-export function heroArt(id: number, size: number) {
-  const c = heroColors[id]
-  return frame(
-    size,
-    '<path d="M5 57q2-15 17-18l3-7h15l3 7q14 2 17 18l-24 6z" fill="' +
-      c +
-      '" stroke="' +
-      ink +
-      '" stroke-width="2"/><path d="M19 20l25-3 3 13-5 9-10 6-10-8z" fill="#e1b69c" stroke="' +
-      ink +
-      '" stroke-width="2"/><path d="' +
-      hats[id] +
-      '" fill="' +
-      c +
-      '" stroke="' +
-      ink +
-      '" stroke-width="2"/><path d="M16 24l16-4 16 4m-23 6 4-1m8 0 4-1m-12 9 6-1M9 55l12-10 5 12m18-14 10 10" stroke="' +
-      ink +
-      '" stroke-width="2"/><path d="' +
-      insignia[id] +
-      '" stroke="#fff1bd" fill="' +
-      ink +
-      '" stroke-width="1.3"/>',
-  )
+// Distinct regalia extends each silhouette beyond the mask.
+const regalia = [
+  'M3 52 8 37 4 30 12 15 16 22 11 38 16 53Z M48 51l5-20 7 11-2 10Z',
+  'M4 53Q0 47 10 40q8-6 4-16 10 13-1 22 6-1 9-6-2 12-18 13Z M45 45q15-2 11-19 12 18-7 25Z',
+  'M3 44 7 18l14-13-6 17Z M48 18l7-7 7 35-11-9Z',
+  'm6 29-4-13 13 8Z M47 22l13-11-2 20Z',
+  'M2 52V36l12-8 7 12-6 13Z M45 42l6-12 11 9v12l-15 2Z',
+  'm3 34 8-6-5-13 13 4L14 5l14 13-9 15Z M48 23l12-12-4 15 7 6-12 5Z',
+  'M3 54V24l8-5V8l6 4v13l-6 7v21Z M48 54V31l-5-7 6-12 8-4v16l5 7v21Z',
+  'M15 35q4 9 10 9l-2-7 8 3-1 8-9 1Z M39 39l10-6q-1 8-9 12Z',
+  'M2 49q9-7 6-21 9 5 8 17Z M44 19q9-4 9-15 7 12-4 23Z',
+  'm5 31 3-17 9 10-1 9Z M18 16l4-14 7 13Z M45 21 60 9l-5 19Z',
+  'M8 19 17 6l12-3-4 9-9 9Z M45 25l8-5 6 16-8 6Z',
+  'm2 35 12-6-9-12 10 4-2-16 8 15-2 12-7 5Z M43 27l9-10 3-11 3 13-6 6 9-1-9 8Z',
+  'm4 18 13 5-4-18 14 10L32 0l8 15 16-10-5 16 11-3-11 12-18-8-19 9Z',
+  'M7 32Q1 19 1 12l10 5 4 9 3-11 8-8-1 17Z M31 45q-7 17-16 18l6-14Z',
+]
+const keeperInlay = [
+  'M20 36l6-2-2 3Z',
+  'M25 28l5-2-3 6Zm12-2 6-2-5 5Z',
+  'm17 24 10 4-1 3Z',
+  'm19 25 5 1-2 3Z',
+  'm21 27 7-1 1 3-7 1Z',
+  'm21 28 6 4-2 2Z',
+  'm23 34 5 1v3h-5Z',
+  'm16 28 6-2 3 3Z',
+  'm19 38 9 2-1 3Z',
+  'm19 32 6 2-1 3Z',
+  'm20 25 9 2-5 5Z',
+  'm22 27 7 1-2 5Z',
+  'm18 33 10 3 1 5Z M36 33l10-5-2 6-8 4Z',
+  'm35 24 8-2 4 3-6 3Z',
+]
+export function keeperArt(id: number, size: number) {
+  const face = plate(faces[id], 64)
+  const tone = faces[id][0]
+  const detail =
+    path(regalia[id], tone, ink, 1.35) +
+    path(regalia[id], 'url(#plate-metal)', brass, 0.55) +
+    path(keeperInlay[id], id === 12 ? '#ffe39c' : '#c0f5e9', ink, 0.4)
+  const ornament =
+    id === 1
+      ? group('translate(32 17)', path('m0-6 3 5-3 6-3-5Z', glass, brass, 0.7))
+      : id === 12
+        ? stone(32, 14, 4, 4)
+        : id === 13
+          ? oval(43, 25, 1.6, 1.6, metal)
+          : ''
+  const mist =
+    id === 1
+      ? path(
+          'M10 48q12-7 10-20-2-12 11-16 9-4 15 3-13-1-16 8l-7 9q-1 12-13 16Zm17-8q6 4 16-5-2 14 5 15l-7-1-7 6-8-4-7 1q9-5 8-12Z',
+          '#9aa8c5',
+          ink,
+          0.72,
+        ) +
+        path('M12 46q9-5 10-16m4-7q3-9 13-10m-6 32-2 5m8-9 1 6', 'none', '#e5d6c4', 0.85) +
+        path(
+          'M7 51q-6 4-4 6 10 4 19-1 13-6 23 0 7 5 15-2-1 7-11 6-9-6-21-1-13 5-25 0-5-3 4-8Z',
+          '#a8c1ca99',
+        )
+      : ''
+  return keeperFigure(id, face.replace('</svg>', detail + mist + ornament + '</svg>'), size)
 }
-const tints = ['#b0cdb3', '#a5d4da', '#e0b780', '#c0a8d5', '#d9a18b', '#a5bedc']
+export const eventArt = (id: number, size: number) => plate(encounterPlates[id], size)
+export const heroArt = figure
 
 // A wide engraved landscape forms the horizon behind each encounter's illustrated subject.
 function foreground(scene: string, tone: string) {
@@ -427,22 +439,4 @@ export function vista(subject: string, tone: string, scene = 'stars') {
   )
 }
 
-export function relicArt(id: number, size: number) {
-  const d = relicGlyphs[id],
-    c = tints[id % tints.length]
-  return (
-    '<svg aria-hidden="true" width="' +
-    size +
-    '" height="' +
-    size +
-    '" viewBox="-2 -2 28 28"><path d="' +
-    d +
-    '" transform="translate(0 1)" fill="#13242b" stroke="#13242b" stroke-width="1.6"/><path d="' +
-    d +
-    '" fill="' +
-    c +
-    '" fill-opacity=".74" stroke="#ffedca" stroke-width=".8" stroke-linejoin="round" stroke-linecap="round"/><path d="' +
-    d +
-    '" fill="url(#plate-metal)"/></svg>'
-  )
-}
+export const relicArt = instrument

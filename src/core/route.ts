@@ -41,6 +41,7 @@ export function collect(r: Run, id: number, replace?: number) {
   if (id === -1 && nodeKind(r) === 'chest') r.gold += 8
   else if (!r.route.gifts.includes(id) || !equipGift(r, id, replace)) return false
   r.peakGold = Math.max(r.gold, r.peakGold)
+  delete r.clearPending
   r.phase = 'route'
   return true
 }

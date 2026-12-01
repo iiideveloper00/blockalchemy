@@ -174,6 +174,8 @@ export type Run = {
   phoenix: boolean
   shop: Offer[]
   rerolls: number
+  clearPending?: boolean
+  paidStageDust?: number
   reward: number
   golden: number
   pool: number[]

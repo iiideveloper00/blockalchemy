@@ -28,6 +28,7 @@ export type Stats = {
 export type Daily = { day: string; progress: number[]; claimed: boolean[]; best: number; played: boolean }
 export type Tip = 'shop' | 'boss' | 'potion'
 export type Profile = {
+  preferredHero?: number
   sand: number
   seals: number[]
   mastery: number[]
@@ -156,6 +157,7 @@ export function migrate(raw: string | null, day = dayKey()): Save {
         stats: { ...base.profile.stats, ...p.stats },
       },
     } as Save
+    if (!save.profile.heroes.includes(save.profile.preferredHero ?? 0)) save.profile.preferredHero = 0
     if (!Array.isArray(save.profile.seen) || save.profile.seen.length !== 4)
       save.profile.seen = base.profile.seen
     if (
@@ -286,6 +288,13 @@ export function sync(s: Save, day = dayKey()) {
     d.played = true
     d.best = Math.max(d.best, r.total)
   }
+  const cleared = Math.max(0, r.clears - prev.clears)
+  if (r.clearPending && cleared) {
+    // The old end-of-run purse included one grain per clear. Pay this share at the counter now.
+    r.paidStageDust = (r.paidStageDust ?? 0) + cleared
+    p.sand += cleared
+    if (r.endless) s.sandEarned += cleared
+  }
   s.prior = now
   achievementRules.forEach(([key, n], i) => {
     if (a[key] >= n && !p.achievements.includes(i)) {
@@ -318,7 +327,7 @@ export function sync(s: Save, day = dayKey()) {
   }
   if ((r.phase === 'won' || r.phase === 'lost') && !s.awarded) {
     s.sandEarned = 2 + r.clears + (now.wins ? 12 : 0)
-    p.sand += s.sandEarned
+    p.sand += s.sandEarned - (r.paidStageDust ?? 0)
     s.awarded = true
   }
 }

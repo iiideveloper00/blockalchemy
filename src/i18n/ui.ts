@@ -1,4 +1,25 @@
 export const strings = {
+  grading: [
+    '達標獲一星，達目標 125% 獲兩星，150% 獲三星。',
+    'Earn a star at the target, two at 125% and three at 150%.',
+  ],
+  grade: ['煉成星等', 'Stage rating'],
+  loginTrack: ['登入寶石', 'Login gems'],
+  nextCard: ['下一張', 'Next card'],
+  prevCard: ['上一張', 'Previous card'],
+  formulaGuide: [
+    '從左往右讀，先看觸發條件，再看效果。',
+    'Read from left to right, from condition to effect.',
+  ],
+  heatLevel: ['火候 {n}', 'Heat {n}'],
+  starCount: ['{n} 星', '{n} stars'],
+  scoreGap: ['差 {n} 分', '{n} short'],
+  progressInfo: ['收藏獎勵', 'Collection reward'],
+  nextShop: ['逛商店', 'Visit shop'],
+  loginHelp: [
+    '連續登入七天完成一輪，第七天可領 15 星砂。',
+    'Collect seven gems in a row for 15 stardust on day seven.',
+  ],
   details: ['詳情', 'Details'],
   enlist: ['收下觸媒', 'Take catalyst'],
   offerDeal: ['接受交換', 'Accept deal'],

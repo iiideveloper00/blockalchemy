@@ -1,12 +1,14 @@
 import { bosses, enchants, potions, type NodeKind, type Run } from '../core/model'
 import { accessible, nodeKind } from '../core/route'
 import { eventArt, keeperArt, landmarkArt, relicArt, vista } from '../render/portraits'
-import { keeperRules, nodeBadges, relicFormula, eventDeals } from '../i18n/symbols'
+import { keeperRules, nodeBadges, eventDeals } from '../i18n/symbols'
 import { level } from '../core/game'
 import { relics, relicElement } from '../core/relics'
 import { bossText, enchantText, relicText, potionText } from '../i18n/catalog'
 import { encounters, nodeText, regionNames } from '../i18n/atlas'
 import { atlasPaper, nodeX, nodeY, siteColor, trail } from '../render/atlas'
+import { labelled, relicRecipe } from './illustrations'
+import { specimen } from '../render/specimens'
 import { icon, tileSvg } from '../render/art'
 import { bar, btn, floor, fmt, lng, set, tag, tr, txt } from './views'
 
@@ -169,7 +171,7 @@ export function encounterScreen(r: Run) {
               '</i><b>' +
               txt(relicText[id]) +
               '</b><em>' +
-              relicFormula[id] +
+              labelled(relicRecipe(id), txt(relicText[id], true)) +
               '</em>',
             'relic-card rarity-' + def.rarity,
             id,
@@ -190,7 +192,7 @@ export function encounterScreen(r: Run) {
       '<div class="camp-options">' +
       btn(
         'campEtch',
-        icon('wand', 48) +
+        specimen('enchant', enchants.indexOf(r.route.enchant), 48) +
           '<b>' +
           tr('campEtch') +
           '</b><small>' +
@@ -245,7 +247,12 @@ export function encounterScreen(r: Run) {
       : '<div class="camp-options">' +
         btn(
           'inspectDeal',
-          eventArt(index, 58) + '<b>' + tr('offerDeal') + '</b><small>' + eventDeals[index][lng] + '</small>',
+          eventArt(index, 58) +
+            '<b>' +
+            tr('offerDeal') +
+            '</b><small>' +
+            eventDeals[index][lng] +
+            '</small>',
           'site-option',
         ) +
         btn('bargain', icon('coin', 48) + '<b>' + tr('gold') + '</b><small>+1</small>', 'site-option', 1) +

@@ -1,29 +1,20 @@
 import { alchemists, bosses, enchants, potions, type Run, type Tile, type Offer } from '../core/model'
 import { anyMove, handScore, level, movesUntilBreak, visible } from '../core/game'
 import { form } from '../core/shapes'
-import { heroArt, keeperArt, relicArt, vista } from '../render/portraits'
+import { heroArt, relicArt, vista } from '../render/portraits'
+import { specimen } from '../render/specimens'
+import { control, rim } from './illustrations'
 import { glyphs, palette } from '../render/art'
 import { waymark } from '../render/atlas'
-import { collectionTitles } from '../i18n/atlas'
 import { stageName } from './atlas'
-import { nodeKind } from '../core/route'
-import { relics, relicElement, setCounts } from '../core/relics'
-import { rollCost, slots } from '../core/shop'
-import {
-  codexTotals,
-  endlessFloor,
-  endlessScore,
-  masteryLevel,
-  masteryThresholds,
-  achievementRules,
-  loginRewards,
-  missionGoals,
-  type Save,
-} from '../core/profile'
+import { relicElement, setCounts } from '../core/relics'
+import { slots } from '../core/shop'
+import { masteryLevel, masteryThresholds, type Save } from '../core/profile'
 import { bossText, enchantText, heroText, potionText, relicText, type Entry } from '../i18n/catalog'
 import { strings, sets, statKeys, type Key } from '../i18n/ui'
-import { handThumbnail, icon, labArt, relicIcon, tileSvg } from '../render/art'
+import { icon, tileSvg } from '../render/art'
 export type Screen =
+  | 'clear'
   | 'home'
   | 'tutorial'
   | 'route'
@@ -53,7 +44,6 @@ const numberFormats = ['zh-TW', 'en-US'].map(
   (locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 6 }),
 )
 export const fmt = (n: number) => numberFormats[lng].format(n)
-const num = (n: number) => String(n).padStart(2, '0')
 export const floor = (r: Run) => tr('floor').replace('{n}', String(level(r)))
 export function btn(action: string, label: string, cls = 'btn', n?: number, disabled = false) {
   return (
@@ -105,71 +95,6 @@ export const bar = (title: string, back = 'back', right = '') =>
   '</header>'
 export const badge = (key: string, id = 0) =>
   '<span class="badge tint' + (id % 4) + '">' + icon(key, 23) + '</span>'
-const gems = () => '<span class="orn"><i></i>✦<i></i></span>'
-export function home(s: Save) {
-  const r = s.run
-  return (
-    '<header class="homebar"><span>' +
-    icon('flask', 21) +
-    tr('workshop') +
-    '</span>' +
-    ib('settings', 'gear', tr('settings')) +
-    '</header><div class="homebody"><section class="mast">' +
-    gems() +
-    '<h1>' +
-    tr('title') +
-    '</h1><div class="wordmark">' +
-    tr('brand') +
-    '</div></section><div class="artwrap">' +
-    labArt() +
-    '</div><div class="tagline"><i></i>' +
-    tr('tag') +
-    '<i></i></div><div class="launch">' +
-    btn(
-      r ? 'resume' : 'new',
-      icon(r ? 'play' : 'flask', 23) + '<strong>' + tr(r ? 'resume' : 'start') + '</strong>' + icon('arrow'),
-      'primary start',
-    ) +
-    btn(
-      'daily',
-      icon('moon', 21) +
-        '<strong>' +
-        tr('daily') +
-        '</strong><small>' +
-        tr(s.profile.daily.played ? 'played' : 'unplayed') +
-        '</small>' +
-        icon('next', 15),
-      'dailybtn',
-    ) +
-    (r ? btn('new', tr('newRun'), 'textbtn small') : '') +
-    '</div><div class="login-gift">' +
-    icon('sand', 15) +
-    tr('streak').replace('{n}', fmt(s.profile.login.streak)) +
-    '<i>·</i>' +
-    tr('loginGift').replace('{n}', fmt(loginRewards[(s.profile.login.streak - 1) % 7] ?? 0)) +
-    '</div><section class="homejournal"><h2><span></span>' +
-    tr('journal') +
-    '<span></span></h2><div class="navgrid">' +
-    (['tasks', 'codex', 'awards', 'looks', 'stats'] as const)
-      .map((k, i) =>
-        btn(
-          k,
-          icon(['list', 'book', 'award', 'gem', 'stats'][i], 21) +
-            '<span>' +
-            tr(k) +
-            '</span>' +
-            (k === 'tasks'
-              ? '<small class="task-count">' +
-                missionGoals(s.profile.daily.day).filter((n, i) => s.profile.daily.progress[i] >= n).length +
-                '/3</small>'
-              : ''),
-          'navbtn',
-        ),
-      )
-      .join('') +
-    '</div></section></div><div class="footorn"><i></i>◇<i></i></div>'
-  )
-}
 export function masteryCard(s: Save, hero: number, interactive = false) {
   const xp = s.profile.mastery[hero],
     lv = masteryLevel(xp),
@@ -220,91 +145,6 @@ export function masteryCard(s: Save, hero: number, interactive = false) {
     '</section>'
   )
 }
-export function choose(s: Save, hero: number, heat: number) {
-  return (
-    bar(tr('choose')) +
-    '<div class="scroll">' +
-    masteryCard(s, hero, true) +
-    '<div class="sectionhead"><h2>' +
-    tr('hero') +
-    '</h2><small>' +
-    s.profile.heroes.length +
-    ' / ' +
-    alchemists.length +
-    '</small></div><div class="hero-gallery">' +
-    heroText
-      .map((e, i) =>
-        btn(
-          'hero',
-          heroArt(i, 48) +
-            '<b>' +
-            txt(e) +
-            '</b>' +
-            (!s.profile.heroes.includes(i) ? icon('lock', 13) : hero === i ? icon('check', 13) : ''),
-          'hero-token ' + (hero === i ? 'chosen' : ''),
-          i,
-        ),
-      )
-      .join('') +
-    '</div><div class="sectionhead"><h2>' +
-    tr('heat') +
-    '</h2><span>' +
-    heat +
-    ' / 10</span></div><div class="steppers">' +
-    btn('heat', '−', 'iconbtn', -1, heat <= 0) +
-    '<strong>' +
-    set('heat', heat) +
-    '</strong>' +
-    btn('heat', '+', 'iconbtn', 1, heat >= s.profile.heat) +
-    '</div><small>' +
-    tr('heatHint') +
-    '</small></div><footer>' +
-    btn('start', tr('begin') + icon('arrow'), 'primary', undefined, !s.profile.heroes.includes(hero)) +
-    '</footer>'
-  )
-}
-export function intro(r: Run) {
-  const bi = r.boss ? bosses.indexOf(r.boss) : -1
-  return (
-    bar(tr('preview'), 'home') +
-    '<div class="scroll centerIntro">' +
-    (bi >= 0
-      ? '<div class="keeper-brief">' +
-        vista(keeperArt(bi, 120), '#dfb4a4') +
-        '<h1>' +
-        txt(bossText[bi]) +
-        '</h1></div>'
-      : lead(
-          'pot',
-          stageName(r),
-          floor(r) + '　·　' + tr('stage').replace('{n}', String((r.round % 3) + 1)),
-        )) +
-    '<div class="panel">' +
-    row(tr('objective'), fmt(r.target)) +
-    row(tr('stepsCost'), String(r.steps)) +
-    row(tr('hero'), txt(heroText[alchemists.indexOf(r.hero)])) +
-    '</div><div class="note">' +
-    icon(bi >= 0 ? 'fire' : 'flask') +
-    '<div><b>' +
-    (bi >= 0 ? txt(bossText[bi]) : tr('recipe')) +
-    '</b><p>' +
-    (bi >= 0 ? txt(bossText[bi], true) : tr('normal')) +
-    (r.boss === 'picky' ? ' · ' + set('elements', r.picky) : '') +
-    '</p></div></div>' +
-    (r.daily
-      ? '<div class="note">' +
-        icon('moon') +
-        '<div><b>' +
-        tr('daily') +
-        '</b><p>' +
-        set('rule', r.rule) +
-        '</p></div></div>'
-      : '') +
-    '</div><footer>' +
-    btn('enter', tr('begin') + icon('arrow'), 'primary') +
-    '</footer>'
-  )
-}
 export function formula(chips: number, mult: number, score = handScore(chips, mult)) {
   if (score !== handScore(chips, mult)) return tr('legacyPoints').replace('{n}', fmt(score))
   const round = (chips * Math.round(mult * 1e6)) % 1e6 !== 0
@@ -340,7 +180,7 @@ export function game(s: Save, r: Run, step: number, targeting: string) {
     const element = it ? relicElement(it.id) : -1
     return (
       '<button class="slot ' +
-      (it ? 'filled' : '') +
+      (it ? 'filled' + rim(it.id) : '') +
       '" data-act="relic" data-n="' +
       i +
       '" ' +
@@ -353,19 +193,18 @@ export function game(s: Save, r: Run, step: number, targeting: string) {
       ' aria-label="' +
       (it ? txt(relicText[it.id]) : tr('emptySlot')) +
       '">' +
-      (it ? icon(relicIcon(it.id), 21) : '·') +
+      (it ? relicArt(it.id, 32) : '·') +
       '</button>'
     )
   }).join('')
   const potButtons = Array.from({ length: 2 }, (_, i) => {
     const it = r.items[i]
     return it
-      ? ib(
+      ? control(
           'potion',
-          ['rotate', 'wand', 'flask', 'sun', 'sand', 'leaf', 'clock', 'gem', 'grid', 'star'][
-            potions.indexOf(it)
-          ],
+          specimen('potion', potions.indexOf(it), 32),
           txt(potionText[potions.indexOf(it)]),
+          'slot filled',
           i,
         )
       : '<button class="slot" data-act="potion" data-n="' +
@@ -514,155 +353,6 @@ export const offerDesc = (o: Offer) =>
       : o.kind === 'enchant'
         ? txt(enchantText[o.id], true)
         : tr(o.kind === 'add' ? 'addInfo' : 'removeInfo')
-export function shop(r: Run, canUndo: boolean) {
-  return (
-    bar(tr('shop'), 'pause', tag('coin', fmt(r.gold))) +
-    '<div class="scroll"><div class="shopwin">' +
-    badge('shop', 3) +
-    '<div><b>' +
-    tr(nodeKind(r) === 'shop' && !r.endless ? 'restStop' : 'cleared') +
-    '</b><small>' +
-    floor(r) +
-    ' · ' +
-    stageName(r) +
-    '</small></div><strong>' +
-    (r.reward ? '+' + r.reward + ' ' + icon('coin', 14) : icon('compass', 22)) +
-    '</strong></div><div class="sectionhead"><h2>' +
-    tr('shop') +
-    '</h2>' +
-    btn(
-      'reroll',
-      icon('rotate', 14) + tr('reroll') + ' ' + rollCost(r),
-      'pill',
-      undefined,
-      r.gold < rollCost(r),
-    ) +
-    '</div>' +
-    r.shop
-      .map((o, i) =>
-        btn(
-          'offer',
-          (o.piece
-            ? '<span class="badge">' + tileSvg({ ...o.piece, spin: 0 }) + '</span>'
-            : badge(
-                o.kind === 'relic'
-                  ? relicIcon(o.id)
-                  : o.kind === 'enchant'
-                    ? 'wand'
-                    : o.kind === 'potion'
-                      ? 'flask'
-                      : 'bag',
-                o.kind === 'relic' ? relics[o.id].rarity : i,
-              )) +
-            '<span><b>' +
-            offerName(o) +
-            '</b><small>' +
-            offerDesc(o) +
-            '</small></span><em>' +
-            (o.sold ? tr('bought') : icon('coin', 14) + ' ' + o.cost) +
-            '</em>',
-          'entry stock',
-          i,
-          o.sold,
-        ),
-      )
-      .join('') +
-    '<div class="sectionhead"><h2>' +
-    tr('equipped') +
-    '</h2><small>' +
-    r.relics.length +
-    '/' +
-    slots(r) +
-    '</small></div>' +
-    (r.relics
-      .map((it, i) => btn('relic', icon(relicIcon(it.id), 16) + txt(relicText[it.id]), 'pill', i))
-      .join('') || '<p>' + tr('noRelic') + '</p>') +
-    (canUndo ? btn('undo', tr('undo'), 'pill') : '') +
-    '</div><footer>' +
-    btn('next', tr(r.endless ? 'next' : 'mapNext') + icon('arrow'), 'primary') +
-    '</footer>'
-  )
-}
-export function result(s: Save, r: Run) {
-  const won = r.phase === 'won'
-  return (
-    bar(tr('record'), 'finish') +
-    '<div class="scroll">' +
-    (r.endless
-      ? '<section class="endless-summary">' +
-        vista(waymark(10, alchemists.indexOf(r.hero), 96), '#d9b779') +
-        '<h2>' +
-        tr('endRecord') +
-        '</h2><div class="end-pair"><div>' +
-        icon('compass', 22) +
-        '<small>' +
-        tr('endDepth') +
-        '</small><b>' +
-        fmt(endlessFloor(r)) +
-        '</b><small>' +
-        tr('oldRecord') +
-        ' ' +
-        fmt(r.previousEndless.floor) +
-        '</small></div><div>' +
-        icon('star', 22) +
-        '<small>' +
-        tr('endPoints') +
-        '</small><b>' +
-        fmt(endlessScore(r)) +
-        '</b><small>' +
-        tr('oldRecord') +
-        ' ' +
-        fmt(r.previousEndless.score) +
-        '</small></div></div></section>'
-      : lead(
-          won ? 'award' : 'pot',
-          tr(won ? 'win' : 'lost'),
-          won
-            ? floor(r)
-            : tr(r.endReason === 'full' ? 'defeatFull' : 'defeatSteps') +
-                ' · ' +
-                tr('short').replace('{n}', fmt(Math.max(0, r.target - r.score))),
-        )) +
-    '<div class="panel">' +
-    row(tr('stageOf'), floor(r) + ' · ' + stageName(r)) +
-    '<section class="best-hand">' +
-    (r.bestHand ? handThumbnail(r.bestHand) : '') +
-    '<div><small>' +
-    tr('best') +
-    (r.best > s.recordAtStart ? ' <em>' + tr('newBest') + '</em>' : '') +
-    '</small><strong>' +
-    fmt(r.best) +
-    '</strong>' +
-    (r.bestHand ? '<b>' + formula(r.bestHand.chips, r.bestHand.mult, r.bestHand.score) + '</b>' : '') +
-    '</div></section>' +
-    row(tr('total'), fmt(r.total)) +
-    row(tr('sand'), '+' + s.sandEarned) +
-    (r.daily ? row(tr('dailyBest'), fmt(s.profile.daily.best)) : '') +
-    '</div>' +
-    masteryCard(s, alchemists.indexOf(r.hero)) +
-    (s.unlocks.length
-      ? '<div class="sectionhead"><h2>' +
-        tr('newUnlock') +
-        '</h2></div><div class="wrap">' +
-        s.unlocks
-          .map((k) =>
-            tag(
-              k[0] === 'a' ? 'award' : 'flask',
-              k[0] === 'a' ? set('achievement', Number(k.slice(1))) : txt(heroText[Number(k.slice(1))]),
-            ),
-          )
-          .join('') +
-        '</div>'
-      : '') +
-    '</div><footer>' +
-    btn('retry', tr('retry') + icon('arrow'), 'primary') +
-    (r.daily ? btn('share', icon('share') + tr('share'), 'btn') : '') +
-    (r.items.includes('sand') && s.undo && !r.boss && !won ? btn('undo', tr('undo'), 'btn') : '') +
-    (won ? btn('endless', tr('endless'), 'btn') : '') +
-    btn('finish', tr('home'), 'textbtn') +
-    '</footer>'
-  )
-}
 export function settings(s: Save) {
   const st = s.profile.settings
   const range = (k: 'music' | 'sound') =>
@@ -689,161 +379,16 @@ export function settings(s: Save) {
     '</div>'
   )
 }
-export const codexArt = (tab: number, id: number, size: number) =>
-  tab === 0
-    ? relicArt(id, size)
-    : tab === 2
-      ? keeperArt(id, size)
-      : tab === 3
-        ? heroArt(id, size)
-        : icon(
-            ['coin', 'gem', 'sun', 'star', 'leaf', 'rotate', 'grid', 'leaf', 'fire', 'drop', 'leaf', 'coin'][
-              id
-            ],
-            size,
-          )
-export function library(screen: Screen, s: Save, tab: number) {
+export function stats(s: Save) {
   const p = s.profile
-  let content = ''
-  if (screen === 'tasks') {
-    content =
-      '<div class="sectionhead"><h2>' +
-      p.daily.day +
-      '</h2>' +
-      tag('star', fmt(p.sand)) +
-      '</div>' +
-      missionGoals(p.daily.day)
-        .map(
-          (n, i) =>
-            '<div class="panel mission"><b>' +
-            set('mission', i).replace('{n}', fmt(n)) +
-            '</b><small>' +
-            Math.min(n, p.daily.progress[i]) +
-            ' / ' +
-            fmt(n) +
-            '　·　' +
-            tr('sand') +
-            ' +5</small>' +
-            btn(
-              'claim',
-              tr(p.daily.claimed[i] ? 'claimed' : 'claim'),
-              'pill',
-              i,
-              p.daily.claimed[i] || p.daily.progress[i] < n,
-            ) +
-            '</div>',
-        )
-        .join('')
-  }
-  if (screen === 'stats')
-    content =
-      '<div class="panel">' +
-      statKeys.map((k, i) => row(set('stats', i), fmt(p.stats[k]))).join('') +
-      row(tr('endDepth'), fmt(p.endless.floor)) +
-      row(tr('endPoints'), fmt(p.endless.score)) +
-      '</div>'
-  if (screen === 'looks')
-    content =
-      '<div class="sectionhead"><h2>' +
-      tr('theme') +
-      '</h2>' +
-      tag('star', fmt(p.sand)) +
-      '</div>' +
-      [0, 1, 2]
-        .map(
-          (i) =>
-            '<div class="theme-card theme' +
-            i +
-            '"><div class="swatch"></div><b>' +
-            set('theme', i) +
-            '</b>' +
-            btn(
-              'theme',
-              p.theme === i
-                ? tr('active')
-                : p.themes.includes(i)
-                  ? tr('use')
-                  : tr('obtain') + ' · ' + i * 10 + ' ' + tr('sand'),
-              'pill',
-              i,
-              p.theme === i || (!p.themes.includes(i) && p.sand < i * 10),
-            ) +
-            '</div>',
-        )
-        .join('')
-  if (screen === 'awards')
-    content =
-      '<div class="sectionhead"><h2>' +
-      tr('progress') +
-      '</h2><small>' +
-      p.achievements.length +
-      ' / ' +
-      achievementRules.length +
-      '</small></div>' +
-      achievementRules
-        .map(
-          ([k, n], i) =>
-            '<div class="entry">' +
-            badge(p.achievements.includes(i) ? 'award' : 'lock', p.achievements.includes(i) ? 3 : 1) +
-            '<span><b>' +
-            set('achievement', i) +
-            '</b><small>' +
-            set('stats', statKeys.indexOf(k)) +
-            ' · ' +
-            fmt(Math.min(n, p.stats[k])) +
-            ' / ' +
-            fmt(n) +
-            ([6, 11, 17, 22].includes(i) ? ' · ' + txt(relicText[38 + [6, 11, 17, 22].indexOf(i)]) : '') +
-            '</small></span></div>',
-        )
-        .join('')
-  if (screen === 'codex') {
-    const data = [relicText, enchantText, bossText, heroText][tab]
-    content =
-      '<div class="sectionhead"><h2>' +
-      tr('collection') +
-      '</h2><strong>' +
-      Math.floor((100 * p.seen.flat().length) / codexTotals.reduce((a, b) => a + b, 0)) +
-      '%</strong></div>' +
-      '<div class="tabs">' +
-      (['relic', 'enchant', 'boss', 'hero'] as const)
-        .map((k, i) => btn('tab', tr(k), 'pill ' + (i === tab ? 'chosen' : ''), i))
-        .join('') +
-      '</div><div class="sectionhead"><h2>' +
-      tr('seen') +
-      '</h2><small>' +
-      p.seen[tab].length +
-      ' / ' +
-      data.length +
-      ' · ' +
-      Math.floor((100 * p.seen[tab].length) / data.length) +
-      '%' +
-      '</small></div><p class="codex-prize">' +
-      icon('award', 16) +
-      ' ' +
-      (p.titles.includes(tab)
-        ? collectionTitles[tab][lng] + ' · ' + tr('claimed')
-        : tr('codexGift') + ' · ' + collectionTitles[tab][lng]) +
-      '</p>' +
-      '<div class="codex-grid">' +
-      data
-        .map((e, i) => {
-          const known = p.seen[tab].includes(i)
-          return btn(
-            'codexInfo',
-            (known ? codexArt(tab, i, 46) : icon('lock', 23)) +
-              '<b>' +
-              (known ? txt(e) : '№ ' + num(i + 1)) +
-              '</b>',
-            'codex-tile',
-            i,
-            !known,
-          )
-        })
-        .join('') +
-      '</div>'
-  }
-  return bar(tr(screen as Key)) + '<div class="scroll">' + content + '</div>'
+  return (
+    bar(tr('stats')) +
+    '<div class="scroll"><div class="panel">' +
+    statKeys.map((k, i) => row(set('stats', i), fmt(p.stats[k]))).join('') +
+    row(tr('endDepth'), fmt(p.endless.floor)) +
+    row(tr('endPoints'), fmt(p.endless.score)) +
+    '</div></div>'
+  )
 }
 export function pouch(r: Run, action = '', marks = true, exclude = -1) {
   return (

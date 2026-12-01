@@ -6,7 +6,6 @@ import { chromium } from 'playwright-core'
 import { bestMove } from '../src/core/ai'
 import { form } from '../src/core/shapes'
 import {
-  advance,
   chooseNode,
   evaluate,
   level,
@@ -23,7 +22,7 @@ const profile = 'E:/claude_1000/遊戲/blockalchemy/.chrome-profiles/worker-1'
 assert.equal(resolve(root, '.chrome-profiles/worker-1').toLowerCase(), resolve(profile).toLowerCase())
 const temp = resolve(root, '.qa/browser-temp')
 mkdirSync(temp, { recursive: true })
-mkdirSync(resolve(root, 'docs/screenshots'), { recursive: true })
+mkdirSync(resolve(root, '.qa/smoke'), { recursive: true })
 process.env.TMP = temp
 process.env.TEMP = temp
 process.env.TMPDIR = temp
@@ -50,7 +49,7 @@ try {
   const origin = process.env.BLOCKALCHEMY_URL ?? 'http://127.0.0.1:4397'
   const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('blockalchemy.save')!) as Save)
   const shot = (name: string) =>
-    page.screenshot({ path: resolve(root, 'docs/screenshots/r03-' + name + '.png') })
+    page.screenshot({ path: resolve(root, '.qa/smoke/' + name + '.png') })
   const b = (name: string) => page.locator('[data-act="' + name + '"]').last()
   const click = async (name: string) => {
     try {
@@ -231,6 +230,7 @@ try {
     await settle()
     const s = await read(),
       r = s.run!
+    if (await b('continueClear').isVisible()) await click('continueClear')
     if (r.phase === 'shop') {
       await tipOff()
       if (r.round === 2) break
@@ -363,9 +363,11 @@ try {
     s.profile.heroes = [0, 1, 2, 3, 4, 5, 6, 7]
   })
   await click('new')
+  await click('masterInfo')
   await by('wearSeal', 3).click()
   await shot('mastery')
   assert.equal((await read()).profile.seals[0], 3)
+  await click('close')
   await click('back')
   await click('settings')
   await click('lang')
@@ -384,6 +386,7 @@ try {
     s.profile.endless = { floor: 1, score: 600 }
     sync(s)
   })
+  await click('continueClear')
   await click('endless')
   assert.deepEqual((await read()).run!.previousEndless, { floor: 1, score: 600 })
   const fin = (await read()).run!
