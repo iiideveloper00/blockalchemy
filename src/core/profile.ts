@@ -23,13 +23,16 @@ export type Stats = {
   multi: number
   potions: number
 }
-export type Daily = { day: string; progress: number[]; claimed: boolean[]; best: number }
+export type Daily = { day: string; progress: number[]; claimed: boolean[]; best: number; played: boolean }
+export type Tip = 'shop' | 'boss' | 'potion'
 export type Profile = {
   sand: number
   heat: number
   theme: number
   themes: number[]
   tutorial: boolean
+  tips: Tip[]
+  login: { day: string; streak: number }
   stats: Stats
   settings: Settings
   heroes: number[]
@@ -38,7 +41,8 @@ export type Profile = {
   daily: Daily
 }
 export type Save = {
-  version: 2
+  version: 3
+  recordAtStart: number
   profile: Profile
   run: Run | null
   undo: Run | null
@@ -93,11 +97,12 @@ const blankStats = (): Stats => ({
   potions: 0,
 })
 export function today(day = dayKey()): Daily {
-  return { day, progress: [0, 0, 0], claimed: [false, false, false], best: 0 }
+  return { day, progress: [0, 0, 0], claimed: [false, false, false], best: 0, played: false }
 }
 export function fresh(day = dayKey()): Save {
   return {
-    version: 2,
+    version: 3,
+    recordAtStart: 0,
     run: null,
     undo: null,
     undoProfile: null,
@@ -111,6 +116,8 @@ export function fresh(day = dayKey()): Save {
       theme: 0,
       themes: [0],
       tutorial: false,
+      tips: [],
+      login: { day: '', streak: 0 },
       stats: blankStats(),
       settings: { language: 'zh', speed: 1, music: 0.22, sound: 0.65, vibration: true, marks: true },
       heroes: [0, 1],
@@ -125,12 +132,13 @@ export function migrate(raw: string | null, day = dayKey()): Save {
   if (!raw) return base
   try {
     const old = JSON.parse(raw)
-    if (!old || ![1, 2].includes(old.version)) return base
+    if (!old || ![1, 2, 3].includes(old.version)) return base
     const p = old.profile ?? {}
     const save = {
       ...base,
       ...old,
-      version: 2,
+      version: 3,
+      recordAtStart: old.recordAtStart ?? p.stats?.best ?? 0,
       profile: {
         ...base.profile,
         ...p,
@@ -149,13 +157,42 @@ export function migrate(raw: string | null, day = dayKey()): Save {
     )
       save.run = null
     if (!save.run) save.undo = null
+    for (const r of [save.run, save.undo]) {
+      if (r) {
+        r.firstRun ??= false
+        r.bestHand ??= null
+        if (old.version < 3 && r.boss === 'picky' && r.last?.lines.length && r.last.score === 0)
+          r.last.mult = 0
+      }
+    }
+    if (save.undoProfile) {
+      save.undoProfile.tips ??= []
+      save.undoProfile.login ??= { day: '', streak: 0 }
+    }
     if (save.profile.daily?.day !== day) save.profile.daily = today(day)
+    else save.profile.daily.played ??= !!save.profile.daily.best || save.run?.daily === day
     return save
   } catch {
     return base
   }
 }
 export const encode = (s: Save) => JSON.stringify(s)
+export const loginRewards = [1, 2, 3, 4, 5, 6, 15]
+export function visit(s: Save, day = dayKey()) {
+  const p = s.profile
+  if (p.daily.day !== day) p.daily = today(day)
+  if (day <= p.login.day) return 0
+  const consecutive = Date.parse(day) - Date.parse(p.login.day) === 86400000
+  p.login = { day, streak: consecutive ? p.login.streak + 1 : 1 }
+  const reward = loginRewards[(p.login.streak - 1) % 7]
+  p.sand += reward
+  if (s.undoProfile) {
+    s.undoProfile.sand += reward
+    s.undoProfile.login = { ...p.login }
+    if (s.undoProfile.daily.day !== day) s.undoProfile.daily = today(day)
+  }
+  return reward
+}
 export function seen(p: Profile, group: number, id: number) {
   if (id >= 0 && !p.seen[group].includes(id)) p.seen[group].push(id)
 }
@@ -200,7 +237,10 @@ export function sync(s: Save, day = dayKey()) {
   d.progress[0] += Math.max(0, r.lines - prev.lines)
   d.progress[1] = Math.max(d.progress[1], r.last?.score ?? 0)
   if (r.hero === 'smith' || r.daily) d.progress[2] = Math.max(d.progress[2], level(r))
-  if (r.daily === day) d.best = Math.max(d.best, r.total)
+  if (r.daily === day) {
+    d.played = true
+    d.best = Math.max(d.best, r.total)
+  }
   s.prior = now
   achievementRules.forEach(([key, n], i) => {
     if (a[key] >= n && !p.achievements.includes(i)) {

@@ -1,11 +1,12 @@
 import { alchemists, bosses, enchants, potions, type Run, type Tile, type Offer } from '../core/model'
-import { anyMove, comboLimit, level, visible } from '../core/game'
+import { anyMove, handScore, level, movesUntilBreak, visible } from '../core/game'
+import { form } from '../core/shapes'
 import { relics } from '../core/relics'
 import { rollCost, slots } from '../core/shop'
-import { achievementRules, missionGoals, type Save } from '../core/profile'
+import { achievementRules, loginRewards, missionGoals, type Save } from '../core/profile'
 import { bossText, enchantText, heroText, potionText, relicText, type Entry } from '../i18n/catalog'
 import { strings, sets, statKeys, type Key } from '../i18n/ui'
-import { icon, labArt, relicIcon, tileSvg } from '../render/art'
+import { handThumbnail, icon, labArt, relicIcon, tileSvg } from '../render/art'
 export type Screen =
   | 'home'
   | 'tutorial'
@@ -28,7 +29,10 @@ export const language = (lang: 'zh' | 'en') => {
 export const tr = (k: Key) => strings[k][lng] as string
 export const txt = (e: Entry, desc = false) => e[lng + (desc ? 2 : 0)]
 export const set = (k: keyof typeof sets, i: number) => sets[k][i]?.[lng] ?? ''
-export const fmt = (n: number) => n.toLocaleString(lng ? 'en-US' : 'zh-TW', { maximumFractionDigits: 2 })
+const numberFormats = ['zh-TW', 'en-US'].map(
+  (locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 6 }),
+)
+export const fmt = (n: number) => numberFormats[lng].format(n)
 const num = (n: number) => String(n).padStart(2, '0')
 export const floor = (r: Run) => tr('floor').replace('{n}', String(level(r)))
 export function btn(action: string, label: string, cls = 'btn', n?: number, disabled = false) {
@@ -112,12 +116,17 @@ export function home(s: Save) {
         '<strong>' +
         tr('daily') +
         '</strong><small>' +
-        s.profile.daily.day.slice(5).replace('-', ' / ') +
+        tr(s.profile.daily.played ? 'played' : 'unplayed') +
         '</small>' +
         icon('next', 15),
       'dailybtn',
     ) +
     (r ? btn('new', tr('newRun'), 'textbtn small') : '') +
+    '</div><div class="login-gift">' +
+    icon('sand', 15) +
+    tr('streak').replace('{n}', fmt(s.profile.login.streak)) +
+    '<i>·</i>' +
+    tr('loginGift').replace('{n}', fmt(loginRewards[(s.profile.login.streak - 1) % 7] ?? 0)) +
     '</div><section class="homejournal"><h2><span></span>' +
     tr('journal') +
     '<span></span></h2><div class="navgrid">' +
@@ -125,7 +134,15 @@ export function home(s: Save) {
       .map((k, i) =>
         btn(
           k,
-          icon(['list', 'book', 'award', 'gem', 'stats'][i], 21) + '<span>' + tr(k) + '</span>',
+          icon(['list', 'book', 'award', 'gem', 'stats'][i], 21) +
+            '<span>' +
+            tr(k) +
+            '</span>' +
+            (k === 'tasks'
+              ? '<small class="task-count">' +
+                missionGoals(s.profile.daily.day).filter((n, i) => s.profile.daily.progress[i] >= n).length +
+                '/3</small>'
+              : ''),
           'navbtn',
         ),
       )
@@ -211,7 +228,33 @@ export function intro(r: Run) {
     '</footer>'
   )
 }
-export function game(s: Save, r: Run, tutorial: boolean, targeting: string) {
+export function formula(chips: number, mult: number, score = handScore(chips, mult)) {
+  if (score !== handScore(chips, mult)) return tr('legacyPoints').replace('{n}', fmt(score))
+  const round = (chips * Math.round(mult * 1e6)) % 1e6 !== 0
+  return (round ? '⌊' : '') + fmt(chips) + ' × ' + fmt(mult) + (round ? '⌋' : '') + ' = +' + fmt(score)
+}
+export const nearGoal = (r: Run, score = r.score) =>
+  r.steps <= 3 && score < r.target && r.target - score < r.target * 0.2
+export function chainLabel(r: Run) {
+  const count = movesUntilBreak(r)
+  return (
+    '<span class="' +
+    (r.combo >= 2 ? 'hot ' : '') +
+    (r.combo && count === 1 ? 'fragile' : '') +
+    '">' +
+    icon('fire', 15) +
+    tr('combo') +
+    ' <b>' +
+    (r.combo >= 2 ? '×' + fmt(r.combo) : r.combo || '—') +
+    '</b>' +
+    (r.combo ? '<small> · ' + count + ' ' + tr('break') + '</small>' : '') +
+    '</span>'
+  )
+}
+export function game(s: Save, r: Run, step: number, targeting: string) {
+  const tutorial = step >= 0
+  const remaining = r.target - r.score
+  const closeToGoal = nearGoal(r)
   const p = s.profile,
     progress = Math.min(100, (100 * r.score) / r.target),
     isBlocked = !anyMove(r)
@@ -246,6 +289,24 @@ export function game(s: Save, r: Run, tutorial: boolean, targeting: string) {
           tr('emptySlot') +
           '">·</button>'
   }).join('')
+  const lessonTitle = (['step1', 'step2', 'step3'] as const)[step]
+  const lessonGuide = (['lesson1', 'guide2', 'guide3'] as const)[step]
+  const inventory =
+    '<div class="inventory"><div><label>' +
+    tr('relic') +
+    '</label><div class="slots">' +
+    relicButtons +
+    '</div></div><div><label>' +
+    tr('item') +
+    '</label><div class="slots potions">' +
+    potButtons +
+    '</div></div></div>'
+  const shapes = r.tray.map((t, i) => (t && visible(r, i) ? form(t, r.boss === 'mirror') : null))
+  const trayStyle =
+    '--tray-rows:' +
+    Math.max(1, ...shapes.map((s) => s?.h ?? 1)) +
+    ';grid-template-columns:' +
+    shapes.map((s) => 'minmax(0,' + Math.max(3, s?.w ?? 1) + 'fr)').join(' ')
   return (
     '<header class="gamebar">' +
     (tutorial ? ib('skip', 'back', tr('skip')) : ib('pause', 'pause', tr('pause'))) +
@@ -253,51 +314,69 @@ export function game(s: Save, r: Run, tutorial: boolean, targeting: string) {
     (tutorial ? tr('tutorial') : floor(r)) +
     '</small><b>' +
     (tutorial
-      ? tr('recipe')
+      ? step + 1 + ' / 3'
       : set('stages', r.round % 3) + (r.boss ? ' · ' + txt(bossText[bosses.indexOf(r.boss)]) : '')) +
     '</b></div>' +
-    (tutorial ? '<i></i>' : btn('bag', icon('bag', 19) + fmt(r.gold) + icon('coin', 13), 'gold')) +
+    (tutorial
+      ? '<i></i>'
+      : btn('bag', icon('bag', 18) + '<b id="wallet">' + fmt(r.gold) + '</b>' + icon('coin', 14), 'gold')) +
     '</header>' +
     (tutorial
-      ? '<div class="tutnote">' + icon('hand') + tr('lesson1') + '</div>'
-      : '<section class="hud"><div class="scorerow"><span>' +
-        tr('score') +
-        '</span><strong id="score">' +
-        fmt(r.score) +
-        '</strong><small>/ ' +
-        fmt(r.target) +
-        '</small></div><div class="track"><i style="width:' +
-        progress +
-        '%"></i></div><div class="hstats"><span>' +
-        icon('clock', 15) +
-        tr('moves') +
-        ' <b>' +
-        r.steps +
-        '</b></span><span>' +
-        icon('fire', 15) +
-        tr('combo') +
-        ' <b>' +
-        r.combo +
-        '</b><small> · ' +
-        Math.max(0, comboLimit(r) - r.misses) +
-        ' ' +
-        tr('break') +
-        '</small></span></div></section>') +
+      ? '<div class="tutnote">' +
+        badge('hand', step) +
+        '<div><b>' +
+        tr(lessonTitle) +
+        '</b><p>' +
+        tr(lessonGuide) +
+        '</p></div></div>'
+      : '') +
+    '<section class="hud' +
+    (closeToGoal ? ' near' : '') +
+    '"><div class="scorerow"><span id="score-caption">' +
+    (closeToGoal ? tr('near').replace('{n}', fmt(remaining)) : tr('score')) +
+    '</span><strong id="score">' +
+    fmt(r.score) +
+    '</strong>' +
+    (tutorial ? '' : '<small>/ ' + fmt(r.target) + '</small>') +
+    '</div>' +
+    (tutorial ? '' : '<div class="track"><i style="width:' + progress + '%"></i></div>') +
+    '<div class="hstats"><span id="steps">' +
+    icon('clock', 15) +
+    tr('moves') +
+    ' <b>' +
+    r.steps +
+    '</b></span><div id="chain">' +
+    chainLabel(r) +
+    '</div></div></section>' +
+    (tutorial ? '' : inventory) +
     '<div class="boardspace"><div class="boardframe"><canvas id="board" aria-label="' +
     tr('board') +
-    '"></canvas><div id="estimate"></div><div id="equation" aria-live="polite"></div></div></div>' +
+    '"></canvas><div id="estimate"></div><div id="spectacle" aria-live="polite"></div></div></div>' +
+    '<div id="equation" aria-live="polite"><small id="proc">' +
+    tr('ledger') +
+    '</small><span class="math-line"><small>' +
+    tr('power') +
+    ' × ' +
+    tr('mult') +
+    '</small><b id="math" title="' +
+    tr('rounded') +
+    '">' +
+    (r.last ? formula(r.last.chips, r.last.mult, r.last.score) : tr('emptyLedger')) +
+    '</b></span></div>' +
     '<div class="gamebottom"><div class="sectionhead compact"><h2>' +
     icon('grid', 14) +
     tr('tray') +
     '</h2><small id="hint">' +
-    (tutorial ? '' : targeting || tr('miniTip')) +
-    '</small></div><div class="tray">' +
+    (targeting || tr('miniTip')) +
+    '</small></div><div class="tray" style="' +
+    trayStyle +
+    '">' +
     r.tray
       .map(
         (t, i) =>
           '<button class="piece ' +
           (t ? '' : 'empty') +
-          '" data-tile="' +
+          '" aria-pressed="false" data-tile="' +
           i +
           '" aria-label="' +
           tr('piece') +
@@ -311,17 +390,7 @@ export function game(s: Save, r: Run, tutorial: boolean, targeting: string) {
       )
       .join('') +
     '</div>' +
-    (tutorial
-      ? btn('skip', tr('skip'), 'textbtn')
-      : '<div class="inventory"><div><label>' +
-        tr('relic') +
-        '</label><div class="slots">' +
-        relicButtons +
-        '</div></div><div><label>' +
-        tr('item') +
-        '</label><div class="slots potions">' +
-        potButtons +
-        '</div></div></div>') +
+    (tutorial ? btn('lessonNext', tr('lessonSkip'), 'textbtn') : '') +
     (!tutorial && isBlocked ? btn('blocked', tr('blocked'), 'textbtn blocked') : '') +
     '</div>'
   )
@@ -429,7 +498,16 @@ export function result(s: Save, r: Run) {
     ) +
     '<div class="panel">' +
     row(tr('stageOf'), floor(r) + ' · ' + set('stages', r.round % 3)) +
-    row(tr('best'), fmt(r.best)) +
+    '<section class="best-hand">' +
+    (r.bestHand ? handThumbnail(r.bestHand) : '') +
+    '<div><small>' +
+    tr('best') +
+    (r.best > s.recordAtStart ? ' <em>' + tr('newBest') + '</em>' : '') +
+    '</small><strong>' +
+    fmt(r.best) +
+    '</strong>' +
+    (r.bestHand ? '<b>' + formula(r.bestHand.chips, r.bestHand.mult, r.bestHand.score) + '</b>' : '') +
+    '</div></section>' +
     row(tr('total'), fmt(r.total)) +
     row(tr('sand'), '+' + s.sandEarned) +
     (r.daily ? row(tr('dailyBest'), fmt(s.profile.daily.best)) : '') +
@@ -449,9 +527,10 @@ export function result(s: Save, r: Run) {
         '</div>'
       : '') +
     '</div><footer>' +
+    btn('retry', tr('retry') + icon('arrow'), 'primary') +
     (r.daily ? btn('share', icon('share') + tr('share'), 'btn') : '') +
     (r.items.includes('sand') && s.undo && !r.boss && !won ? btn('undo', tr('undo'), 'btn') : '') +
-    btn(won ? 'endless' : 'retry', tr(won ? 'endless' : 'retry') + icon('arrow'), 'primary') +
+    (won ? btn('endless', tr('endless'), 'btn') : '') +
     btn('finish', tr('home'), 'textbtn') +
     '</footer>'
   )

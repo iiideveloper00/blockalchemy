@@ -1,5 +1,5 @@
 import { form } from '../core/shapes'
-import type { Tile } from '../core/model'
+import type { BestHand, Tile } from '../core/model'
 const paths: Record<string, string> = {
   flask: 'M9 3h6m-5 0v6L4.6 18a2 2 0 0 0 1.7 3h11.4a2 2 0 0 0 1.7-3L14 9V3M8 15h8',
   book: 'M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14',
@@ -55,6 +55,27 @@ export const palette = [
   ['#b5b5c8', '#787587', '#454255'],
 ]
 export const glyphs = ['△', '○', '◇', '☆', '×']
+export function handThumbnail(hand: BestHand) {
+  const lit = new Set(hand.lines.flat())
+  const squares = hand.board
+    .map((e, i) => {
+      const color = palette[e]
+      const fill = color ? color[lit.has(i) ? 0 : 1] : '#24323c'
+      return (
+        '<rect x="' +
+        ((i % 8) * 10 + 1) +
+        '" y="' +
+        ((i >> 3) * 10 + 1) +
+        '" width="8" height="8" rx="1.3" fill="' +
+        fill +
+        '" stroke="' +
+        (hand.drop.includes(i) ? '#fffae7' : 'none') +
+        '"/>'
+      )
+    })
+    .join('')
+  return '<svg class="hand-thumb" viewBox="0 0 80 80" aria-hidden="true">' + squares + '</svg>'
+}
 export function tileSvg(t: Tile, mirror = false, marks = true) {
   const s = form(t, mirror),
     p = palette[t.element]

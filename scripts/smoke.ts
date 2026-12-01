@@ -5,7 +5,8 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { bestMove } from '../src/core/ai'
 import { form } from '../src/core/shapes'
-import { evaluate, legal, visible } from '../src/core/game'
+import { evaluate, legal, newRun, visible } from '../src/core/game'
+import { grant } from '../src/core/shop'
 import type { Save } from '../src/core/profile'
 // Use one dedicated persistent profile throughout. Do not fall back to a temporary profile.
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)))
@@ -29,13 +30,18 @@ const ctx = await chromium.launchPersistentContext(profile, {
 try {
   const page = ctx.pages()[0] ?? (await ctx.newPage()),
     errors: string[] = []
+  const haptics: (number | number[])[] = []
+  await ctx.exposeFunction('recordTestPulse', (pulse: number | number[]) => haptics.push(pulse))
+  await ctx.addInitScript(`Object.defineProperty(navigator, 'vibrate', { configurable: true,
+    value(pulse) { window.recordTestPulse(pulse); return true } })`)
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())
   })
   const origin = process.env.BLOCKALCHEMY_URL ?? 'http://127.0.0.1:4397'
   const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('blockalchemy.save')!) as Save)
-  const shot = (name: string) => page.screenshot({ path: resolve(root, 'docs/screenshots/' + name + '.png') })
+  const shot = (name: string) =>
+    page.screenshot({ path: resolve(root, 'docs/screenshots/r02-' + name + '.png') })
   const b = (name: string) => page.locator('[data-act="' + name + '"]').last()
   const click = async (name: string) => {
     try {
@@ -48,6 +54,15 @@ try {
       )
       throw err
     }
+  }
+  const tip = async (title: string) => {
+    await page.getByRole('heading', { name: title, exact: true }).waitFor()
+    await page.getByRole('button', { name: '知道了' }).click()
+  }
+  const tapBoard = async (x: number, y: number) => {
+    const rect = await page.locator('#board').boundingBox()
+    assert(rect)
+    await page.touchscreen.tap(rect.x + ((x + 0.5) * rect.width) / 8, rect.y + ((y + 0.5) * rect.width) / 8)
   }
   const drag = async (i: number, x: number, y: number, w: number, h: number) => {
     const t = await page.locator('[data-tile="' + i + '"]').boundingBox(),
@@ -73,7 +88,7 @@ try {
   }
   // Fix only the initial seed, so the first shop offers the Tide Flask on every run.
   await page.addInitScript(
-    "const originalRandom=crypto.getRandomValues.bind(crypto);Object.defineProperty(crypto,'getRandomValues',{value(a){if(a instanceof Uint32Array&&a.length===1){a[0]=9;return a}return originalRandom(a)}})",
+    "const originalRandom=crypto.getRandomValues.bind(crypto);Object.defineProperty(crypto,'getRandomValues',{value(a){if(a instanceof Uint32Array&&a.length===1){a[0]=24;return a}return originalRandom(a)}})",
   )
   // Isolate the local smoke origin in this dedicated persistent profile.
   assert.equal(new URL(origin).hostname, '127.0.0.1')
@@ -88,15 +103,44 @@ try {
     await storage.detach()
   }
   await page.goto(origin)
-  await shot('01-workshop')
+  await shot('home')
   await click('new')
   await page.locator('.v-tutorial').waitFor()
-  await shot('02-tutorial')
+  await shot('tutorial-1')
+  const first = page.locator('[data-tile="0"]')
+  await first.tap()
+  assert(await first.evaluate((el) => el.classList.contains('chosen')))
+  await first.tap()
+  assert(!(await first.evaluate((el) => el.classList.contains('chosen'))))
+  const tileBox = await first.boundingBox()
+  assert(tileBox)
+  await page.mouse.move(tileBox.x + 5, tileBox.y + 6)
+  await page.mouse.down()
+  await page.locator('.tilepreview').waitFor()
+  await page.mouse.up()
+  await click('close')
   await drag(0, 6, 5, 2, 1)
-  await click('afterLesson')
+  await page.locator('.particle-layer').waitFor()
+  await shot('clear')
+  await page.locator('.tutnote b', { hasText: '雙重煉成' }).waitFor()
+  await shot('tutorial-2')
+  await first.tap()
+  await tapBoard(3, 2)
+  await page.locator('.brew-banner.multi').waitFor()
+  await page.locator('.score-float:visible').waitFor()
+  await page.waitForTimeout(190)
+  await shot('multi')
+  await page.locator('.tutnote b', { hasText: '接上連擊' }).waitFor()
+  await shot('tutorial-3')
+  await first.tap()
+  await tapBoard(5, 5)
+  await page.locator('.brew-banner.chain').waitFor()
+  await shot('combo')
+  await page.locator('.brew-banner.perfect').waitFor()
+  await shot('perfect')
   await click('start')
   await click('enter')
-  await shot('03-crucible')
+  await tip('你的第一瓶藥劑')
   let triggered = false,
     bought = false,
     reloaded = false,
@@ -108,17 +152,30 @@ try {
     if (r.phase === 'shop') {
       await page.locator('.v-shop').waitFor()
       if (!bought) {
-        await shot('04-shop')
+        await tip('第一次逛商店')
+        await shot('shop')
         await page.locator('[data-act="offer"][data-n="0"]').click()
         await click('buy')
         bought = true
       }
       if (r.clears >= 3 && triggered) break
       await click('next')
+      if (await page.getByRole('heading', { name: '鍋主來了', exact: true }).isVisible())
+        await tip('鍋主來了')
       await click('enter')
       continue
     }
     assert.equal(r.phase, 'play', 'Unexpected end on first floor')
+    if (r.round === 1 && r.turn === 6) {
+      for (const [width, height] of [
+        [360, 640],
+        [390, 844],
+      ]) {
+        await page.setViewportSize({ width, height })
+        await page.waitForTimeout(80)
+        await shot('play-' + width + 'x' + height)
+      }
+    }
     const move = bestMove(r)
     assert(move, 'No move remaining')
     const tile = r.tray[move.index]!,
@@ -129,7 +186,6 @@ try {
       dragged = true
     } else {
       await page.locator('[data-tile="' + move.index + '"]').tap()
-      await click('selectTile')
       const rect = await page.locator('#board').boundingBox()
       assert(rect)
       await page.touchscreen.tap(
@@ -145,8 +201,12 @@ try {
     const settled = await read()
     if (!triggered && settled.run!.last!.triggers.length && bought) {
       await page.locator('.slot.proc').first().waitFor({ timeout: 1500 })
-      await shot('05-catalyst')
+      await shot('catalyst')
       triggered = true
+    }
+    if (settled.run!.phase === 'shop' && !bought) {
+      await page.locator('.victory').waitFor()
+      await shot('victory')
     }
     if (!reloaded && settled.run!.score > 0 && settled.run!.phase === 'play') {
       await page.reload()
@@ -275,13 +335,16 @@ try {
         }
       }
     })
+    if (r.best === 0) {
+      const m = bestMove(r)
+      if (m && legal(r, r.tray[m.index]!, m.x, m.y)) move = { index: m.index, cell: m.y * 8 + m.x }
+    }
     if (!move) {
       await click('blocked')
       await click('giveUp')
       continue
     }
     await page.locator('[data-tile="' + move.index + '"]').tap()
-    await click('selectTile')
     const rect = await page.locator('#board').boundingBox()
     assert(rect)
     await page.touchscreen.tap(
@@ -295,7 +358,7 @@ try {
     await page.waitForFunction(() => !document.querySelector('#equation.visible'))
   }
   await page.locator('.v-end').waitFor()
-  await shot('06-daily-result')
+  await shot('result')
   await page.evaluate(
     "Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{document.body.dataset.share=JSON.stringify(data)}})",
   )
@@ -308,6 +371,115 @@ try {
   await click('share')
   const copied = await page.locator('body').getAttribute('data-copied')
   assert(copied?.includes(origin) && copied.includes('每日挑戰'))
+  const finished = (await read()).run!
+  await click('retry')
+  const retry = (await read()).run!
+  assert.equal(retry.hero, finished.hero)
+  assert.equal(retry.round, 0)
+  assert.equal(retry.daily, finished.daily)
+  // Stage uncommon scoring boundaries in this isolated save, then use the normal tap controls.
+  const fixture = async (r: ReturnType<typeof newRun>, speed: 1 | 2 | 4 = 1, vibration = true) => {
+    const s = await read()
+    r.phase = 'play'
+    s.run = r
+    s.undo = s.undoProfile = s.prior = null
+    s.awarded = false
+    s.recordAtStart = s.profile.stats.best
+    s.profile.settings.speed = speed
+    s.profile.settings.vibration = vibration
+    const tab = await ctx.newPage()
+    tab.on('pageerror', (e) => errors.push(e.message))
+    tab.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text())
+    })
+    try {
+      await tab.addInitScript((data) => localStorage.setItem('blockalchemy.save', JSON.stringify(data)), s)
+      await tab.goto(origin)
+      await tab.locator('[data-act="resume"]').click()
+      const tile = tab.locator('[data-tile="0"]')
+      return { tab, tile }
+    } catch (err) {
+      await tab.close()
+      throw err
+    }
+  }
+  for (const count of [3, 4]) {
+    const r = newRun(731)
+    r.target = 1000000
+    r.steps = 3
+    r.score = 843000
+    r.combo = 3
+    r.misses = 2
+    r.tray[0] = { id: 0, element: 0, shape: count === 3 ? 4 : 11, spin: 0 }
+    r.relics = [0, 4, 23, 24].map((id) => grant(id))
+    for (let y = 0; y < count; y++)
+      for (let x = 1; x < 8; x++) r.board[y * 8 + x] = { element: 0, piece: 0, born: 0 }
+    const expected = evaluate(r, r.tray[0], 0, 0)
+    const { tab, tile } = await fixture(r)
+    try {
+      assert.equal(await tab.locator('.near #score-caption').innerText(), '還差 157,000 分！')
+      assert.equal(await tab.locator('.fragile small').innerText(), '· 1 步後中斷')
+      await tile.tap()
+      const rect = await tab.locator('#board').boundingBox()
+      assert(rect)
+      await tab.touchscreen.tap(rect.x + rect.width / 16, rect.y + rect.width / 16)
+      await tab.locator('.brew-banner.multi').waitFor()
+      assert.equal(
+        await tab.locator('.brew-banner strong').innerText(),
+        count === 3 ? '三重煉成！' : '四重煉成！',
+      )
+      if (count === 4) {
+        await tab.locator('.tier-3:visible').waitFor()
+        await tab.waitForTimeout(200)
+        await tab.screenshot({ path: resolve(root, 'docs/screenshots/r02-grand-hand.png') })
+      }
+      await tab.waitForFunction(() => !document.querySelector('#equation.visible'))
+      assert.equal(
+        await tab.locator('#score').innerText(),
+        (r.score + expected.score).toLocaleString('zh-TW'),
+      )
+      if (count === 4) {
+        for (const index of [1, 2]) {
+          await tab.locator('[data-tile="' + index + '"]').tap()
+          const box = await tab.locator('#board').boundingBox()
+          assert(box)
+          const cell = index === 1 ? 0.5 : 3.5
+          await tab.touchscreen.tap(box.x + (box.width * cell) / 8, box.y + (box.width * cell) / 8)
+          await tab.waitForFunction(() => !document.querySelector('#equation.visible'))
+        }
+        await tab.locator('.v-end').waitFor()
+        assert.equal(await tab.locator('.best-hand em').innerText(), '新紀錄')
+        assert.equal(
+          await tab.locator('.best-hand strong').innerText(),
+          expected.score.toLocaleString('zh-TW'),
+        )
+        await tab.screenshot({ path: resolve(root, 'docs/screenshots/r02-result-record.png') })
+      }
+    } finally {
+      await tab.close()
+    }
+  }
+  for (const speed of [2, 4] as const) {
+    const r = newRun(41)
+    r.combo = 2
+    r.misses = 2
+    r.tray[0] = { id: 0, element: 1, shape: 0, spin: 0 }
+    const { tab, tile } = await fixture(r, speed, false)
+    try {
+      const recorded = haptics.length
+      await tile.tap()
+      await tab.locator('#board').tap({ position: { x: 12, y: 12 } })
+      await tab.locator('.brew-banner.rest').waitFor()
+      await tab.locator('#equation.visible').waitFor({ state: 'hidden' })
+      assert.equal(await tab.locator('#chain b').innerText(), '—')
+      assert.equal(haptics.length, recorded)
+    } finally {
+      await tab.close()
+    }
+  }
+  for (const pulse of [9, 22, [22, 24, 35], [38, 24, 65], [24, 32, 42, 35, 74]]) {
+    assert(haptics.some((recorded) => JSON.stringify(recorded) === JSON.stringify(pulse)))
+  }
   assert.deepEqual(errors, [])
   console.log(
     'Passed mobile flow, first floor, visible catalyst, exact resume, offline reload, viewport sizes, bilingual menus, daily result/share and browser console.',

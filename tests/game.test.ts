@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import {
   advance,
+  anyMove,
+  handScore,
   canTurn,
   comboLimit,
   draw,
@@ -19,9 +21,11 @@ import {
 import { dayKey, enchants, hash, type Element, type Run, type Tile } from '../src/core/model'
 import { buy, grant, rollShop, sell } from '../src/core/shop'
 import { form } from '../src/core/shapes'
-import { activeSize, cellValue } from '../src/core/relics'
+import { activeSize, cellValue, relics } from '../src/core/relics'
 import { aiStep, bestMove } from '../src/core/ai'
-import { claim, encode, fresh, migrate, poolFor, selectTheme, sync } from '../src/core/profile'
+import { claim, encode, fresh, migrate, poolFor, selectTheme, sync, visit } from '../src/core/profile'
+import { lesson, lessonDrops } from '../src/core/lesson'
+import { relicText } from '../src/i18n/catalog'
 const dot = (element: Element = 0): Tile => ({ id: 1, element, shape: 0, spin: 0 })
 const gem = (element: Element | 4 = 0) => ({ element, piece: 1, born: 0 })
 function run() {
@@ -172,6 +176,15 @@ describe('資料驅動觸媒', () => {
       81,
       14,
     ],
+    [
+      4,
+      (r) => {
+        r.tray[0]!.shape = 11
+        for (let y = 1; y < 4; y++) row(r, y)
+      },
+      164,
+      52,
+    ],
     [5, (r) => (r.gold = 36), 41, 7],
     [6, () => {}, 41, 20],
     [7, () => {}, 71, 4],
@@ -199,26 +212,159 @@ describe('資料驅動觸媒', () => {
     [14, (r) => (r.board[1] = gem(3)), 44, 2],
     [15, (r) => (r.tray[0] = dot(1)), 41, 4],
     [16, (r) => (r.board[1] = gem(2)), 45, 2],
+    [
+      17,
+      (r) => {
+        r.board.fill(null)
+        for (let y = 1; y < 8; y++) r.board[y * 8] = gem()
+      },
+      41,
+      7,
+    ],
     [18, () => {}, 41, 6],
     [19, () => {}, 53, 4],
+    [
+      20,
+      (r) => {
+        r.tray[0]!.shape = 4
+        row(r, 1)
+        row(r, 2)
+      },
+      123,
+      25,
+    ],
     [21, () => {}, 41, 7],
     [22, (r) => (r.gold = 2), 41, 8],
     [23, () => {}, 41, 10],
+    [
+      24,
+      (r) => {
+        r.tray[0]!.shape = 11
+      },
+      59,
+      4,
+    ],
+    [
+      25,
+      (r) => {
+        r.board[1]!.enchant = 'foil'
+      },
+      49,
+      4,
+    ],
+    [
+      27,
+      (r) => {
+        r.tray[0]!.enchant = 'feather'
+      },
+      41,
+      8,
+    ],
     [28, (r) => (r.boss = 'stone'), 41, 7.2],
     [29, (r) => (r.gold = 30), 51, 4],
     [30, () => {}, 41, 7],
+    [
+      31,
+      (r) => {
+        r.tray[0]!.shape = 4
+      },
+      43,
+      7,
+    ],
     [32, () => {}, 49, 4],
+    [
+      33,
+      (r) => {
+        r.turn = 3
+      },
+      41,
+      10,
+    ],
     [37, () => {}, 81, 4],
+    [
+      38,
+      (r) => {
+        r.relics.push(grant(34), grant(35), grant(36))
+      },
+      41,
+      8.8,
+    ],
+    [
+      39,
+      (r) => {
+        r.tray = [dot(), null, null]
+      },
+      41,
+      12,
+    ],
+    [
+      40,
+      (r) => {
+        r.round = 2
+      },
+      41,
+      8,
+    ],
+    [
+      41,
+      (r) => {
+        r.round = 1
+        r.tray[0]!.shape = 2
+      },
+      48,
+      4,
+    ],
   ]
-  it.each(scenarios)('觸媒 %i 符合獨立計算的藥力與倍率', (id, setup, chips, mult) => {
+  for (const [id, setup, chips, mult] of scenarios)
+    it(relicText[id][0] + '的藥力與倍率符合說明', () => {
+      const r = run()
+      row(r)
+      r.relics = [grant(id)]
+      setup(r)
+      const result = place(r, 0, 0, 0)!
+      expect(result.chips).toBe(chips)
+      expect(result.mult).toBe(mult)
+      expect(result.triggers).toContain(id)
+    })
+  it('冷靜頭腦保護前三步，第四次放置可以斷連', () => {
     const r = run()
+    r.relics = [grant(12)]
+    r.combo = 1
+    for (let i = 0; i < 4; i++) {
+      r.tray[0] = dot()
+      place(r, 0, i, 0)
+      expect(r.combo).toBe(i === 3 ? 0 : 1)
+    }
+  })
+  it('報時鳥只在連擊為三的倍數時發三金', () => {
+    const r = run()
+    r.relics = [grant(26)]
+    r.combo = 1
     row(r)
-    r.relics = [grant(id)]
-    setup(r)
-    const result = place(r, 0, 0, 0)!
-    expect(result.chips).toBe(chips)
-    expect(result.mult).toBe(mult)
-    expect(result.triggers).toContain(id)
+    expect(place(r, 0, 0, 0)!.coins).toBe(0)
+    row(r)
+    expect(place(r, 1, 0, 0)!.coins).toBe(3)
+  })
+  it('延時滴管每關增加兩步', () => {
+    const r = run()
+    r.relics = [grant(34)]
+    startRound(r)
+    expect(r.steps).toBe(22)
+    startRound(r)
+    expect(r.steps).toBe(22)
+  })
+  it('賞金秤在通關時加三金', () => {
+    const r = run()
+    r.relics = [grant(35)]
+    r.steps = 0
+    finish(r)
+    expect(r.reward).toBe(6)
+  })
+  it('熟客票首件折三金且最低一金', () => {
+    const r = run()
+    r.relics = [grant(36)]
+    finish(r)
+    expect(r.shop[0].cost).toBe(Math.max(1, [4, 6, 8, 12][relics[r.shop[0].id].rarity] - 3))
   })
   it('按欄位順序觸發，先算加法再套乘法', () => {
     const r = run()
@@ -485,12 +631,12 @@ describe('存檔、遷移與長期進度', () => {
       }),
       '2026-12-01',
     )
-    expect(s.version).toBe(2)
+    expect(s.version).toBe(3)
     expect(s.profile.sand).toBe(18)
     expect(s.profile.settings.speed).toBe(4)
     expect(s.profile.daily.progress).toEqual([0, 0, 0])
     expect(migrate('{').run).toBeNull()
-    expect(migrate('{"version":333}').version).toBe(2)
+    expect(migrate('{"version":333}').version).toBe(3)
   })
   it('每局及達成獎勵只發一次，解鎖角色、觸媒與逐級火候', () => {
     const s = fresh()
@@ -521,5 +667,186 @@ describe('存檔、遷移與長期進度', () => {
     expect(p.sand).toBe(0)
     expect(selectTheme(p, 2)).toBe(false)
     expect(selectTheme(p, 0)).toBe(true)
+  })
+})
+
+describe('R02 首局、計分回放與回訪', () => {
+  it('偏食同時消兩列時，觸媒只計符合元素的線', () => {
+    const r = run()
+    r.boss = 'picky'
+    r.picky = 3
+    r.relics = [grant(3), grant(30)]
+    row(r, 0, 0)
+    row(r, 1, 3)
+    const tile = { ...dot(), shape: 2 }
+    const a = evaluate(r, tile, 0, 0)
+    expect(a.lines).toHaveLength(2)
+    expect(a.triggers).toEqual([30])
+    expect(a).toMatchObject({ chips: 42, mult: 3.5, score: 147 })
+  })
+  it('空鍋法則同時發五金，若留一格便不觸發', () => {
+    const r = run()
+    r.relics = [grant(6)]
+    row(r)
+    const clean = evaluate(r, dot(), 0, 0)
+    expect([clean.perfect, clean.mult, clean.coins]).toEqual([true, 20, 5])
+    r.board[8] = gem()
+    expect(evaluate(r, dot(), 0, 0)).toMatchObject({ perfect: false, mult: 4, coins: 0 })
+  })
+  it('連鎖反應的 1.1 加乘從第六擊開始，第四十五擊後封頂', () => {
+    const r = run()
+    r.relics = [grant(9)]
+    row(r)
+    for (const combo of [4, 5, 6, 45, 46]) {
+      r.combo = combo - 1
+      const factor = combo < 5 ? 1 : 1.5 * 1.1 ** Math.min(40, combo - 5)
+      expect(evaluate(r, dot(), 0, 0).mult).toBeCloseTo((combo + 3) * factor, 5)
+    }
+  })
+  it('黃金比例交點計兩份藥力，發一枚金幣', () => {
+    const r = run()
+    r.relics = [grant(14)]
+    row(r)
+    for (let y = 1; y < 8; y++) r.board[y * 8] = gem()
+    expect(evaluate(r, dot(3), 0, 0)).toMatchObject({ chips: 87, coins: 1 })
+  })
+  it('深井繩與銅杵三個關序分別採 2、3、4', () => {
+    const r = run()
+    row(r)
+    r.relics = [grant(40), grant(41)]
+    for (const round of [0, 1, 2, 7]) {
+      r.round = round
+      const n = 2 + (round % 3)
+      expect(evaluate(r, dot(), 0, 0)).toMatchObject({ chips: 41 + n, mult: 4 + n })
+    }
+  })
+  it('舊版局中存檔及時砂快照保留棋盤、最高分及亂數', () => {
+    const old = JSON.parse(encode(fresh('2026-12-01')))
+    old.version = 2
+    old.run = run()
+    old.run.best = 40
+    old.profile.stats.best = 60
+    old.profile.stats.runs = 1
+    old.run.board[9] = gem(3)
+    delete old.run.firstRun
+    delete old.run.bestHand
+    delete old.profile.login
+    delete old.profile.tips
+    delete old.recordAtStart
+    old.undoProfile = structuredClone(old.profile)
+    old.undo = structuredClone(old.run)
+    const s = migrate(JSON.stringify(old), '2026-12-01')
+    expect(s.run).toMatchObject({
+      board: old.run.board,
+      tray: old.run.tray,
+      rng: old.run.rng,
+      best: 40,
+      firstRun: false,
+      bestHand: null,
+    })
+    expect(s.undo).toEqual(s.run)
+    expect(s.recordAtStart).toBe(60)
+    visit(s, '2026-12-01')
+    expect(s.undoProfile!.login).toEqual(s.profile.login)
+  })
+  it('四格水元素無清線時，潮汐瓶的每個結算節點都能驗算', () => {
+    const r = run()
+    r.relics = [grant(15)]
+    r.tray[0] = { ...dot(1), shape: 13 }
+    const a = place(r, 0, 2, 2)!
+    expect(a.trace?.map((s) => [s.chips, s.mult, handScore(s.chips, s.mult)])).toEqual([
+      [4, 0, 0],
+      [4, 2, 8],
+    ])
+    expect(a.score).toBe(8)
+    expect(handScore(100, 1.15)).toBe(115)
+    expect(handScore(41, 7.25)).toBe(297)
+  })
+  it('偏食禁分時最終倍率為零，過關清盤不會被誤認為完美清空', () => {
+    const r = run()
+    r.boss = 'picky'
+    r.picky = 3
+    row(r)
+    expect(place(r, 0, 0, 0)).toMatchObject({ score: 0, mult: 0, perfect: true })
+    r.boss = null
+    r.board[55] = gem(2)
+    row(r)
+    r.target = 1
+    const a = place(r, 1, 0, 0)!
+    expect(a.perfect).toBe(false)
+    expect(r.phase).toBe('shop')
+    expect(r.bestHand).toMatchObject({
+      chips: a.chips,
+      mult: a.mult,
+      score: a.score,
+      lines: a.lines,
+      drop: a.drop,
+    })
+    expect(r.bestHand!.board[55]).toBe(2)
+    expect(r.bestHand!.board.filter((e) => e >= 0)).toHaveLength(9)
+  })
+  it('窄鍋的四角與邊界採六格棋盤計算', () => {
+    const r = run()
+    r.boss = 'narrow'
+    r.relics = [grant(1), grant(37)]
+    for (let x = 2; x <= 6; x++) r.board[8 + x] = gem()
+    expect(place(r, 0, 1, 1)!.chips).toBe(1 + 30 + 20 + 30)
+  })
+  it('三步教學可依序完成，最後一步接續第二步的棋盤與連擊', () => {
+    let r = lesson(0)
+    for (let step = 0; step < 3; step++) {
+      if (step) r = lesson(step, r)
+      const i = lessonDrops[step][0]
+      const res = place(r, 0, i % 8, i >> 3)!
+      expect(res.lines.length).toBe([1, 2, 1][step])
+      expect(r.combo).toBe([1, 1, 2][step])
+      if (step === 2) expect(res.perfect).toBe(true)
+    }
+  })
+  it('首局前兩關補牌偏小，袋子皆放不下時借一格，第三關回歸原袋', () => {
+    const r = newRun(1, 'apprentice', 0, '', undefined, true)
+    for (const round of [0, 1]) {
+      r.round = round
+      r.board.fill(null)
+      let small = 0
+      for (let i = 0; i < 100; i++) {
+        draw(r)
+        small += r.tray.filter((t) => form(t!).cells.length <= 3).length
+      }
+      expect(small).toBeGreaterThan(180)
+    }
+    r.deck = [{ ...dot(), shape: 13 }]
+    r.board.fill(gem())
+    r.board[30] = null
+    draw(r)
+    expect(anyMove(r)).toBe(true)
+    expect(r.deck).toHaveLength(1)
+    r.round = 2
+    draw(r)
+    expect(anyMove(r)).toBe(false)
+    expect(newRun(1, 'smith', 0, '2026-12-01', undefined, true)).toEqual(newRun(2, 'witch', 0, '2026-12-01'))
+  })
+  it('每日登入重讀防重領，第七天發大獎，第八天循環，漏一天重計', () => {
+    const s = fresh()
+    s.undoProfile = structuredClone(s.profile)
+    const rewards = [1, 2, 3, 4, 5, 6, 15, 1]
+    rewards.forEach((reward, i) => {
+      const day = '2026-12-0' + (i + 1)
+      expect(visit(s, day)).toBe(reward)
+      expect(visit(migrate(encode(s), day), day)).toBe(0)
+    })
+    expect(s.profile.login.streak).toBe(8)
+    expect(s.profile.sand).toBe(37)
+    expect(s.undoProfile!.sand).toBe(37)
+    expect(visit(s, '2026-12-10')).toBe(1)
+    expect(s.profile.login.streak).toBe(1)
+  })
+  it('每日挑戰在零分開局即記為已玩，翌日更新', () => {
+    const s = fresh('2026-12-01')
+    s.run = newRun(1, 'apprentice', 0, '2026-12-01')
+    sync(s, '2026-12-01')
+    expect(s.profile.daily.played).toBe(true)
+    visit(s, '2026-12-02')
+    expect(s.profile.daily.played).toBe(false)
   })
 })

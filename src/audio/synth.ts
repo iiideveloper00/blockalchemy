@@ -1,4 +1,4 @@
-type Cue = 'place' | 'clear' | 'relic' | 'coin' | 'boss' | 'win' | 'lose' | 'tap'
+type Cue = 'place' | 'clear' | 'relic' | 'coin' | 'boss' | 'win' | 'lose' | 'tap' | 'rest'
 export class Synth {
   private ctx?: AudioContext
   private timer?: ReturnType<typeof setInterval>
@@ -54,16 +54,20 @@ export class Synth {
     switch (c) {
       case 'place':
         this.note(155, 0.13, g, 'sine', 0, 55)
+        this.note(640, 0.042, g * 0.16, 'triangle', 0.006, 370)
+        break
+      case 'rest':
+        this.note(230, 0.22, g * 0.48, 'sine', 0.025, 115)
         break
       case 'clear': {
-        const k = Math.max(0, combo - 1),
-          f = 330 * 2 ** (([0, 2, 4, 7, 9][k % 5] + 12 * Math.min(3, Math.floor(k / 5))) / 12)
+        const k = Math.min(17, Math.max(0, combo - 1)),
+          f = 330 * 2 ** (([0, 2, 4, 7, 9][k % 5] + 12 * Math.floor(k / 5)) / 12)
         this.note(f, 0.28, g)
         this.note(f * 1.5, 0.4, g * 0.6, 'sine', 0.08)
         break
       }
       case 'relic':
-        this.note(880, 0.19, g * 0.6, 'triangle')
+        this.note(660 * 2 ** ([0, 2, 4, 7, 9][combo % 5] / 12), 0.19, g * 0.6, 'triangle')
         break
       case 'coin':
         this.note(850, 0.1, g)
@@ -73,10 +77,13 @@ export class Synth {
         this.note(130, 0.65, g, 'triangle', 0, 65)
         break
       case 'win':
+        ;[220, 277.18, 329.63, 440, 554.37, 659.25].forEach((v, i) => {
+          this.note(v, 0.46, g * 0.75, 'triangle', i * 0.075)
+          this.note(v * 2, 0.58, this.music * 0.095, 'sine', 0.04 + i * 0.075)
+        })
+        break
       case 'lose':
-        ;(c === 'win' ? [330, 415, 494, 660] : [330, 294, 220, 165]).forEach((v, i) =>
-          this.note(v, 0.42, g, 'triangle', i * 0.11),
-        )
+        ;[330, 294, 220, 165].forEach((v, i) => this.note(v, 0.42, g, 'triangle', i * 0.11))
         break
       case 'tap':
         this.note(430, 0.06, g * 0.3)

@@ -1,4 +1,4 @@
-import { active } from '../core/game'
+import { active, legal } from '../core/game'
 import type { Gem, Result, Run, Tile } from '../core/model'
 import { glyphs, palette } from './art'
 const themes = [
@@ -14,7 +14,12 @@ export class Board {
   private ghost: { t: Tile; res: Result } | null = null
   hint: number[] = []
   private flash: { res: Result; start: number; duration: number; gems: (Gem | null)[] } | null = null
-  private pool = Array.from({ length: 90 }, () => ({ x: 0, y: 0, dx: 0, dy: 0, color: '', on: false }))
+  private anchors: number[] = []
+  private cssSize = 0
+  select(t?: Tile) {
+    this.anchors = t ? this.r.board.flatMap((_, i) => (legal(this.r, t, i % 8, i >> 3) ? [i] : [])) : []
+    this.draw()
+  }
   constructor(
     public el: HTMLCanvasElement,
     private r: Run,
@@ -36,17 +41,8 @@ export class Board {
   }
   effect(res: Result, before: (Gem | null)[], duration: number) {
     this.flash = { res, start: performance.now(), duration, gems: before }
-    let k = 0
-    for (const i of res.removed)
-      for (let j = 0; j < 3 && k < this.pool.length; j++) {
-        const p = this.pool[k++]
-        p.x = (i % 8) + 0.5
-        p.y = (i >> 3) + 0.5
-        p.dx = Math.sin(i * 17 + j * 6.8) * 1.3
-        p.dy = -1 - Math.cos(i + j * 7) * 1.5
-        p.color = palette[before[i]?.element ?? 2][0]
-        p.on = true
-      }
+    this.anchors = []
+    this.hint = []
     this.draw()
   }
   draw = () => {
@@ -54,6 +50,10 @@ export class Board {
     const canvas = this.el,
       box = canvas.getBoundingClientRect()
     if (!box.width) return
+    if (this.cssSize !== box.width) {
+      this.cssSize = box.width
+      canvas.closest<HTMLElement>('.view')?.style.setProperty('--tray-unit', (box.width * 0.63) / 8 + 'px')
+    }
     const px = Math.round(box.width * Math.min(2, window.devicePixelRatio || 1))
     if (canvas.width !== px || canvas.height !== px) {
       canvas.width = px
@@ -143,6 +143,14 @@ export class Board {
         c.lineTo(x + 0.7, y + 0.3)
         c.stroke()
       }
+      if (this.anchors.includes(i)) {
+        c.fillStyle = '#8be6bf15'
+        c.fillRect(x + 0.07, y + 0.07, 0.86, 0.86)
+        c.fillStyle = '#aae6c885'
+        c.beginPath()
+        c.arc(x + 0.5, y + 0.5, 0.052, 0, Math.PI * 2)
+        c.fill()
+      }
       if (this.hint.includes(i)) {
         c.save()
         c.strokeStyle = '#d9c080'
@@ -151,35 +159,46 @@ export class Board {
         c.strokeRect(x + 0.09, y + 0.09, 0.82, 0.82)
         c.restore()
       }
-      const g = f && frac < 0.28 && f.res.removed.includes(i) ? f.gems[i] : this.r.board[i]
-      if (g)
-        gem(i, g.element, 1, f && f.res.drop.includes(i) && frac < 0.24 ? 0.82 + (0.18 * frac) / 0.24 : 1)
+      const cleared = f?.res.removed.includes(i)
+      const g = f ? (cleared && frac > 0.25 ? null : (f.gems[i] ?? this.r.board[i])) : this.r.board[i]
+      if (g) {
+        const land = f && f.res.drop.includes(i) ? Math.min(1, frac * (f.res.lines.length ? 6 : 2.8)) : 1
+        const scale = land < 1 ? 1 - 0.22 * Math.exp(-4 * land) * Math.cos(10 * land) : 1
+        gem(i, g.element, 1, scale)
+      }
     }
     if (this.ghost) {
       const { t, res } = this.ghost
       for (const i of res.drop) gem(i, t.element, 0.68)
-      c.fillStyle = '#c9ffce48'
+      c.fillStyle = 'rgba(207,255,214,' + (0.3 + 0.14 * Math.sin(performance.now() / 135)) + ')'
       for (const line of res.lines)
         for (const i of line) c.fillRect((i % 8) + 0.03, (i >> 3) + 0.03, 0.94, 0.94)
     }
     if (f && frac < 1) {
-      if (frac < 0.36) {
-        c.fillStyle = 'rgba(235,255,230,' + (1 - frac / 0.36) * 0.85 + ')'
-        for (const l of f.res.lines) for (const i of l) c.fillRect(i % 8, i >> 3, 1, 1)
-      }
-      for (const p of this.pool)
-        if (p.on) {
-          const x = p.x + p.dx * frac + (3.7 - p.x) * frac ** 2,
-            y = p.y + p.dy * frac - (p.y + 1) * frac ** 2
-          c.globalAlpha = 1 - frac
-          c.fillStyle = p.color
-          c.fillRect(x, y, 0.075, 0.075)
+      if (frac < 0.29) {
+        const progress = frac / 0.29
+        for (const line of f.res.lines) {
+          const horizontal = line[1] === line[0] + 1
+          const x = line[0] % 8,
+            y = line[0] >> 3,
+            length = line.length
+          const head = progress * (length + 4) - 1
+          const grad = horizontal
+            ? c.createLinearGradient(x, y, x + length, y)
+            : c.createLinearGradient(x, y, x, y + length)
+          grad.addColorStop(0, '#d5fff63a')
+          grad.addColorStop(cap((head - 2.6) / length), '#e0fff979')
+          grad.addColorStop(cap(head / length), '#ffffff')
+          grad.addColorStop(cap((head + 1.3) / length), '#caffee18')
+          grad.addColorStop(1, '#caffee18')
+          c.globalAlpha = Math.min(1, (1 - progress) * 5)
+          c.fillStyle = grad
+          c.fillRect(x, y, horizontal ? length : 1, horizontal ? 1 : length)
         }
-      c.globalAlpha = 1
+        c.globalAlpha = 1
+      }
       this.raf = requestAnimationFrame(this.draw)
-    } else if (f) {
-      this.flash = null
-      this.pool.forEach((p) => (p.on = false))
-    }
+    } else if (f) this.flash = null
+    else if (this.ghost?.res.lines.length) this.raf = requestAnimationFrame(this.draw)
   }
 }

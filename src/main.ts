@@ -9,10 +9,11 @@ import {
   seen,
   selectTheme,
   sync,
-  today,
+  visit,
+  type Tip,
   type Save,
 } from './core/profile'
-import { alchemists, bosses, dayKey, enchants, potions, type Result, type Run } from './core/model'
+import { alchemists, bosses, dayKey, enchants, potions, type Run } from './core/model'
 import {
   advance,
   anyMove,
@@ -28,6 +29,9 @@ import {
   visible,
 } from './core/game'
 import { buy, rollShop, sell, slots } from './core/shop'
+import { lesson, lessonDrops } from './core/lesson'
+import { brew } from './ui/settlement'
+import { bossText } from './i18n/catalog'
 import { form } from './core/shapes'
 import { relics } from './core/relics'
 import { enchantText, potionText, relicText } from './i18n/catalog'
@@ -57,7 +61,8 @@ let screen: Screen = 'home',
   tab = 0,
   daily = false,
   training: Run | null = null,
-  lessonBack = false
+  lessonBack = false,
+  lessonStep = 0
 let board: Board | undefined,
   selected = -1,
   aim = -1,
@@ -96,6 +101,7 @@ function track() {
     if (o.kind === 'relic') seen(p, 0, o.id)
     if (o.kind === 'enchant') seen(p, 1, o.id)
   }
+  visit(save)
   sync(save)
   persist()
 }
@@ -146,10 +152,7 @@ function drawUI() {
   board = undefined
   const p = save.profile,
     r = getRun()
-  if (p.daily.day !== dayKey()) {
-    p.daily = today()
-    persist()
-  }
+  if (visit(save)) persist()
   v.language(p.settings.language)
   document.documentElement.lang = v.lng ? 'en' : 'zh-Hant-TW'
   document.title = tr('title') + ' · Blockalchemy'
@@ -174,7 +177,7 @@ function drawUI() {
       html = v.game(
         save,
         r!,
-        screen === 'tutorial',
+        screen === 'tutorial' ? lessonStep : -1,
         aim >= 0
           ? tr(r!.items[aim] === 'turn' ? 'tapTray' : 'tapBoard')
           : selected >= 0
@@ -198,24 +201,64 @@ function drawUI() {
       html = v.library(screen, save, tab)
   }
   screenEl.innerHTML = html
+  heatGlow(screen === 'play' || screen === 'tutorial' ? r!.combo : 0)
   const el = document.querySelector<HTMLCanvasElement>('#board')
   if (el && r) {
     board = new Board(el, r, p.theme, p.settings.marks)
     if (screen === 'tutorial') {
-      board.hint = [46, 47]
+      board.hint = lessonDrops[lessonStep]
       board.draw()
     }
   }
-  if (selected >= 0) screenEl.querySelector('[data-tile="' + selected + '"]')?.classList.add('chosen')
+  if (selected >= 0) board?.select(r?.tray[selected] ?? undefined)
+  if (selected >= 0) {
+    const choice = screenEl.querySelector('[data-tile="' + selected + '"]')
+    choice?.classList.add('chosen')
+    choice?.setAttribute('aria-pressed', 'true')
+  }
   document.querySelector('#update')!.innerHTML = pendingUpdate ? btn('update', tr('updated'), 'pill') : ''
+  contextTip()
 }
-function startTraining() {
-  training = newRun(12)
-  training.phase = 'play'
-  training.target = 99999
-  training.tray = [{ id: 0, shape: 1, element: 1, spin: 0 }, null, null]
-  for (let i = 40; i < 46; i++) training.board[i] = { element: 1, piece: -2, born: 0 }
+function heatGlow(combo: number) {
+  const intensity = Math.min(8, Math.max(0, combo - 1))
+  app.style.setProperty('--aura', String(intensity ? 0.23 + intensity * 0.07 : 0))
+  app.style.setProperty('--bubbling', 19 / (1 + intensity * 0.53) + 's')
+}
+function contextTip() {
+  const r = save.run
+  if (!r || modal) return
+  let tip: Tip, title: string, body: string, glyph: string
+  if (screen === 'intro' && r.boss) {
+    tip = 'boss'
+    title = tr('hintBoss')
+    glyph = 'fire'
+    const boss = bossText[bosses.indexOf(r.boss)]
+    body = tr('hintBossBody').replace('{name}', txt(boss)) + ' ' + txt(boss, true)
+  } else if (screen === 'shop' && !save.profile.tips.includes('shop')) {
+    tip = 'shop'
+    title = tr('hintShop')
+    body = tr('hintShopBody')
+    glyph = 'shop'
+  } else if ((screen === 'play' || screen === 'shop') && r.items.length) {
+    tip = 'potion'
+    title = tr('hintPotion')
+    glyph = 'flask'
+    const potion = potionText[potions.indexOf(r.items[0])]
+    body = tr('hintPotionBody').replace('{name}', txt(potion)) + ' ' + txt(potion, true)
+  } else return
+  if (save.profile.tips.includes(tip)) return
+  save.profile.tips.push(tip)
+  persist()
+  sheet(title, '<p>' + body + '</p>', btn('close', tr('gotIt'), 'primary'), glyph)
+}
+function startTraining(step = 0) {
+  lessonStep = step
+  training = lesson(step, training)
   go('tutorial')
+}
+function nextLesson() {
+  if (lessonStep < 2) startTraining(lessonStep + 1)
+  else afterLesson()
 }
 function afterLesson() {
   close()
@@ -243,10 +286,11 @@ function launch(isDaily: boolean, force = false) {
   else if (daily) begin()
   else go('choose')
 }
-function begin() {
+function begin(dailyDate = dayKey()) {
   const p = save.profile,
     seed = crypto.getRandomValues(new Uint32Array(1))[0]
-  save.run = newRun(seed, alchemists[hero], heat, daily ? dayKey() : '', poolFor(p))
+  save.recordAtStart = p.stats.best
+  save.run = newRun(seed, alchemists[hero], heat, daily ? dailyDate : '', poolFor(p), p.stats.runs === 0)
   save.undo = null
   save.undoProfile = null
   save.prior = null
@@ -267,9 +311,11 @@ function undo() {
     notify(tr('unavailable'))
     return
   }
-  const prefs = save.profile.settings
+  const current = save.profile
+  const prefs = current.settings
   save.profile = save.undoProfile
   save.profile.settings = prefs
+  save.profile.tips = current.tips
   save.run = old
   save.prior = metrics(old)
   save.awarded = old.clears >= 24
@@ -381,6 +427,16 @@ function endSession() {
   persist()
   go('home')
 }
+function toggleTile(i: number) {
+  selected = selected === i ? -1 : i
+  for (const button of screenEl.querySelectorAll<HTMLElement>('[data-tile]')) {
+    const chosen = Number(button.dataset.tile) === selected
+    button.classList.toggle('chosen', chosen)
+    button.setAttribute('aria-pressed', String(chosen))
+  }
+  board?.select(getRun()?.tray[selected] ?? undefined)
+  screenEl.querySelector('#hint')!.textContent = tr(selected >= 0 ? 'position' : 'miniTip')
+}
 function tileInfo(i: number) {
   const r = getRun()!,
     t = r.tray[i]
@@ -479,8 +535,10 @@ function action(a: string, n: number) {
       startTraining()
       break
     case 'skip':
-    case 'afterLesson':
       afterLesson()
+      break
+    case 'lessonNext':
+      nextLesson()
       break
     case 'hero':
       hero = n
@@ -611,8 +669,10 @@ function action(a: string, n: number) {
       phase()
       break
     case 'retry':
-      endSession()
-      launch(false)
+      hero = alchemists.indexOf(r!.hero)
+      heat = r!.heat
+      daily = !!r!.daily
+      begin(r!.daily)
       break
     case 'finish':
       endSession()
@@ -660,116 +720,21 @@ function action(a: string, n: number) {
       break
   }
 }
-function settle(r: Run, res: Result, before: Run['board'], oldScore: number) {
-  const tut = screen === 'tutorial',
-    duration = (res.lines.length || res.triggers.length ? 1050 : 260) / save.profile.settings.speed
-  const eq = document.querySelector<HTMLElement>('#equation')!,
-    score = document.querySelector<HTMLElement>('#score')
-  const prefix = res.triggers.length ? '<small id="proc"></small>' : ''
-  eq.className = 'visible'
-  eq.innerHTML =
-    prefix +
-    '<span class="equation-factors"><span><small>' +
-    tr('power') +
-    '</small><b id="power"></b></span> <i>×</i> <span><small>' +
-    tr('mult') +
-    '</small><b id="factor"></b></span></span><strong id="points"></strong>'
-  const power = eq.querySelector<HTMLElement>('#power')!,
-    factor = eq.querySelector<HTMLElement>('#factor')!,
-    points = eq.querySelector<HTMLElement>('#points')!
-  board?.effect(res, before, duration)
-  if (res.lines.length >= 2) screenEl.classList.add('impact')
-  let frame = 0,
-    fired = -1,
-    done = false
-  const start = performance.now()
-  const end = () => {
-    if (done) return
-    done = true
-    cancelAnimationFrame(frame)
-    anim = null
-    if (tut) {
-      if (res.lines.length) {
-        drawUI()
-        sheet(
-          tr('lesson2'),
-          '<p>' + tr('lesson3') + '</p>',
-          btn('afterLesson', tr(lessonBack ? 'back' : daily ? 'begin' : 'selectHero'), 'primary'),
-          'award',
-        )
-      } else startTraining()
-      return
-    }
-    if (r.phase === 'shop' || r.phase === 'won') synth.play('win')
-    if (r.phase === 'lost') synth.play('lose')
-    phase()
-  }
-  anim = { end }
-  const tick = (now: number) => {
-    const f = Math.min(1, (now - start) / duration),
-      step = f * (res.triggers.length + 1.2),
-      k = Math.min(res.triggers.length - 1, Math.floor(step))
-    if (k > fired) {
-      const id = res.triggers[k]
-      screenEl.querySelectorAll('.proc').forEach((el) => el.classList.remove('proc'))
-      screenEl.querySelector('[data-relic="' + id + '"]')?.classList.add('proc')
-      const name = document.querySelector('#proc')
-      if (name) name.textContent = txt(relicText[id]) + ' ✦'
-      const from = res.trace?.[k],
-        to = res.trace?.[k + 1],
-        slot = screenEl.querySelector('[data-relic="' + id + '"]')
-      if (from && to && slot) {
-        const isPower = from.chips !== to.chips,
-          delta = isPower
-            ? to.chips - from.chips
-            : to.mult !== from.mult
-              ? to.mult - from.mult
-              : to.coins !== from.coins
-                ? to.coins - from.coins
-                : to.charged
-        const spark = document.createElement('span')
-        spark.className = 'flying'
-        spark.textContent = '+' + fmt(delta)
-        eq.append(spark)
-        const a = slot.getBoundingClientRect(),
-          b = (isPower ? power : factor).getBoundingClientRect(),
-          target = eq.getBoundingClientRect()
-        spark.style.left = b.left - target.left + 'px'
-        spark.style.top = b.top - target.top + 'px'
-        const flight = spark.animate(
-          [
-            { transform: 'translate(' + (a.left - b.left) + 'px,' + (a.top - b.top) + 'px)', opacity: 1 },
-            { transform: 'translate(0,0)', opacity: 0 },
-          ],
-          { duration: Math.min(360, duration / (res.triggers.length + 1)), easing: 'ease-out' },
-        )
-        flight.onfinish = () => spark.remove()
-      }
-      synth.play('relic')
-      fired = k
-    }
-    const prev = res.trace?.[k],
-      next = res.trace?.[k + 1],
-      progress = Math.min(1, step - k)
-    power.textContent = fmt(
-      prev && next ? Math.round(prev.chips + (next.chips - prev.chips) * progress) : res.chips,
-    )
-    factor.textContent = fmt(prev && next ? prev.mult + (next.mult - prev.mult) * progress : res.mult)
-    const rolling = Math.round(res.score * (1 - (1 - f) ** 2))
-    points.textContent = '+' + fmt(rolling)
-    if (score) score.textContent = fmt(oldScore + rolling)
-    if (f < 1) frame = requestAnimationFrame(tick)
-    else end()
-  }
-  frame = requestAnimationFrame(tick)
-}
 function dropAt(index: number, x: number, y: number) {
   const r = getRun()!,
     t = r.tray[index]
-  if (!t || !legal(r, t, x, y)) return false
+  if (!t || !legal(r, t, x, y)) {
+    notify(tr('invalid'))
+    return false
+  }
   const before = r.board.slice(),
     oldScore = r.score,
+    oldCombo = r.combo,
     tut = screen === 'tutorial'
+  if (tut && y * 8 + x !== lessonDrops[lessonStep][0]) {
+    notify(tr('aimGap'))
+    return false
+  }
   if (!tut) {
     save.undo = structuredClone(r)
     save.undoProfile = structuredClone(save.profile)
@@ -779,11 +744,32 @@ function dropAt(index: number, x: number, y: number) {
   for (const i of res.drop) before[i] = { ...t, piece: t.id, born: r.turn - 1 }
   selected = -1
   aim = -1
-  synth.play('place')
-  if (res.lines.length) synth.play('clear', r.combo)
-  if (save.profile.settings.vibration && navigator.vibrate) navigator.vibrate(res.lines.length ? 28 : 12)
   if (!tut) track()
-  settle(r, res, before, oldScore)
+  const used = screenEl.querySelector<HTMLElement>('[data-tile="' + index + '"]')!
+  used.replaceChildren()
+  used.classList.add('empty')
+  used.classList.remove('chosen')
+  heatGlow(r.combo)
+  anim = brew(
+    screenEl,
+    board!,
+    synth,
+    r,
+    res,
+    before,
+    oldScore,
+    oldCombo,
+    save.profile.settings.speed,
+    save.profile.settings.vibration,
+    () => {
+      anim = null
+      if (tut) nextLesson()
+      else {
+        if (r.phase === 'lost') synth.play('lose')
+        phase()
+      }
+    },
+  )
   return true
 }
 type Drag = {
@@ -799,7 +785,9 @@ type Drag = {
 }
 let drag: Drag | null = null
 let consumedGesture = false
+let hold: ReturnType<typeof setTimeout> | undefined
 function stopDrag() {
+  clearTimeout(hold)
   if (!drag) return
   drag.ghost?.remove()
   drag.button.classList.remove('dragging')
@@ -871,13 +859,24 @@ app.addEventListener('pointerdown', (e) => {
     x: -1,
     y: -1,
   }
+  hold = setTimeout(() => {
+    if (!drag || drag.moved) return
+    consumedGesture = true
+    stopDrag()
+    tileInfo(i)
+  }, 350)
+})
+app.addEventListener('contextmenu', (e) => {
+  if ((e.target as Element).closest('[data-tile]')) e.preventDefault()
 })
 window.addEventListener('pointermove', (e) => {
   const d = drag
   if (!d || e.pointerId !== d.id || !board) return
   if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 5) return
   if (!d.moved) {
+    clearTimeout(hold)
     d.moved = true
+    board.select()
     d.ghost = document.createElement('div')
     d.ghost.className = 'ghost'
     d.ghost.innerHTML = d.button.innerHTML
@@ -892,7 +891,7 @@ window.addEventListener('pointerup', (e) => {
   consumedGesture = true
   if (!d.moved) {
     stopDrag()
-    tileInfo(d.index)
+    toggleTile(d.index)
     return
   }
   project(e, d)
@@ -920,10 +919,14 @@ window.addEventListener('pointerup', (e) => {
   stopDrag()
   document.querySelector('#estimate')!.textContent = ''
   if (valid) dropAt(d.index, d.x, d.y)
-  else notify(tr('invalid'))
+  else {
+    board?.select(r.tray[selected] ?? undefined)
+    notify(tr('invalid'))
+  }
 })
 window.addEventListener('pointercancel', () => {
   stopDrag()
+  board?.select(getRun()?.tray[selected] ?? undefined)
   const el = document.querySelector('#estimate')
   if (el) el.textContent = ''
 })
@@ -956,10 +959,10 @@ app.addEventListener('click', (e) => {
       targeted(y * 8 + x)
       return
     }
-    if (selected >= 0 && !dropAt(selected, x, y)) notify(tr('invalid'))
+    if (selected >= 0) dropAt(selected, x, y)
   }
   if (e.detail === 0 && el.closest('[data-tile]'))
-    tileInfo(Number(el.closest<HTMLElement>('[data-tile]')!.dataset.tile))
+    toggleTile(Number(el.closest<HTMLElement>('[data-tile]')!.dataset.tile))
 })
 app.addEventListener('input', (e) => {
   const el = e.target as HTMLInputElement,
@@ -987,6 +990,21 @@ document.addEventListener('visibilitychange', () => {
     if (screen === 'play') pause()
   } else if (save.profile.daily.day !== dayKey()) drawUI()
 })
+function rollover() {
+  const now = Date.now()
+  setTimeout(
+    () => {
+      if (!document.hidden) {
+        visit(save)
+        persist()
+        if (screen === 'home' || screen === 'tasks') drawUI()
+      }
+      rollover()
+    },
+    Date.parse(dayKey(now) + 'T16:00:00Z') - now + 25,
+  )
+}
+rollover()
 window.addEventListener('pagehide', persist)
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => {

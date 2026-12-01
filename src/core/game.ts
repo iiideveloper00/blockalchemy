@@ -49,6 +49,7 @@ export function newRun(
   heat = 0,
   daily = '',
   pool = basePool,
+  firstRun = false,
 ): Run {
   if (daily) {
     seed = hash(daily)
@@ -84,6 +85,8 @@ export function newRun(
     combo: 0,
     misses: 0,
     best: 0,
+    bestHand: null,
+    firstRun: firstRun && !daily,
     maxCombo: 0,
     lines: 0,
     pure: 0,
@@ -137,7 +140,20 @@ export function draw(r: Run) {
     const heavy = deck.filter((p) => shapes[p.shape][0].cells.length >= 4)
     deck = heavy.length ? heavy : deck.map((p) => ({ ...p, shape: 13 }))
   }
-  r.tray = Array.from({ length: 3 }, () => ({ ...pick(r, deck), spin: 0 }))
+  const assisted = r.firstRun && r.round < 2
+  const small = assisted ? deck.filter((p) => shapes[p.shape][0].cells.length <= 3) : []
+  r.tray = Array.from({ length: 3 }, () => ({
+    ...pick(r, small.length && random(r) < 0.55 ? small : deck),
+    spin: 0,
+  }))
+  if (assisted && !anyMove(r)) {
+    const fitting = deck.filter((p) => fitsSomewhere(r, { ...p, spin: 0 }))
+    // A player may have removed every small shape in the shop. Lend a single cell for this draw.
+    const piece = fitting.length
+      ? pick(r, fitting)
+      : { ...pick(r, deck), id: -2, shape: 0, enchant: undefined }
+    r.tray[0] = { ...piece, spin: 0 }
+  }
 }
 export function startRound(r: Run) {
   r.phase = 'intro'
@@ -216,6 +232,9 @@ export function rotate(r: Run, index: number) {
 export function comboLimit(r: Run) {
   return r.heat >= 7 ? 2 : 3
 }
+export function movesUntilBreak(r: Run) {
+  return Math.max(1, comboLimit(r) - r.misses, has(r, 12) ? 4 - r.turn : 0)
+}
 function pureElement(gems: Gem[]): number {
   let e = -1
   for (const g of gems) {
@@ -224,6 +243,11 @@ function pureElement(gems: Gem[]): number {
     e = g.element
   }
   return e === -1 ? 0 : e
+}
+const precision = 1_000_000
+export const shownMult = (value: number) => Math.round(value * precision) / precision
+export function handScore(chips: number, mult: number) {
+  return Math.floor((chips * Math.round(mult * precision)) / precision)
 }
 export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], commit = false): Result {
   const gem: Gem = {
@@ -261,6 +285,7 @@ export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], co
     cells,
     indices,
     lines: scored,
+    cleared: lines.length > 0,
     pure,
     empty: lines.length
       ? activeSize(r) ** 2 - r.board.reduce((n, g) => n + Number(!!g), 0) - drop.length + removed.size
@@ -280,27 +305,43 @@ export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], co
   }
   const triggers: number[] = []
   const trace: ScoreStep[] | undefined = commit
-    ? [{ id: -1, chips: c.chips, mult: c.mult, coins: c.coins, charged: 0 }]
+    ? [{ id: -1, chips: c.chips, mult: c.mult, coins: c.coins, charged: 0, addMult: 0, factor: 1 }]
     : undefined
   for (const item of r.relics) {
     const def = relics[item.id]
     if (!def.effect || (def.hook !== 'onPlace' && !scored.length)) continue
-    const before = c.chips + c.mult + c.scale + c.coins,
+    const chips = c.chips,
+      coins = c.coins,
+      base = c.mult,
+      scale = c.scale,
       charge = item.charge
     def.effect(c, item)
-    if (before !== c.chips + c.mult + c.scale + c.coins || charge !== item.charge) {
+    if (
+      chips !== c.chips ||
+      base !== c.mult ||
+      scale !== c.scale ||
+      coins !== c.coins ||
+      charge !== item.charge
+    ) {
       triggers.push(item.id)
       trace?.push({
         id: item.id,
         chips: c.chips,
-        mult: c.mult * c.scale,
+        mult: shownMult(c.mult * c.scale),
+        addMult: c.mult - base,
+        factor: shownMult(c.scale / scale),
         coins: c.coins,
         charged: item.charge - charge,
       })
     }
   }
-  const mult = Math.round(c.mult * c.scale * 1e6) / 1e6
-  const score = r.boss === 'picky' && lines.length && !scored.length ? 0 : Math.floor(c.chips * mult)
+  const suppressed = lines.length > 0 && scored.length === 0
+  const mult = suppressed ? 0 : shownMult(c.mult * c.scale)
+  if (suppressed)
+    trace?.forEach((step) => {
+      step.mult = 0
+    })
+  const score = handScore(c.chips, mult)
   if (commit) {
     r.combo = combo
     r.misses = lines.length ? 0 : Math.min(comboLimit(r), r.misses + 1)
@@ -313,6 +354,7 @@ export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], co
     lines,
     removed: [...removed],
     pure: pure.length,
+    perfect: !!lines.length && c.empty === activeSize(r) ** 2,
     triggers,
     coins: c.coins,
     drop,
@@ -380,6 +422,16 @@ export function place(r: Run, index: number, x: number, y: number) {
       born: r.turn,
       bar: shapes[t.shape][0].bar,
     }
+  if (result.score > r.best || (!r.bestHand && result.score === r.best)) {
+    r.bestHand = {
+      board: r.board.map((g) => g?.element ?? -1),
+      drop: result.drop,
+      lines: result.lines,
+      chips: result.chips,
+      mult: result.mult,
+      score: result.score,
+    }
+  }
   const shattered = new Set<number>()
   for (const i of result.removed) {
     const g = r.board[i]

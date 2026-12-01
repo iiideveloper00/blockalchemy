@@ -5,6 +5,7 @@ export interface ScoreContext {
   cells: Gem[]
   indices: number[]
   lines: number[][]
+  cleared: boolean
   pure: number[]
   empty: number
   placed: number
@@ -59,7 +60,7 @@ const entries: [Hook, number, Effect?, StageEffect?][] = [
     0,
     addChips((c) =>
       c.indices.reduce(
-        (n, i, k) => n + ([0, 7, 56, 63].includes(i) ? 2 * cellValue(c.cells[k], c.r.turn) : 0),
+        (n, i, k) => n + (edgeCount(c.r, i) === 2 ? 2 * cellValue(c.cells[k], c.r.turn) : 0),
         0,
       ),
     ),
@@ -68,8 +69,8 @@ const entries: [Hook, number, Effect?, StageEffect?][] = [
     'onPlace',
     0,
     (c, it) => {
-      if (c.lines.length) c.mult += it.charge
-      if (c.commit) it.charge = c.lines.length ? 0 : it.charge + 1
+      if (c.cleared) c.mult += it.charge
+      if (c.commit) it.charge = c.cleared ? 0 : it.charge + 1
     },
   ],
   ['onClear', 1, multiply((c) => (c.lines.length === 2 ? 2 : 1))],
@@ -109,7 +110,8 @@ const entries: [Hook, number, Effect?, StageEffect?][] = [
     (c) => {
       const n = count(c, 3)
       c.chips += 3 * n
-      c.goldBonus = Math.min(5 - c.r.golden, n)
+      const metalCells = new Set(c.indices.filter((_, k) => c.cells[k].element === 3))
+      c.goldBonus = Math.min(5 - c.r.golden, metalCells.size)
       c.coins += c.goldBonus
     },
   ],
@@ -162,15 +164,11 @@ const entries: [Hook, number, Effect?, StageEffect?][] = [
       r.shop[0].cost = Math.max(1, r.shop[0].cost - 3)
     },
   ],
-  [
-    'onCellScored',
-    1,
-    addChips((c) => c.indices.filter((i) => i % 8 === 0 || i % 8 === 7 || i < 8 || i > 55).length * 5),
-  ],
+  ['onCellScored', 1, addChips((c) => c.indices.filter((i) => edgeCount(c.r, i) > 0).length * 5)],
   ['onPlace', 3, multiply((c) => (c.r.relics.length >= 4 ? 2.2 : 1))],
   ['onClear', 3, multiply((c) => (c.r.tray.filter(Boolean).length === 1 ? 3 : 1))],
   ['onClear', 2, addMult((c) => c.lines.length * ((c.r.round % 3) + 2))],
-  ['onPlace', 2, addChips((c) => c.placed * ((c.r.round % 3) + 2) * 2)],
+  ['onPlace', 2, addChips((c) => c.placed * ((c.r.round % 3) + 2))],
 ]
 export const relics: RelicDef[] = entries.map(([hook, rarity, effect, stageEffect], id) => ({
   id,
@@ -188,6 +186,12 @@ export function stageEffects(r: Run, hook: StageHook) {
 }
 export function activeSize(r: Run) {
   return r.boss === 'narrow' ? 6 : 8
+}
+function edgeCount(r: Run, i: number) {
+  const edge = r.boss === 'narrow' ? 1 : 0,
+    x = i % 8,
+    y = i >> 3
+  return Number(x === edge || x === 7 - edge) + Number(y === edge || y === 7 - edge)
 }
 export function has(r: Run, id: number) {
   return r.relics.some((i) => i.id === id)

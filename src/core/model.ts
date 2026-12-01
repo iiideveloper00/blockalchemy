@@ -19,7 +19,23 @@ export type Offer = {
   sold?: boolean
   piece?: Piece
 }
-export type ScoreStep = { id: number; chips: number; mult: number; coins: number; charged: number }
+export type ScoreStep = {
+  id: number
+  chips: number
+  mult: number
+  coins: number
+  charged: number
+  addMult: number
+  factor: number
+}
+export type BestHand = {
+  board: number[]
+  drop: number[]
+  lines: number[][]
+  chips: number
+  mult: number
+  score: number
+}
 export type Result = {
   chips: number
   mult: number
@@ -27,6 +43,7 @@ export type Result = {
   lines: number[][]
   removed: number[]
   pure: number
+  perfect: boolean
   triggers: number[]
   coins: number
   drop: number[]
@@ -60,6 +77,8 @@ export type Run = {
   combo: number
   misses: number
   best: number
+  bestHand: BestHand | null
+  firstRun: boolean
   maxCombo: number
   lines: number
   pure: number
