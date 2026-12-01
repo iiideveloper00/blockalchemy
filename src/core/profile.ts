@@ -10,7 +10,11 @@ export type Settings = {
   speed: 1 | 2 | 4
   music: number
   sound: number
-  vibration: boolean
+  vibration: 'off' | 'weak' | 'strong'
+  leftHand: boolean
+  largeText: boolean
+  highContrast: boolean
+  colors: 'standard' | 'redGreen' | 'blueYellow'
   reducedMotion: boolean
   marks: boolean
 }
@@ -154,7 +158,11 @@ export function fresh(day = dayKey()): Save {
         speed: 1,
         music: 0.22,
         sound: 0.65,
-        vibration: true,
+        vibration: 'strong',
+        leftHand: false,
+        largeText: false,
+        highContrast: false,
+        colors: 'standard',
         reducedMotion: false,
         marks: true,
       },
@@ -170,6 +178,12 @@ export function decodeSave(raw: string, day = dayKey()): Save {
   const old = JSON.parse(raw)
   if (!old || ![1, 2, 3, 4, 5].includes(old.version)) throw Error('Unsupported version')
   const p = old.profile ?? {}
+  type StoredSettings = Partial<Omit<Settings,'vibration'>> & { vibration?: boolean | Settings['vibration'] }
+  function settings(saved?: StoredSettings): Settings {
+    const { vibration = base.profile.settings.vibration, ...rest } = saved ?? {}
+    return { ...base.profile.settings, ...rest,
+      vibration: typeof vibration === 'boolean' ? (vibration ? 'strong' : 'off') : vibration }
+  }
   const save = {
     ...base,
     ...old,
@@ -179,7 +193,7 @@ export function decodeSave(raw: string, day = dayKey()): Save {
     profile: {
       ...base.profile,
       ...p,
-      settings: { ...base.profile.settings, ...p.settings },
+      settings: settings(p.settings),
       stats: { ...base.profile.stats, ...p.stats },
     },
   } as Save
@@ -233,7 +247,7 @@ export function decodeSave(raw: string, day = dayKey()): Save {
   if (save.undoProfile) {
     save.undoProfile.festivals ??= {}
     save.undoProfile.sky ??= freshSky(day)
-    save.undoProfile.settings = { ...base.profile.settings, ...save.undoProfile.settings }
+    save.undoProfile.settings = settings(save.undoProfile.settings)
     save.undoProfile.daily.played ??=
       !!save.undoProfile.daily.best || save.undo?.daily === save.undoProfile.daily.day
     save.undoProfile.seals ??= alchemists.map(() => 0)

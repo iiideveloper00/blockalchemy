@@ -3,6 +3,7 @@ import { active, legal } from '../core/game'
 import { boardWidth } from '../core/model'
 import { boardColors, boardPath, finishPath } from './finishes'
 import type { Gem, Result, Run, Tile } from '../core/model'
+import { forceMarks, contrastBoard } from './palette'
 import { glyphs, palette } from './art'
 import { releaseCanvas } from './canvas'
 
@@ -91,7 +92,7 @@ export class Board {
       d = px / width
     c.setTransform(d, 0, 0, d, 0, 0)
     c.clearRect(0, 0, width, width)
-    const theme = boardColors(this.theme)
+    const theme = contrastBoard ? ['#070b13','#101926','#798998'] : boardColors(this.theme)
     c.fillStyle = theme[0]
     c.fillRect(0, 0, width, width)
     const f = this.flash,
@@ -173,8 +174,8 @@ export class Board {
         c.strokeStyle = '#f2dfb9'
         c.lineWidth = 0.035
         c.stroke(petrify)
-      } else if (this.marks) {
-        if (this.material && element !== 4 && !marked) {
+      } else if (this.marks || forceMarks) {
+        if ((this.material || forceMarks || contrastBoard) && element !== 4 && !marked) {
           c.fillStyle = col[2]
           c.beginPath()
           c.arc(0, 0, .205, 0, 2 * Math.PI)

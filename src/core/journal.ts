@@ -52,6 +52,8 @@ function profile(p: Profile) {
     primitives(reference.profile.stats, p.stats) &&
     primitives(reference.profile.settings, p.settings) &&
     ['zh', 'en'].includes(p.settings.language) &&
+    ['standard','redGreen','blueYellow'].includes(p.settings.colors) &&
+    ['off','weak','strong'].includes(p.settings.vibration) &&
     [1, 2, 4].includes(p.settings.speed) &&
     [p.settings.music, p.settings.sound].every((v) => v >= 0 && v <= 1) &&
     idx(p.heat, 11) &&

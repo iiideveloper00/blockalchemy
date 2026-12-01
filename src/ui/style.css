@@ -234,7 +234,7 @@ svg {
   justify-content: center;
   gap: 10px;
   color: #d0af76;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
 }
 .orn i,
 .footorn i,
@@ -254,7 +254,7 @@ svg {
   text-indent: 0.075em;
   line-height: 1.35;
   font-weight: 700;
-  font-size: clamp(38px, 11.6vw, 53px);
+  font-size: calc(clamp(38px, 11.6vw, 53px) * var(--text-scale, 1));
   color: #f2e4be;
   text-shadow:
     0 2px 0 #544c45,
@@ -264,7 +264,7 @@ svg {
 .wordmark {
   color: #ceae78;
   font:
-    600 11px/1.4 Georgia,
+    600 calc(11px * var(--text-scale, 1))/1.4 Georgia,
     serif;
   letter-spacing: 0.46em;
   text-indent: 0.46em;
@@ -443,7 +443,7 @@ svg {
 }
 .footorn {
   margin: 6px 0 0;
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale, 1));
   color: #8b805e;
 }
 .footorn i {
@@ -779,7 +779,7 @@ svg {
   margin-right: auto;
 }
 .scorerow strong {
-  font: 650 clamp(26px, 4.7dvh, 42px) / 1.05 var(--digits);
+  font: 650 calc(clamp(26px, 4.7dvh, 42px) * var(--text-scale, 1)) / 1.05 var(--digits);
   color: #f5ddb1;
   font-variant-numeric: tabular-nums;
 }
@@ -846,7 +846,7 @@ svg {
   content: '◆';
   position: absolute;
   color: #ccad76;
-  font-size: 8px;
+  font-size: calc(8px * var(--text-scale, 1));
   top: -6px;
   left: calc(50% - 4px);
   z-index: 1;
@@ -953,7 +953,7 @@ svg {
   border-radius: 6px;
   background: #222735;
   color: #676978;
-  font-size: 22px;
+  font-size: calc(22px * var(--text-scale, 1));
 }
 .slot.filled,
 .potions .iconbtn {
@@ -1154,7 +1154,7 @@ svg {
     flex-basis: 213px;
   }
   .mast h1 {
-    font-size: 38px;
+    font-size: calc(38px * var(--text-scale, 1));
   }
   .navgrid {
     margin-top: 5px;
@@ -1383,7 +1383,7 @@ svg {
   font-size: 0.68rem;
 }
 #equation b {
-  font: 650 clamp(14px, 4vw, 18px) / 1.15 var(--digits);
+  font: 650 calc(clamp(14px, 4vw, 18px) * var(--text-scale, 1)) / 1.15 var(--digits);
   text-align: end;
   overflow-wrap: anywhere;
 }
@@ -1464,7 +1464,7 @@ svg {
 .brew-banner strong {
   color: inherit;
   display: block;
-  font: 750 clamp(20px, 6.7vw, 32px) / 1.18 var(--digits);
+  font: 750 calc(clamp(20px, 6.7vw, 32px) * var(--text-scale, 1)) / 1.18 var(--digits);
   text-shadow: 0 2px 3px #030a14;
 }
 .brew-banner small {

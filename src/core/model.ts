@@ -193,7 +193,7 @@ export type Run = {
   last: Result | null
 }
 /** Bump whenever a change can affect a seeded game or its score. */
-export const RULES_VERSION = 2
+export const RULES_VERSION = 3
 export function seedStage(r: Run, event: string, index = 0) {
   if (r.deal && r.deal.version > 0) r.rng = hash(r.seed + '/' + r.round + '/' + event + '/' + index)
 }

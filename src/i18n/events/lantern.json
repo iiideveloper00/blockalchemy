@@ -1,0 +1,44 @@
+{
+  "name": [
+    "元宵提燈會",
+    "Lantern Festival"
+  ],
+  "chapter": [
+    "燈謎星圖",
+    "Lantern Riddles"
+  ],
+  "currency": [
+    "燈花",
+    "Lantern blossoms"
+  ],
+  "rule": [
+    "在冒險與每日挑戰消除燈花格，每格收一朵燈花。",
+    "Clear a marked cell in Adventure or Daily to collect one lantern blossom."
+  ],
+  "items": {
+    "110": [
+      "提燈絹",
+      "Silk lantern"
+    ],
+    "111": [
+      "剪紙花",
+      "Paper blossom"
+    ],
+    "112": [
+      "月下燈街",
+      "Lantern lane"
+    ],
+    "113": [
+      "蓮瓣花燈鍋",
+      "Lotus kettle"
+    ],
+    "114": [
+      "玉兔提燈框",
+      "Moon rabbit"
+    ],
+    "115": [
+      "巡燈解謎人",
+      "Riddle Keeper"
+    ]
+  }
+}

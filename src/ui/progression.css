@@ -47,7 +47,7 @@
 }
 .sky-key b {
   font:
-    bold 14px/1.1 Georgia,
+    bold calc(14px * var(--text-scale, 1))/1.1 Georgia,
     'PMingLiU',
     serif;
   letter-spacing: 0.06em;
@@ -101,7 +101,7 @@
   justify-content: space-between;
 }
 .season-line {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   letter-spacing: 0.12em;
   color: #d5bd87;
 }
@@ -122,7 +122,7 @@
   margin: 0;
   padding: 8px 0 13px;
   font:
-    600 clamp(23px, 6.3vw, 30px) / 1.1 Georgia,
+    600 calc(clamp(23px, 6.3vw, 30px) * var(--text-scale, 1)) / 1.1 Georgia,
     'PMingLiU',
     serif;
   text-align: center;
@@ -131,7 +131,7 @@
 }
 .star-meter {
   color: #b7e6d5;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
 }
 .star-meter progress {
   height: 5px;
@@ -200,7 +200,7 @@
 }
 .star-node b {
   font:
-    13px/1.4 ui-monospace,
+    calc(13px * var(--text-scale, 1))/1.4 ui-monospace,
     monospace;
   letter-spacing: 0.12em;
 }
@@ -242,13 +242,13 @@
 }
 .star-inspect small,
 .specimen-label small {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: #d9c596;
 }
 .star-inspect h2,
 .specimen-label h1 {
   font:
-    600 22px/1.25 Georgia,
+    600 calc(22px * var(--text-scale, 1))/1.25 Georgia,
     'PMingLiU',
     serif;
   letter-spacing: 0.07em;
@@ -257,7 +257,7 @@
 }
 .star-inspect span {
   color: #b4d6cc;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
 }
 .gift-halo {
   position: relative;
@@ -485,7 +485,7 @@
     max-height: 107px;
   }
   .season-chart h1 {
-    font-size: 21px;
+    font-size: calc(21px * var(--text-scale, 1));
     padding: 4px 0 8px;
   }
   .sky-track {

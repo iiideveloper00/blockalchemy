@@ -1,5 +1,6 @@
 import { lastHighlight, type Save } from '../core/profile'
 import { statKeys } from '../i18n/ui'
+import { palette, glyphs } from '../render/palette'
 import { icon } from '../render/icons'
 import { bar, btn, fmt, row, set, tr } from './common'
 
@@ -15,21 +16,20 @@ export function settings(s: Save, backup = false) {
     '" data-range="' +
     k +
     '"></label>'
-  return (
-    bar(tr('settings')) +
-    '<div class="scroll"><div class="panel">' +
-    row(tr('lang'), btn('lang', tr('languageName'), 'pill')) +
-    row(tr('speed'), btn('speed', st.speed + '×', 'pill')) +
-    row(tr('haptic'), btn('haptic', tr(st.vibration ? 'on' : 'off'), 'pill')) +
-    row(tr('reducedMotion'), btn('reducedMotion', tr(st.reducedMotion ? 'on' : 'off'), 'pill')) +
-    row(tr('marks'), btn('marks', tr(st.marks ? 'on' : 'off'), 'pill')) +
-    range('music') +
-    range('sound') +
-    '</div>' +
-    btn('learn', icon('book') + tr('learn'), 'btn') +
-    (backup ? btn('backup',icon('rotate') + tr('backup'),'btn') : '') +
-    '</div>'
-  )
+  const option = (key: Parameters<typeof tr>[0], value: string, pressed?: boolean, disabled = false) =>
+    '<button class="pref" data-act="' + key + '"' + (pressed === undefined ? '' : ' aria-pressed="' + pressed + '"') + (disabled ? ' disabled' : '') + '><span>' + tr(key) + '</span><b>' + value + '</b></button>'
+  const toggle = (key: 'leftHand' | 'largeText' | 'highContrast' | 'reducedMotion') => option(key,tr(st[key] ? 'on' : 'off'),st[key])
+  const marks = st.marks || st.colors !== 'standard'
+  const preview = '<div class="pref-preview" aria-hidden="true">' + icon('hand',23) +
+    '<span class="sample-tray">' + palette.slice(0,4).map(([light,mid],i) =>
+      '<i style="background:linear-gradient(145deg,' + light + ',' + mid + ')">' + (marks ? glyphs[i] : '') + '</i>').join('') +
+    '</span><strong>128</strong></div>'
+  return bar(tr('settings')) + '<main class="preferences">' + preview + '<div class="pref-grid">' +
+    toggle('leftHand') + toggle('largeText') + toggle('highContrast') + option('colors',tr(st.colors)) +
+    option('marks',tr(marks ? 'on' : 'off'),marks,st.colors !== 'standard') + option('haptic',tr(st.vibration)) +
+    toggle('reducedMotion') + option('speed',st.speed + '×') + option('lang',tr('languageName')) +
+    btn('learn',icon('book',16) + tr('learn'),'btn') + '</div><div class="volume-pair">' + range('music') + range('sound') + '</div>' +
+    (backup ? btn('backup',icon('rotate') + tr('backup'),'btn') : '') + '</main>'
 }
 export function stats(s: Save) {
   const p = s.profile

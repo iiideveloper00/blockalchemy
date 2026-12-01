@@ -1,4 +1,5 @@
 import { currentFestival, schedules, loadProgram, programFor } from './ui/eventCatalog'
+import { selectPalette } from './render/palette'
 import { reconcile } from './core/events/festival'
 import { dayKey } from './core/model'
 import { Journal, TrialRulesPending } from './core/journal'
@@ -98,6 +99,10 @@ export function persist() {
 
 export function appearance() {
   const p = save.profile
+  selectPalette(p.settings)
+  document.documentElement.toggleAttribute('data-large-text',p.settings.largeText)
+  app.toggleAttribute('data-left-hand',p.settings.leftHand)
+  app.toggleAttribute('data-high-contrast',p.settings.highContrast)
   language(p.settings.language)
   document.documentElement.lang = lng ? 'en' : 'zh-Hant-TW'
   document.title = tr('title') + ' · Blockalchemy'

@@ -1,3 +1,5 @@
+import { pulse } from './haptics'
+import type { Settings } from '../core/profile'
 import { Synth } from '../audio/synth'
 import { releaseCanvas } from '../render/canvas'
 import type { Gem, Result, Run, ScoreStep } from '../core/model'
@@ -27,7 +29,7 @@ export function brew(
   oldScore: number,
   oldCombo: number,
   speed: number,
-  vibrate: boolean,
+  strength: Settings['vibration'],
   finish: () => void,
   onScore?: (score: number) => void,
 ) {
@@ -62,7 +64,7 @@ export function brew(
     !view.closest('[data-reduced-motion]') && !matchMedia('(prefers-reduced-motion: reduce)').matches
   const paint = motion ? particles(view, gems, res, win, bonus) : undefined
   const haptic = (pattern: number | number[]) => {
-    if (vibrate) navigator.vibrate?.(pattern)
+    pulse(strength,pattern)
   }
   haptic(tier === 3 ? [38, 24, 65] : lines >= 2 ? [22, 24, 35] : lines ? 22 : 9)
   synth.play('place')

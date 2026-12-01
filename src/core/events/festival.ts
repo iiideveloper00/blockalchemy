@@ -6,7 +6,7 @@ export type Schedule = {
   chance: number; firstTrial: number; trialCount: number
   tokensPerCell: number
   marker: { path: string; shine: string; light: string; mid: string; shade: string }
-  banner: string; workshop: string; vista: string; accent: string
+  routeArt?: string; banner: string; workshop: string; vista: string; accent: string
 }
 export type EventRule = Pick<Schedule, 'id' | 'chance'>
 export type Metric = 'placed' | 'lines' | 'drops' | 'chains'
@@ -31,6 +31,11 @@ export const phaseAt = (event: Pick<Schedule, 'start' | 'end'>, now: number) =>
   now < Date.parse(event.start) ? 'before' : now < Date.parse(event.end) ? 'active' : 'ended'
 export const activeAt = <T extends Pick<Schedule, 'start' | 'end'>>(events: T[], now: number) =>
   events.find(event => phaseAt(event, now) === 'active')
+// Preview only the interval between two published seasons, including after an offline return.
+export function upcomingBetween(events: Schedule[], now: number) {
+  if (!events.some(e => phaseAt(e,now) === 'ended') || activeAt(events,now)) return
+  return events.filter(e => phaseAt(e,now) === 'before').sort((a,b) => Date.parse(a.start)-Date.parse(b.start))[0]
+}
 export const ruleFor = (event?: EventRule): EventRule | undefined => event && ({ id: event.id, chance: event.chance })
 export function reconcile(p: Profile, event: Schedule, now: number) {
   const phase = phaseAt(event, now), day = dayKey(now)

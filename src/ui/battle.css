@@ -122,7 +122,7 @@
   align-items: center;
   gap: 5px;
   color: #ece1ca;
-  font: 600 11px/1.1 var(--digits);
+  font: 600 calc(11px * var(--text-scale, 1))/1.1 var(--digits);
 }
 .region-title small i {
   width: 13px;
@@ -133,7 +133,7 @@
   display: block;
   color: inherit;
   font:
-    650 clamp(19px, 3.4dvh, 28px) / 1.2 Georgia,
+    650 calc(clamp(19px, 3.4dvh, 28px) * var(--text-scale, 1)) / 1.2 Georgia,
     'Microsoft JhengHei',
     serif;
   letter-spacing: 0.09em;
@@ -207,7 +207,7 @@
   gap: 2px;
 }
 .rule-seal .recipe {
-  font-size: 10px;
+  font-size: calc(10px * var(--text-scale, 1));
   gap: 2px;
   line-height: 1;
 }
@@ -302,12 +302,12 @@
   margin-right: 0;
 }
 .scorerow strong {
-  font-size: clamp(21px, 4.2dvh, 36px);
+  font-size: calc(clamp(21px, 4.2dvh, 36px) * var(--text-scale, 1));
   line-height: 1;
 }
 .scorerow small {
   color: #c4c8bd;
-  font: 500 clamp(10px, 2.8vw, 13px) / 1 var(--digits);
+  font: 500 calc(clamp(10px, 2.8vw, 13px) * var(--text-scale, 1)) / 1 var(--digits);
 }
 .score-dial .track {
   height: 4px;
@@ -315,7 +315,7 @@
 }
 #score-caption:not(:empty) {
   color: #ffdda1;
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale, 1));
 }
 .hstats {
   flex-direction: column;
@@ -326,7 +326,7 @@
   min-width: 47px;
 }
 .hstats span {
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   color: #d8dece;
   white-space: nowrap;
 }
@@ -407,7 +407,7 @@
   place-items: center;
   width: 16px;
   height: 16px;
-  font: 650 14px/1 var(--digits);
+  font: 650 calc(14px * var(--text-scale, 1))/1 var(--digits);
   color: #efcd94;
   background: #514834;
   border: 1px solid #9a8358;
@@ -512,7 +512,7 @@
     left: 9px;
   }
   .region-title b {
-    font-size: 19px;
+    font-size: calc(19px * var(--text-scale, 1));
     margin: 1px 0 0;
   }
   .horizon-tools {
@@ -613,11 +613,11 @@
     left: 56px;
   }
   .region-title b {
-    font-size: 17px;
+    font-size: calc(17px * var(--text-scale, 1));
   }
 }
 :lang(en) .region-title b {
-  font-size: clamp(15px, 2.7dvh, 24px);
+  font-size: calc(clamp(15px, 2.7dvh, 24px) * var(--text-scale, 1));
   letter-spacing: 0;
 }
 

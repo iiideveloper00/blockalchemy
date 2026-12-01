@@ -11,6 +11,7 @@ import { fresh, type Save } from '../src/core/profile'
 import { localBrowser } from './mode-browser'
 import { auditServer } from './audit-server'
 
+const shotPrefix=process.argv.includes('--verify-only') ? '.qa/r13-' : 'docs/screenshots/r13-'
 const server = await auditServer(false,4498)
 try {
   const { context, page, url } = await localBrowser(1,4498)
@@ -54,7 +55,7 @@ try {
         await Promise.all(urls.filter(Boolean).map(async src=>{const img=new Image();img.src=src;await img.decode()}))
       })
       await page.clock.runFor(name === 'tangyuan-clear' ? 180 : 50)
-      await page.screenshot({path:'docs/screenshots/r13-'+name+'.png'})
+      await page.screenshot({path:shotPrefix+name+'.png'})
     }
     const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('blockalchemy.save')!) as Save)
     await act('new').waitFor()
@@ -82,7 +83,7 @@ try {
     await act('festival').waitFor()
     assert([...homeFiles].some(file => file.includes('/program-')))
     await shot('winter-home')
-    await page.locator('.feast-banner').screenshot({path:'docs/screenshots/r13-banner.png'})
+    await page.locator('.feast-banner').screenshot({path:shotPrefix+'banner.png'})
     await click('festival'); await act('feast-shop').waitFor()
     await shot('event')
     await click('feast-shop'); await act('feastPrize',100).waitFor()
@@ -140,7 +141,8 @@ try {
     assert(after.profile.sand >= prior.profile.sand + expected)
     await click('feast-shop');assert.match(await act('feastPrize',100).innerText(),/使用中/)
     await page.reload(); await act('festival').waitFor()
-    assert.equal(await page.locator('.feast-banner').count(),0)
+    assert.equal(await page.locator('button.feast-banner').count(),0)
+    await page.locator('.feast-preview').waitFor()
     assert.equal((await saved()).profile.sand,after.profile.sand)
     await page.setViewportSize({width:360,height:640})
     await click('festival');await click('feast-shop')

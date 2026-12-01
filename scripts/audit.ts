@@ -4,6 +4,8 @@ import { localBrowser } from './mode-browser'
 import { auditServer } from './audit-server'
 import { inspectLayout, type Finding } from './audit-layout'
 import { chooseNode, newRun, resolveRound } from '../src/core/game'
+import { encodeChallenge, fromResult } from '../src/core/challenge'
+import { eventSchedules } from './event-data'
 import { fresh, sync, type Save } from '../src/core/profile'
 import { type NodeKind, type Run } from '../src/core/model'
 import { grant } from '../src/core/shop'
@@ -11,20 +13,30 @@ import { openTrial, trialMove } from '../src/core/modes'
 import { trialCatalog } from '../src/core/trialCatalog'
 
 const before = process.argv[2] === 'before'
-const stage = before ? 'before' : 'after'
+const preset = process.argv[2]
+const access = ({
+  'left-large': {leftHand:true,largeText:true},
+  contrast: {highContrast:true},
+  'red-green': {colors:'redGreen'},
+  'blue-yellow': {colors:'blueYellow'},
+} as const)[preset as 'left-large' | 'contrast' | 'red-green' | 'blue-yellow']
+const stage = access ? 'r14-' + preset : before ? 'before' : 'after'
+const worker = before || (access && ['contrast','blue-yellow'].includes(preset)) ? 2 : 1
+const port = before ? 4490 : 4490 + worker
 const folder = 'docs/audit'
 mkdirSync(folder, { recursive: true })
 const day = '2026-12-02'
-const server = await auditServer(before, before ? 4490 : 4491)
+const server = await auditServer(before, port)
 type Entry = { id: string; name: string; lang: string; width: number; height: number; image?: string; headerGap?: number; issues: Finding[] }
 const entries: Entry[] = []
 try {
-  const { page, context, url } = await localBrowser(before ? 2 : 1, before ? 4490 : 4491)
+  const { page, context, url } = await localBrowser(worker, port)
   try {
     const errors: string[] = []
     page.on('pageerror', e => errors.push(e.message))
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
-    page.setDefaultTimeout(4500)
+    page.setDefaultTimeout(15000)
+    page.setDefaultNavigationTimeout(30000)
     await page.clock.setFixedTime(new Date(day + 'T07:00:00Z'))
     await page.addInitScript('window.__name = fn => fn')
     await page.addInitScript(() => {
@@ -44,16 +56,21 @@ try {
       let lastId = ''
       async function shot(id: string, name: string) {
         lastId = id
+        if(access && id === 'large') await page.locator('.round-banner').waitFor({state:'detached'})
         await page.waitForTimeout(350) // Inspect the settled text, after entering or flipping a card.
-        for (const [width,height] of [[360,640],[390,844],[430,932]]) {
+        for (const [width,height] of (access ? [[360,640]] : [[360,640],[390,844],[430,932]])) {
           await page.setViewportSize({width,height})
           await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
           const image = (before ? 'baseline' : 'screens') + '/' + lang + '-' + id + '-' + width + '.jpg'
-          const dest = before && !id.startsWith('looks-') ? '.qa/audit' : folder
+          const dest = access ? '.qa/audit/' + stage : before && !id.startsWith('looks-') ? '.qa/audit' : folder
           mkdirSync(dest + '/' + image.split('/')[0], { recursive: true })
-          await page.screenshot({ path: dest + '/' + image, quality: 76, animations: 'allow' })
+          if (!access) await page.screenshot({ path: dest + '/' + image, quality: 76, animations: 'allow' })
           const plate = await page.screenshot({ style: '#screen *, #overlay * { -webkit-text-fill-color: transparent !important; text-shadow:none !important }' })
           const issues = await page.evaluate(inspectLayout, plate.toString('base64'))
+          if (access && issues.length) {
+            console.log(lang,id,JSON.stringify(issues))
+            await page.screenshot({path:dest+'/'+image,quality:76})
+          }
           const headerGap = id.startsWith('looks-') ? await page.locator('.cab-tabs').evaluate(tabs =>
             Math.round(tabs.getBoundingClientRect().top - document.querySelector('.bar')!.getBoundingClientRect().bottom)) : undefined
           entries.push({ id, name, lang, width, height, image: dest === folder ? image : undefined, headerGap, issues })
@@ -63,7 +80,7 @@ try {
         const s = fresh(day)
         s.profile.tutorial = true
         s.profile.tips = ['hud','potion','shop','route','boss']
-        Object.assign(s.profile.settings, { language: lang, speed: 4, music: 0, sound: 0 })
+        Object.assign(s.profile.settings, { language: lang, speed: 4, music: 0, sound: 0 },access)
         s.profile.sky.xp = 77
         s.profile.sand = 80
         s.run = r
@@ -72,7 +89,10 @@ try {
         await page.goto('about:blank')
         await page.goto(url + '/#save=' + encodeURIComponent(JSON.stringify(s)))
         await page.locator('.studio').waitFor()
-        if (r) await tap('resume')
+        if (r) {
+          await tap('resume')
+          if (access) await page.locator('.studio').waitFor({state:'detached'})
+        }
       }
       async function detail(a: string, name: string, n?: number) {
         await tap(a,n)
@@ -90,6 +110,42 @@ try {
         return r
       }
       try {
+        if (access) {
+          await load()
+          await tap('opponents'); await page.locator('.duel-list').waitFor(); await shot('opponents','對手紀錄')
+          const opening = newRun(29)
+          assert(chooseNode(opening,opening.route.rows[0].indexOf('small')))
+          const invite = encodeChallenge(fromResult(opening,'Nova',0))
+          await page.goto(url+'/#c='+invite); await page.locator('.letter-score').waitFor()
+          await shot('letter','挑戰書')
+          await tap('acceptDuel'); await page.locator('.ghost-caption').waitFor()
+          await shot('duel-play','好友挑戰棋盤')
+          await load(null,s=>{
+            s.challenges.entries=[{token:invite,sent:false,unread:true,mine:0}]
+          })
+          await tap('opponents'); await page.locator('.duel-row').waitFor()
+          await shot('duel-history','對手成績')
+          const event = eventSchedules[0]
+          await page.clock.setFixedTime(new Date(Date.parse(event.start)+3*86400000))
+          await load()
+          await shot('festival-home','活動工坊')
+          await load(null,s=>{s.run=site('small')})
+          await shot('festival-resume','活動工坊續玩')
+          await tap('festival',event.id)
+          await page.locator('.feast-route').waitFor()
+          await shot('festival-overview','祭典手帳')
+          await detail('feastDaily','每日委託詳情',0)
+          await detail('feastMilestone','里程碑詳情',1)
+          await detail('feastRule','活動規則')
+          await tap('feast-shop'); await page.locator('.feast-shop').waitFor(); await shot('festival-shop','祭典小舖')
+          await tap('feast-map'); await page.locator('.feast-map').waitFor(); await shot('festival-atlas','燈謎星圖')
+          await tap('openTrial',event.firstTrial); await page.locator('.v-trial #board').waitFor(); await shot('festival-trial','祭典試煉')
+          await page.clock.setFixedTime(new Date(Date.parse(event.end)+1000))
+          await load(); await tap('festival',event.id); await page.locator('.feast-farewell').waitFor(); await shot('festival-ended','閉幕')
+          await page.clock.setFixedTime(new Date(Date.parse(event.start)-86400000))
+          await load(); await shot('festival-preview','下一檔預告')
+          await page.clock.setFixedTime(new Date(day+'T07:00:00Z'))
+        }
         await load()
         await shot('home','工坊')
         await detail('weekly','本週異變')
@@ -141,6 +197,9 @@ try {
         await tap('trials')
         await tap('openTrial',0)
         await shot('trial-result','試煉結算')
+        if (access) {
+          await detail('challenge','建立挑戰書')
+        }
         // Find a legal unsuccessful attempt using the same moves as the player.
         const failed = trialCatalog.flatMap(t => {
           const run = openTrial(t), moves: number[] = []
@@ -188,6 +247,7 @@ try {
               resolveRound(r)
               delete r.clearPending
               await load(r)
+              if (access) await page.locator('.reward-room').waitFor()
               await shot('elite-reward','菁英戰利品')
             }
           }
@@ -208,6 +268,7 @@ try {
           if (id==='lost'||id==='endless') {r.phase='lost'; r.steps=0; r.endReason='steps'; r.endless=id==='endless'}
           else {resolveRound(r); if(id==='won') delete r.clearPending}
           await load(r)
+          if (access) await page.locator(id === 'clear' ? '.clearance' : '.result-print').waitFor()
           await shot(id,name)
           if (id==='lost') {
             await detail('resultInfo','本局紀錄')
@@ -236,6 +297,7 @@ try {
     }
     assert.deepEqual(errors,[])
     writeFileSync(folder+'/'+stage+'.json',JSON.stringify(entries)+'\n')
+    if (access) assert.equal(entries.reduce((n,e)=>n+e.issues.length,0),0,'Layout findings in '+stage)
     console.log(entries.length+' screenshots, '+entries.reduce((n,e)=>n+e.issues.length,0)+' findings, zero console errors.')
   } finally {
     await context.close()

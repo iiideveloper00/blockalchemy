@@ -1,6 +1,7 @@
 import { activeAt, earn, phaseAt, reconcile, redeem, ruleFor, wearPrize, type Schedule } from './core/events/festival'
 import { asset, currentFestival, loadProgram, markerFor, programFor, published, scheduleForTrial, schedules, wordsFor } from './ui/eventCatalog'
-import { countdown, fw } from './ui/eventHome'
+import { pulse } from './ui/haptics'
+import { countdown, fw, tokenArt } from './ui/eventHome'
 import { festivalView, loadFestivalView } from './screenModules'
 import type { FestivalTab } from './ui/festival'
 import { comboTier, highlights, type Highlight } from './core/replay'
@@ -398,7 +399,9 @@ function drawUI() {
     default:
       html = collection.walls(screen, save, tab, wallPage)
   }
+  const focusedOption = screen === 'settings' && document.activeElement?.closest<HTMLButtonElement>('button.pref')?.dataset.act
   screenEl.innerHTML = html
+  if (focusedOption) screenEl.querySelector<HTMLButtonElement>('[data-act="' + focusedOption + '"]')?.focus({preventScroll:true})
   if (live && screen === 'play') screenEl.querySelector('.panorama')?.insertAdjacentHTML('beforeend',
     '<img class="festival-vista" alt="" src="' + asset(live,live.vista) + '">')
   if (duel && r && (screen === 'play' || (screen === 'trial' && r.phase === 'play'))) ghostHUD(screenEl, r, duel, screen === 'trial')
@@ -1075,6 +1078,14 @@ function action(a: string, n: number) {
       feastTab = a.slice(6) as FestivalTab
       drawUI()
       break
+    case 'feastRule':
+      if (feast) sheet(wordsFor(feast).name[lng], '<p>' + wordsFor(feast).rule[lng] + '</p><p>' + fw('rate').replace('{n}',String(feast.perDust)) + '</p>')
+      break
+    case 'feastDaily': case 'feastMilestone': {
+      const detail = feast && festivalView.taskDetail(feast,p,a === 'feastDaily',n,Date.now())
+      if (detail) sheet(detail.title,detail.body)
+      break
+    }
     case 'feastPrize': {
       const item = feast && programFor(feast).shop.find(it => it.id === n)
       if (!feast || !item) break
@@ -1843,12 +1854,18 @@ function action(a: string, n: number) {
       drawUI()
       break
     case 'haptic':
-      p.settings.vibration = !p.settings.vibration
+      p.settings.vibration = p.settings.vibration === 'strong' ? 'off' : p.settings.vibration === 'off' ? 'weak' : 'strong'
+      pulse(p.settings.vibration,40)
       persist()
       drawUI()
       break
-    case 'reducedMotion':
-      p.settings.reducedMotion = !p.settings.reducedMotion
+    case 'colors':
+      p.settings.colors = p.settings.colors === 'standard' ? 'redGreen' : p.settings.colors === 'redGreen' ? 'blueYellow' : 'standard'
+      persist()
+      drawUI()
+      break
+    case 'leftHand': case 'largeText': case 'highContrast': case 'reducedMotion':
+      p.settings[a] = !p.settings[a]
       persist()
       drawUI()
       break
@@ -1990,7 +2007,7 @@ function dropAt(index: number, x: number, y: number) {
   if (!tut && highlight && highlight !== previousLegend) {
     synth.play('place')
     synth.play('clear', r.combo)
-    if (save.profile.settings.vibration) navigator.vibrate?.([38, 24, 65])
+    pulse(save.profile.settings.vibration,[38, 24, 65])
     board!.effect(res, before, reduced() ? 180 : 2100)
     cut({ kind: 'legend', clip: highlight }, finishMove)
     return true
@@ -2015,7 +2032,7 @@ function showHarvest(e: Schedule, count: number, chain: number) {
   const badge = document.createElement('div')
   badge.className = 'harvest' + (chain > 1 ? ' chain' : '')
   badge.setAttribute('role','status')
-  badge.innerHTML = '<i></i>' + wordsFor(e).currency[lng] + ' +' + count + (chain > 1 ? ' · ' + fw('chain') + ' ×' + chain : '')
+  badge.innerHTML = tokenArt(e) + wordsFor(e).currency[lng] + ' +' + count + (chain > 1 ? ' · ' + fw('chain') + ' ×' + chain : '')
   screenEl.querySelector('.boardframe')?.append(badge)
   if (chain > 1) synth.play('coin')
   setTimeout(() => badge.remove(),1300)

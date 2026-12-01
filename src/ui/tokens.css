@@ -75,7 +75,7 @@ svg[viewBox="0 0 24 24"][stroke="currentColor"] { stroke-width: var(--icon-strok
 .horizon .region-title small { flex-wrap: wrap; gap: 2px; }
 .horizon .region-title small i { width: 6px; }
 .v-play[data-keeper=''] .region-title b {
-  font-size: clamp(14px, 13cqi, 23px); line-height: 1.1; letter-spacing: .02em;
+  font-size: calc(clamp(14px, 13cqi, 23px) * var(--text-scale, 1)); line-height: 1.1; letter-spacing: .02em;
   overflow-wrap: anywhere;
 }
 .horizon:has(.keeper-key) {

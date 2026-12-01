@@ -1,4 +1,6 @@
 export const festivalWords = {
+  journalTab: ['手帳','Journal'], shopTab: ['小舖','Shop'], mapTab: ['星圖','Atlas'],
+  next: ['下一檔預告','Coming next'], reward: ['獎勵','Reward'], progress: ['進度','Progress'], paid: ['已入帳','Awarded'],
   daily: ['今日委託','Daily requests'], milestones: ['祭典里程碑','Festival milestones'],
   shop: ['祭典小舖','Festival shop'], overview: ['祭典手帳','Festival journal'],
   ended: ['下次見','Until next time'], exchange: ['剩餘代幣已換成星砂','Leftover tokens exchanged for stardust'],

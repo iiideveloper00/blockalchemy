@@ -2,9 +2,10 @@ import { surfaceSvg } from './finishes'
 export { icon } from './icons'
 import { form } from '../core/shapes'
 import type { BestHand, Tile } from '../core/model'
-import { palette, glyphs } from './palette'
+import { palette, glyphs, forceMarks } from './palette'
 export { palette, glyphs } from './palette'
 export function handThumbnail(hand: BestHand, marks = true) {
+  marks ||= forceMarks
   const width = Math.sqrt(hand.board.length)
   const signs = [
     'm5 3 2 4H3z',
@@ -52,6 +53,7 @@ export function handThumbnail(hand: BestHand, marks = true) {
   return '<svg class="hand-thumb" viewBox="0 0 ' + width * 10 + ' ' + width * 10 + '" aria-hidden="true">' + squares + '</svg>'
 }
 export function tileSvg(t: Tile, mirror = false, marks = true, material = 0, marker?: import('../core/events/festival').Schedule['marker']) {
+  marks ||= forceMarks
   const s = form(t, mirror),
     p = palette[t.element]
   return (

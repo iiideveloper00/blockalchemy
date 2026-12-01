@@ -6,7 +6,7 @@ import puzzles from '../src/core/events/solstice/trials.json'
 import { activeAt, dailyTasks, earn, phaseAt, reconcile, redeem, ruleFor, wearPrize, type Program, type Schedule } from '../src/core/events/festival'
 import { chooseNode, draw, evaluate, newRun, place } from '../src/core/game'
 import { acceptRun, decodeChallenge, encodeChallenge, fromResult, verdict } from '../src/core/challenge'
-import { dayKey, RULES_VERSION, type Result } from '../src/core/model'
+import { dayKey, type Result } from '../src/core/model'
 import { encode, fresh } from '../src/core/profile'
 import { openTrial, replayTrial, solveTrial, trialStars, type Trial } from '../src/core/modes'
 import { Journal, saveKey } from '../src/core/journal'
@@ -40,7 +40,7 @@ describe('台灣活動日曆', () => {
         expect(item.id).toBeGreaterThanOrEqual(100); expect(prizes.has(item.id)).toBe(false); prizes.add(item.id)
         expect(words.items[item.id]).toHaveLength(2); expect(item.cost).toBeGreaterThan(0)
       }
-      for (const plate of [pack.banner,pack.workshop,pack.vista,...data.shop.map(item=>item.id)]) expect(existsSync('public' + asset(pack,plate))).toBe(true)
+      for (const plate of [pack.banner,pack.workshop,pack.vista,...(pack.routeArt?[pack.routeArt]:[]),...data.shop.map(item=>item.id)]) expect(existsSync('public' + asset(pack,plate))).toBe(true)
       const chapter = await loadPuzzles(pack)
       expect(chapter).toHaveLength(pack.trialCount)
       chapter.forEach((t,i) => {
@@ -60,7 +60,7 @@ describe('台灣活動日曆', () => {
     const now = Date.parse(time)
     expect(phaseAt(event,now)).toBe(expected)
     expect(!!activeAt([event],now)).toBe(expected === 'active')
-    expect(!!eventBanner(now)).toBe(expected === 'active')
+    expect(eventBanner(now).includes('data-end=')).toBe(expected === 'active')
     if (now === end-1 || now === end-60000) expect(countdown(event,now)).toMatch(/1分$/)
   })
   it('discovers the complete content pack by folder name', async () => {
@@ -143,7 +143,7 @@ describe('湯圓配方與相容性', () => {
     }
   })
   it('keeps the R12 recipe playable and unranked', () => {
-    const old = newRun(9); old.deal!.version=RULES_VERSION-1
+    const old = newRun(9); old.deal!.version=1
     chooseNode(old,old.route.rows[0].indexOf('small'))
     const token = encodeChallenge(fromResult(old,'月光',7)), invite=decodeChallenge(token)
     const r=acceptRun(invite)
