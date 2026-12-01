@@ -1,0 +1,107 @@
+export type Element = 0 | 1 | 2 | 3
+export type Enchant = 'foil' | 'glass' | 'blast' | 'rainbow' | 'feather' | 'mirror' | 'lead' | 'seed'
+export const enchants: Enchant[] = ['foil', 'glass', 'blast', 'rainbow', 'feather', 'mirror', 'lead', 'seed']
+export const potions = ['turn', 'hammer', 'redraw', 'bomb', 'sand', 'phoenix'] as const
+export type Potion = (typeof potions)[number]
+export const alchemists = ['apprentice', 'smith', 'merchant', 'witch', 'scholar', 'minimalist'] as const
+export type Alchemist = (typeof alchemists)[number]
+export const bosses = ['stone', 'mist', 'mirror', 'picky', 'heavy', 'drought', 'narrow', 'greedy'] as const
+export type Boss = (typeof bosses)[number]
+export type Gem = { element: Element | 4; piece: number; enchant?: Enchant; born: number; bar?: boolean }
+export type Piece = { id: number; shape: number; element: Element; enchant?: Enchant }
+export type Tile = Piece & { spin: number }
+export type Point = readonly [number, number]
+export type Relic = { id: number; charge: number; paid: number; temporary?: boolean }
+export type Offer = {
+  kind: 'relic' | 'add' | 'enchant' | 'remove' | 'potion'
+  id: number
+  cost: number
+  sold?: boolean
+  piece?: Piece
+}
+export type ScoreStep = { id: number; chips: number; mult: number; coins: number; charged: number }
+export type Result = {
+  chips: number
+  mult: number
+  score: number
+  lines: number[][]
+  removed: number[]
+  pure: number
+  triggers: number[]
+  coins: number
+  drop: number[]
+  trace?: ScoreStep[]
+}
+export type Run = {
+  seed: number
+  rng: number
+  hero: Alchemist
+  heat: number
+  daily: string
+  rule: number
+  round: number
+  phase: 'intro' | 'play' | 'shop' | 'lost' | 'won'
+  endReason: 'steps' | 'full' | ''
+  endless: boolean
+  deck: Piece[]
+  nextId: number
+  tray: (Tile | null)[]
+  board: (Gem | null)[]
+  relics: Relic[]
+  items: Potion[]
+  order: Boss[]
+  boss: Boss | null
+  picky: Element
+  gold: number
+  target: number
+  score: number
+  steps: number
+  turn: number
+  combo: number
+  misses: number
+  best: number
+  maxCombo: number
+  lines: number
+  pure: number
+  placements: number
+  total: number
+  peakGold: number
+  clears: number
+  spent: number
+  maxLines: number
+  bottles: number
+  owned: number[]
+  phoenix: boolean
+  shop: Offer[]
+  rerolls: number
+  reward: number
+  golden: number
+  pool: number[]
+  last: Result | null
+}
+export function hash(s: string) {
+  let n = 2166136261
+  for (const c of s) n = Math.imul(n ^ c.charCodeAt(0), 16777619)
+  return n >>> 0
+}
+export function random(s: { rng: number }) {
+  s.rng = (s.rng + 0x6d2b79f5) >>> 0
+  let x = s.rng
+  x = Math.imul(x ^ (x >>> 15), x | 1)
+  x ^= x + Math.imul(x ^ (x >>> 7), x | 61)
+  return ((x ^ (x >>> 14)) >>> 0) / 4294967296
+}
+export function pick<T>(s: { rng: number }, items: readonly T[]): T {
+  return items[Math.floor(random(s) * items.length)]
+}
+export function shuffle<T>(s: { rng: number }, src: readonly T[]) {
+  const arr = [...src]
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(random(s) * (i + 1))
+    ;[arr[i], arr[j]] = [arr[j], arr[i]]
+  }
+  return arr
+}
+export function dayKey(time = Date.now()) {
+  return new Date(time + 28800000).toISOString().slice(0, 10)
+}

@@ -1,0 +1,22 @@
+{
+  "name": "blockalchemy",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "node scripts/icons.mjs && tsc --noEmit && vite build && node scripts/precache.mjs",
+    "preview": "vite preview --host 0.0.0.0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "sim": "tsx scripts/sim.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "vite": "^7.2.0",
+    "vitest": "^3.2.4",
+    "typescript": "~5.9.3",
+    "tsx": "^4.20.0",
+    "playwright-core": "^1.56.0"
+  }
+}

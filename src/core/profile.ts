@@ -1,0 +1,241 @@
+import { basePool, level } from './game'
+import { alchemists, dayKey, hash, type Run } from './model'
+export type Settings = {
+  language: 'zh' | 'en'
+  speed: 1 | 2 | 4
+  music: number
+  sound: number
+  vibration: boolean
+  marks: boolean
+}
+export type Stats = {
+  runs: number
+  wins: number
+  level: number
+  best: number
+  combo: number
+  lines: number
+  placed: number
+  gold: number
+  pure: number
+  clears: number
+  spent: number
+  multi: number
+  potions: number
+}
+export type Daily = { day: string; progress: number[]; claimed: boolean[]; best: number }
+export type Profile = {
+  sand: number
+  heat: number
+  theme: number
+  themes: number[]
+  tutorial: boolean
+  stats: Stats
+  settings: Settings
+  heroes: number[]
+  achievements: number[]
+  seen: number[][]
+  daily: Daily
+}
+export type Save = {
+  version: 2
+  profile: Profile
+  run: Run | null
+  undo: Run | null
+  undoProfile: Profile | null
+  awarded: boolean
+  sandEarned: number
+  unlocks: string[]
+  prior: Stats | null
+}
+export const achievementRules: [keyof Stats, number][] = [
+  ['placed', 1],
+  ['lines', 1],
+  ['combo', 3],
+  ['clears', 1],
+  ['level', 2],
+  ['gold', 30],
+  ['lines', 30],
+  ['pure', 1],
+  ['multi', 2],
+  ['potions', 1],
+  ['best', 1000],
+  ['level', 4],
+  ['spent', 50],
+  ['combo', 7],
+  ['lines', 100],
+  ['pure', 10],
+  ['level', 6],
+  ['multi', 3],
+  ['best', 10000],
+  ['clears', 30],
+  ['placed', 1000],
+  ['level', 8],
+  ['wins', 1],
+  ['runs', 10],
+  ['best', 50000],
+  ['combo', 12],
+  ['wins', 5],
+]
+const blankStats = (): Stats => ({
+  runs: 0,
+  wins: 0,
+  level: 0,
+  best: 0,
+  combo: 0,
+  lines: 0,
+  placed: 0,
+  gold: 0,
+  pure: 0,
+  clears: 0,
+  spent: 0,
+  multi: 0,
+  potions: 0,
+})
+export function today(day = dayKey()): Daily {
+  return { day, progress: [0, 0, 0], claimed: [false, false, false], best: 0 }
+}
+export function fresh(day = dayKey()): Save {
+  return {
+    version: 2,
+    run: null,
+    undo: null,
+    undoProfile: null,
+    prior: null,
+    awarded: false,
+    sandEarned: 0,
+    unlocks: [],
+    profile: {
+      sand: 0,
+      heat: 0,
+      theme: 0,
+      themes: [0],
+      tutorial: false,
+      stats: blankStats(),
+      settings: { language: 'zh', speed: 1, music: 0.22, sound: 0.65, vibration: true, marks: true },
+      heroes: [0, 1],
+      achievements: [],
+      seen: [[], [], [], [0, 1]],
+      daily: today(day),
+    },
+  }
+}
+export function migrate(raw: string | null, day = dayKey()): Save {
+  const base = fresh(day)
+  if (!raw) return base
+  try {
+    const old = JSON.parse(raw)
+    if (!old || ![1, 2].includes(old.version)) return base
+    const p = old.profile ?? {}
+    const save = {
+      ...base,
+      ...old,
+      version: 2,
+      profile: {
+        ...base.profile,
+        ...p,
+        settings: { ...base.profile.settings, ...p.settings },
+        stats: { ...base.profile.stats, ...p.stats },
+      },
+    } as Save
+    if (!Array.isArray(save.profile.seen) || save.profile.seen.length !== 4)
+      save.profile.seen = base.profile.seen
+    if (
+      save.run &&
+      (!Array.isArray(save.run.board) ||
+        save.run.board.length !== 64 ||
+        !save.run.tray ||
+        !alchemists.includes(save.run.hero))
+    )
+      save.run = null
+    if (!save.run) save.undo = null
+    if (save.profile.daily?.day !== day) save.profile.daily = today(day)
+    return save
+  } catch {
+    return base
+  }
+}
+export const encode = (s: Save) => JSON.stringify(s)
+export function seen(p: Profile, group: number, id: number) {
+  if (id >= 0 && !p.seen[group].includes(id)) p.seen[group].push(id)
+}
+export const poolFor = (p: Profile) => [
+  ...basePool,
+  ...[6, 11, 17, 22].flatMap((a, i) => (p.achievements.includes(a) ? [38 + i] : [])),
+]
+export function missionGoals(day: string) {
+  const h = hash(day)
+  return [12 + (h % 7), 700 + (h % 4) * 150, 2 + (h % 2)]
+}
+export function metrics(r: Run): Stats {
+  return {
+    runs: 1,
+    wins: r.clears >= 24 ? 1 : 0,
+    level: level(r),
+    best: r.best,
+    combo: r.maxCombo,
+    lines: r.lines,
+    placed: r.placements,
+    gold: r.peakGold,
+    pure: r.pure,
+    clears: r.clears,
+    spent: r.spent,
+    multi: r.maxLines,
+    potions: r.bottles,
+  }
+}
+export function sync(s: Save, day = dayKey()) {
+  const r = s.run,
+    p = s.profile
+  if (!r) return
+  if (p.daily.day !== day) p.daily = today(day)
+  const prev = s.prior ?? blankStats(),
+    a = p.stats,
+    now = metrics(r)
+  for (const key of Object.keys(now) as (keyof Stats)[]) {
+    if (['level', 'best', 'combo', 'gold', 'multi'].includes(key)) a[key] = Math.max(a[key], now[key])
+    else a[key] += Math.max(0, now[key] - prev[key])
+  }
+  const d = p.daily
+  d.progress[0] += Math.max(0, r.lines - prev.lines)
+  d.progress[1] = Math.max(d.progress[1], r.last?.score ?? 0)
+  if (r.hero === 'smith' || r.daily) d.progress[2] = Math.max(d.progress[2], level(r))
+  if (r.daily === day) d.best = Math.max(d.best, r.total)
+  s.prior = now
+  achievementRules.forEach(([key, n], i) => {
+    if (a[key] >= n && !p.achievements.includes(i)) {
+      p.achievements.push(i)
+      s.unlocks.push('a' + i)
+    }
+  })
+  ;[a.gold >= 30, r.clears >= 12, a.best >= 10000, a.wins > 0].forEach((ok, i) => {
+    if (ok && !p.heroes.includes(i + 2)) {
+      p.heroes.push(i + 2)
+      s.unlocks.push('h' + (i + 2))
+    }
+  })
+  if (r.phase === 'won' && !r.daily) p.heat = Math.max(p.heat, Math.min(10, r.heat + 1))
+  if ((r.phase === 'won' || r.phase === 'lost') && !s.awarded) {
+    s.sandEarned = 2 + r.clears + (r.clears >= 24 ? 12 : 0)
+    p.sand += s.sandEarned
+    s.awarded = true
+  }
+}
+export function claim(p: Profile, i: number) {
+  const d = p.daily
+  if (i < 0 || i > 2 || d.claimed[i] || d.progress[i] < missionGoals(d.day)[i]) return false
+  d.claimed[i] = true
+  p.sand += 5
+  return true
+}
+export function selectTheme(p: Profile, i: number) {
+  if (![0, 1, 2].includes(i)) return false
+  if (!p.themes.includes(i)) {
+    const cost = i * 10
+    if (p.sand < cost) return false
+    p.sand -= cost
+    p.themes.push(i)
+  }
+  p.theme = i
+  return true
+}

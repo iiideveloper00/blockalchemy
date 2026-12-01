@@ -1,0 +1,142 @@
+import { calculate, canTurn, place, visible, roundLines, useItem } from './game'
+import { form, type Shape } from './shapes'
+import { buy, rollShop, sell, slots } from './shop'
+import { enchants, type Run } from './model'
+const counts = Array.from({ length: 256 }, (_, i) => i.toString(2).replaceAll('0', '').length)
+type Position = { x: number; y: number; drop: number[]; rows: [number, number][]; cols: [number, number][] }
+const positions = new WeakMap<Shape, Position[][]>()
+function options(s: Shape, narrow: boolean) {
+  let table = positions.get(s)
+  if (!table) {
+    table = [[], []]
+    for (let edge = 0; edge <= 1; edge++)
+      for (let y = edge; y + s.h <= 8 - edge; y++)
+        for (let x = edge; x + s.w <= 8 - edge; x++) {
+          const drop = s.cells.map(([dx, dy]) => (dy + y) * 8 + x + dx)
+          const cols = new Map<number, number>()
+          for (const i of drop) cols.set(i % 8, (cols.get(i % 8) || 0) + 1)
+          table[edge].push({ x, y, drop, rows: s.rows.map((m, k) => [y + k, m << x]), cols: [...cols] })
+        }
+    positions.set(s, table)
+  }
+  return table[+narrow]
+}
+export function bestMove(r: Run) {
+  const narrow = r.boss === 'narrow',
+    edge = +narrow,
+    size = 8 - edge * 2,
+    full = narrow ? 126 : 255
+  const masks = Array<number>(8).fill(0),
+    cols = Array<number>(8).fill(0),
+    lines = roundLines(r)
+  r.board.forEach((g, i) => {
+    if (g) {
+      masks[i >> 3] |= 1 << i % 8
+      cols[i % 8]++
+    }
+  })
+  let best: { index: number; x: number; y: number; spin: number } | null = null,
+    bestValue = -Infinity
+  for (let index = 0; index < 3; index++) {
+    const t = r.tray[index]
+    if (!t || !visible(r, index)) continue
+    for (let turn = 0; turn < (canTurn(r, t) ? 4 : 1); turn++) {
+      const tile = turn ? { ...t, spin: (t.spin + turn) % 4 } : t,
+        shape = form(tile, r.boss === 'mirror')
+      let plain: number | undefined
+      for (const p of options(shape, narrow)) {
+        let blocked = false
+        for (const [y, m] of p.rows)
+          if (masks[y] & m) {
+            blocked = true
+            break
+          }
+        if (blocked) continue
+        let fit = 0
+        let clears: number[][] | undefined
+        for (const [y, m] of p.rows) {
+          const v = masks[y] | m
+          if (v === full) (clears ??= []).push(lines[y - edge])
+          fit += counts[m] * (counts[masks[y]] + 0.45 * counts[m])
+          fit +=
+            1.6 *
+            (counts[(m << 1) & masks[y]] +
+              counts[(m >> 1) & masks[y]] +
+              Number(!!(m & (1 << edge))) +
+              Number(!!(m & (1 << (7 - edge)))))
+          fit +=
+            1.6 *
+            (counts[m & (y === edge ? full : masks[y - 1])] +
+              counts[m & (y === 7 - edge ? full : masks[y + 1])])
+        }
+        for (const [x, n] of p.cols) {
+          if (cols[x] + n === size) (clears ??= []).push(lines[size + x - edge])
+          fit += n * (cols[x] + n * 0.45)
+        }
+        const score = clears
+          ? calculate(r, tile, p.drop, clears).score
+          : (plain ??= calculate(r, tile, p.drop, []).score)
+        const value =
+          fit +
+          shape.cells.length * 3 +
+          Math.log2(1 + score) * 3 +
+          Math.min(r.target - r.score, score) * 0.055 +
+          (clears?.length || 0) * 58
+        if (value > bestValue) {
+          bestValue = value
+          best = { index, x: p.x, y: p.y, spin: tile.spin }
+        }
+      }
+    }
+  }
+  return best
+}
+const ranks = [
+  1, 4, 7, 8, 2, 14, 5, 5, 8, 7, 11, 1, 1, 6, 7, 6, 6, 8, 8, 4, 4, 10, 4, 4, 5, 3, 4, 5, 10, 7, 13, 6, 10, 8,
+  6, 5, 4, 8, 15, 11, 10, 6,
+]
+export function aiShop(r: Run, visit?: (r: Run) => void) {
+  let rolls = 0
+  do {
+    visit?.(r)
+    for (const o of r.shop.filter((o) => o.kind === 'relic').sort((a, b) => ranks[b.id] - ranks[a.id])) {
+      if (r.gold < o.cost) continue
+      if (r.relics.length >= slots(r)) {
+        let worst = -1
+        for (let i = 0; i < r.relics.length; i++)
+          if (!r.relics[i].temporary && (worst < 0 || ranks[r.relics[i].id] < ranks[r.relics[worst].id]))
+            worst = i
+        if (worst < 0 || ranks[r.relics[worst].id] >= ranks[o.id]) continue
+        sell(r, worst)
+      }
+      buy(r, r.shop.indexOf(o))
+    }
+    for (const o of r.shop) {
+      if (
+        o.kind === 'enchant' &&
+        r.gold >= o.cost + 8 &&
+        ['feather', 'seed', 'mirror', 'glass'].includes(enchants[o.id])
+      ) {
+        const p = r.deck.filter((p) => !p.enchant).sort((a, b) => b.shape - a.shape)[0]
+        if (p) buy(r, r.shop.indexOf(o), p.id)
+      }
+      if (o.kind === 'potion' && r.gold > 15 && [1, 2, 3, 5].includes(o.id)) buy(r, r.shop.indexOf(o))
+    }
+  } while (++rolls < 3 && r.gold > 18 && rollShop(r))
+}
+export function aiStep(r: Run) {
+  const m = bestMove(r)
+  if (m) {
+    r.tray[m.index]!.spin = m.spin
+    return place(r, m.index, m.x, m.y)!
+  }
+  for (const p of ['bomb', 'redraw', 'hammer', 'turn'] as const) {
+    const i = r.items.indexOf(p)
+    if (i < 0) continue
+    const occupied = r.board.findIndex(Boolean)
+    if (useItem(r, i, p === 'bomb' ? 27 : p === 'hammer' ? occupied : r.tray.findIndex(Boolean))) return true
+  }
+  r.phase = 'lost'
+  r.endReason = 'full'
+  return false
+}
