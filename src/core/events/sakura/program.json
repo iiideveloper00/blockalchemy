@@ -1,0 +1,44 @@
+{
+  "shop": [
+    {
+      "id": 120, "kind": "material", "cost": 12,
+      "etch": "M8 86Q22 65 35 62T57 40M28 67Q16 66 14 53Q26 55 28 67ZM52 44Q43 39 46 33L52 35L54 29Q64 31 59 42Q56 46 52 44ZM66 28Q64 18 72 17L74 21L79 19Q81 27 72 31Z"
+    },
+    {
+      "id": 121, "kind": "material", "cost": 18,
+      "etch": "M7 64Q30 52 48 63T90 59M10 75Q29 64 48 74T86 71M52 50Q61 44 58 30Q47 31 46 40L51 40Z"
+    },
+    {
+      "id": 122, "kind": "board", "cost": 22, "inks": ["#242733", "#3a3344", "#826375"],
+      "etch": "M3 29Q14 22 20 8M9 24Q6 13 11 12Q16 16 9 24ZM19 10Q21 2 27 3L26 6L29 7Q26 11 19 10ZM68 90Q74 75 81 75M80 76Q79 66 85 64L86 68L90 66Q91 74 80 76Z"
+    },
+    { "id": 123, "kind": "pot", "cost": 28 },
+    { "id": 124, "kind": "frame", "cost": 24 },
+    { "id": 125, "kind": "title", "cost": 16 }
+  ],
+  "music": {
+    "root": 293.66, "pulse": 380, "voice": "sine", "partial": [3, 0.28, 0.12],
+    "phrase": [4, 7, 9, -1, 7, 4, 2, -1, 4, 7, 14, 12, 9, -1, 7, -1, 9, 12, 14, -1, 12, 9, 7, 4, 2, -1, 7, 4, 2, 0, -1, -1],
+    "bass": [0, 7]
+  },
+  "daily": [
+    { "metric": "drops", "goal": 4, "reward": 5 },
+    { "metric": "placed", "goal": 12, "reward": 4 },
+    { "metric": "lines", "goal": 4, "reward": 6 },
+    { "metric": "drops", "goal": 8, "reward": 8 },
+    { "metric": "placed", "goal": 20, "reward": 6 },
+    { "metric": "chains", "goal": 1, "reward": 7 }
+  ],
+  "milestones": [
+    { "metric": "placed", "goal": 5, "reward": 3 },
+    { "metric": "drops", "goal": 4, "reward": 4 },
+    { "metric": "lines", "goal": 5, "reward": 5 },
+    { "metric": "placed", "goal": 24, "reward": 6 },
+    { "metric": "chains", "goal": 1, "reward": 7 },
+    { "metric": "drops", "goal": 18, "reward": 9 },
+    { "metric": "lines", "goal": 20, "reward": 10 },
+    { "metric": "placed", "goal": 72, "reward": 12 },
+    { "metric": "chains", "goal": 4, "reward": 15 },
+    { "metric": "drops", "goal": 64, "reward": 18 }
+  ]
+}

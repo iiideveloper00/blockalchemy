@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+<defs>
+<linearGradient id="petalTint" x1="0" y1="0" x2=".3" y2="1"><stop stop-color="#fff2df"/><stop offset=".56" stop-color="#f8c3c9"/><stop offset="1" stop-color="#d87898"/></linearGradient>
+<path id="petal" d="M0 .7C-2.5-.4-6-5.8-4.2-9.2Q-2.8-11.8-.5-8.6Q2.7-12 4.3-9.2C6.4-6.1 3.2-.9 0 .7Z" fill="url(#petalTint)" stroke="#bc6b85" stroke-width=".48"/>
+<g id="flower"><use href="#petal" transform="translate(0 0) rotate(0) scale(1)"/><use href="#petal" transform="translate(0 0) rotate(72) scale(1)"/><use href="#petal" transform="translate(0 0) rotate(144) scale(1)"/><use href="#petal" transform="translate(0 0) rotate(216) scale(1)"/><use href="#petal" transform="translate(0 0) rotate(288) scale(1)"/><circle r="2.15" fill="#aa586b"/><path transform="rotate(0)" d="m0 0 .2-3.8" stroke="#f7c77e" stroke-width=".55"/><circle transform="rotate(0)" cy="-3.8" r=".7" fill="#ffe8a7"/><path transform="rotate(72)" d="m0 0 .2-3.8" stroke="#f7c77e" stroke-width=".55"/><circle transform="rotate(72)" cy="-3.8" r=".7" fill="#ffe8a7"/><path transform="rotate(144)" d="m0 0 .2-3.8" stroke="#f7c77e" stroke-width=".55"/><circle transform="rotate(144)" cy="-3.8" r=".7" fill="#ffe8a7"/><path transform="rotate(216)" d="m0 0 .2-3.8" stroke="#f7c77e" stroke-width=".55"/><circle transform="rotate(216)" cy="-3.8" r=".7" fill="#ffe8a7"/><path transform="rotate(288)" d="m0 0 .2-3.8" stroke="#f7c77e" stroke-width=".55"/><circle transform="rotate(288)" cy="-3.8" r=".7" fill="#ffe8a7"/><circle r=".9" fill="#ffdf91"/></g>
+<g id="leaf"><path d="M0 0Q0-8 14-10Q14-1 0 0Z" fill="#678d7c"/><path d="m1-1 10-7" fill="none" stroke="#a9baa0" stroke-width=".65"/></g>
+<g id="bud"><path d="M0 0C-5-2-6-7-3-9Q2-9 2-4Z" fill="#e29bb0" stroke="#98586c" stroke-width=".6"/><path d="M-3-4 0 0l2-5" fill="#886574"/></g>
+<pattern id="grid" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 7V0h7" fill="none" stroke="#9d798c" stroke-width=".9"/></pattern>
+<linearGradient id="brass" x2=".8" y2="1"><stop stop-color="#fff1bc"/><stop offset=".4" stop-color="#cead83"/><stop offset=".75" stop-color="#9d795d"/><stop offset="1" stop-color="#eaca94"/></linearGradient>
+</defs>
+<path d="m8 32 57-19 24 42v8L33 85 8 42Z" fill="#4e4353" stroke="#cfb293" stroke-linejoin="round"/><g transform="matrix(1 -.34 .46 .77 9 34)"><rect width="56" height="56" rx="2.5" fill="#373342" stroke="url(#brass)" stroke-width="3"/><path d="M0 0h56v56H0z" fill="url(#grid)"/><path d="M4 44Q19 39 22 31T40 15m-19 17q9-3 15-1" fill="none" stroke="#c4958d" stroke-width="1.3"/><use href="#flower" transform="translate(12 40) rotate(8) scale(0.35)"/>
+<use href="#flower" transform="translate(26 26) rotate(26) scale(0.43)"/>
+<use href="#flower" transform="translate(35 31) rotate(-12) scale(0.3)"/><use href="#petal" transform="translate(43 15) rotate(63) scale(0.5)"/>
+<use href="#petal" transform="translate(44 37) rotate(85) scale(0.45)"/>
+<use href="#petal" transform="translate(33 47) rotate(114) scale(0.35)"/></g><use href="#petal" transform="translate(56 16) rotate(40) scale(0.68)"/>
+<use href="#petal" transform="translate(40 22) rotate(15) scale(0.5)"/>
+</svg>

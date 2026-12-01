@@ -1,0 +1,14 @@
+{
+  "name": ["春櫻煉金祭", "Sakura Alchemy Festival"],
+  "chapter": ["花信星圖", "Blossom Almanac"],
+  "currency": ["櫻花瓣", "Cherry petals"],
+  "rule": ["在冒險或每日挑戰中消除櫻花標記格，每格收一片櫻花瓣。", "Clear a petal-marked cell in Adventure or Daily to collect one cherry petal."],
+  "items": {
+    "120": ["櫻花琉璃", "Blossom Glass"],
+    "121": ["春水流紋", "Ripple Glaze"],
+    "122": ["花雨棋盤", "Petal Rain"],
+    "123": ["櫻木鍋", "Cherrywood Pot"],
+    "124": ["花冠頭像框", "Blossom Crown"],
+    "125": ["候花人", "Blossom Keeper"]
+  }
+}
