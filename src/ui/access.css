@@ -38,6 +38,9 @@
 [data-high-contrast] :is(.bar,.gamebar,.hud,.inventory,.mode-tools,#equation,.feast-tile b,.feast-clock) {background:#070d16;color:white}
 [data-high-contrast] .studio-launch .start-card strong {color:#141419}
 .pref-preview .sample-tray i {color:#131825}
+.about-game p {display:flex;align-items:baseline;gap:10px}
+.about-game p svg {flex:none;align-self:flex-start;color:var(--gold)}
+.about-game a {color:var(--text)}
 .view.v-trial > footer:has([data-act="challenge"]) {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px 44px;align-items:stretch;gap:5px}
 .v-trial footer :is(.btn,.primary) {padding-inline:4px;letter-spacing:normal;line-height:1.15}
 [data-left-hand] .view > footer > .primary:only-child {align-self:flex-start;width:80%}

@@ -1,8 +1,9 @@
 import { lastHighlight, type Save } from '../core/profile'
+import { version } from '../../package.json'
 import { statKeys } from '../i18n/ui'
 import { palette, glyphs } from '../render/palette'
 import { icon } from '../render/icons'
-import { bar, btn, fmt, row, set, tr } from './common'
+import { bar, btn, fmt, ib, row, set, tr } from './common'
 
 export function settings(s: Save, backup = false) {
   const st = s.profile.settings
@@ -24,12 +25,18 @@ export function settings(s: Save, backup = false) {
     '<span class="sample-tray">' + palette.slice(0,4).map(([light,mid],i) =>
       '<i style="background:linear-gradient(145deg,' + light + ',' + mid + ')">' + (marks ? glyphs[i] : '') + '</i>').join('') +
     '</span><strong>128</strong></div>'
-  return bar(tr('settings')) + '<main class="preferences">' + preview + '<div class="pref-grid">' +
+  return bar(tr('settings'), 'back', ib('about', 'info', tr('about'))) + '<main class="preferences">' + preview + '<div class="pref-grid">' +
     toggle('leftHand') + toggle('largeText') + toggle('highContrast') + option('colors',tr(st.colors)) +
     option('marks',tr(marks ? 'on' : 'off'),marks,st.colors !== 'standard') + option('haptic',tr(st.vibration)) +
     toggle('reducedMotion') + option('speed',st.speed + '×') + option('lang',tr('languageName')) +
     btn('learn',icon('book',16) + tr('learn'),'btn') + '</div><div class="volume-pair">' + range('music') + range('sound') + '</div>' +
     (backup ? btn('backup',icon('rotate') + tr('backup'),'btn') : '') + '</main>'
+}
+export function about() {
+  return '<div class="about-game">' + row(tr('version'), version) +
+    '<p>' + icon('wand') + tr('aboutCraft') + '</p><p>' + icon('lock') + tr('aboutPrivacy') + '</p>' +
+    '<a class="btn" href="https://github.com/iiideveloper00/blockalchemy" target="_blank" rel="noopener noreferrer">' +
+    icon('chain') + tr('aboutSource') + '</a></div>'
 }
 export function stats(s: Save) {
   const p = s.profile

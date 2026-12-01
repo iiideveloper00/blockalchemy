@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "node scripts/icons.mjs && tsc --noEmit && vite build && node scripts/precache.mjs",
+    "build": "node scripts/icons.mjs && tsx scripts/social-card.ts && tsc --noEmit && vite build && node scripts/precache.mjs && tsx scripts/verify-social.ts",
+    "qa:social": "tsx scripts/verify-social.ts",
+    "qa:store": "tsx scripts/store-qa.ts",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
     "qa:first-minute": "tsx scripts/first-minute.ts",
@@ -30,11 +32,12 @@
     "qrcode-generator": "^2.0.4"
   },
   "devDependencies": {
+    "@resvg/resvg-wasm": "2.6.2",
     "@types/node": "^24.0.0",
-    "vite": "^7.2.0",
-    "vitest": "^3.2.4",
-    "typescript": "~5.9.3",
+    "playwright-core": "^1.56.0",
     "tsx": "^4.20.0",
-    "playwright-core": "^1.56.0"
+    "typescript": "~5.9.3",
+    "vite": "^7.2.0",
+    "vitest": "^3.2.4"
   }
 }

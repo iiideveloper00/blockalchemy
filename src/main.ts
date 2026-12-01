@@ -1347,6 +1347,9 @@ function action(a: string, n: number) {
       lessonBack = true
       startTraining()
       break
+    case 'about':
+      sheet(tr('about'), preferences.about(), '', 'info')
+      break
     case 'skip':
       afterLesson()
       break

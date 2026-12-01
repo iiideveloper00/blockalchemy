@@ -1,0 +1,41 @@
+# 方塊煉金術 · Blockalchemy
+
+## 繁體中文（台灣）
+
+**短描述**
+
+拖動寶石方塊，在煉金鍋裡連線。用觸媒改寫規則，或寄一封挑戰書，看好友能用同一副方塊煉出多少分。
+
+**長描述**
+
+鍋底只差一格就能連成一排。現在補上，還是留給下一塊，賭一次橫直同消？把托盤上的寶石拖進鍋裡，每填滿一行或一列就能煉成。連擊接得越久，這一手的倍率就越高。
+
+帶著喜歡的煉金師闖八層冒險。到商店替常用的方塊附魔，挑一件能讓整袋方塊變強的觸媒。走到鍋主面前，還得看清這一關的規則。想換個節奏，九張星圖藏著九十道固定殘局；月夜慢煉則可以慢慢擺，聽著音樂找下一個落點。
+
+每日挑戰讓大家從同一組方塊與規則起步。把挑戰書傳給好友，讓對方試試你的這一局，結算時就能逐關比分。遇上限時祭典，還能解當季試煉、收集工坊外觀。
+
+支援拖曳、點放與左手排列。將遊戲加入主畫面，首次載入完成後即可離線遊玩。每一步都會自動存到裝置，下次回來可以接著煉。
+
+**關鍵字**　方塊、益智、連線消除、煉金、牌組構築、策略、單人、離線遊戲、好友挑戰
+
+**建議分類**　遊戲／益智，次分類為策略。
+
+## English
+
+**Short description**
+
+Fit gems, clear lines, and challenge a friend to beat your alchemy run.
+
+**Long description**
+
+Your cauldron is one gem short of a full row. Fill it now, or leave room for a piece that could clear a row and a column at once? Drag a shape from your tray into the pot. Every full line disappears, and each clear builds your combo.
+
+Take an alchemist on an eight-floor adventure. Enchant a favorite shape at the shop or buy a relic that changes how your whole bag scores. Each keeper brings a new rule to the board. For a different pace, solve 90 puzzles across nine star charts, or settle into a moonlit session with no move limit.
+
+The daily challenge gives everyone the same starting recipe. Send a friend a challenge link and see what they can do with your run, then compare scores stage by stage. Seasonal festivals bring their own puzzles and workshop keepsakes.
+
+Drag pieces or tap to place them, and switch to a left-handed layout if you like. Add Blockalchemy to your home screen for offline play after the first full load. Each move is saved on your device so you can pick up where you left off.
+
+**Keywords**　block puzzle, line clear, alchemy, deck building, strategy, solo, offline, daily challenge
+
+**Suggested category**　Games / Puzzle, with Strategy as a secondary category.

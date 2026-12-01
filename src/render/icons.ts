@@ -1,4 +1,5 @@
 const paths: Record<string, string> = {
+  info: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 11v6m-1.5 0h3M12 7h.01',
   duel: 'm3 3 4 1 11 13-2 2L4 7Zm18 0-1 4-5 5-2-2 4-6ZM9 14l2 2-4 4-2-2zm5 5 5-5m-14 0 5 5m6-1 4 4M7 18l-4 4',
   ghost: 'M4 20V11a8 8 0 0 1 16 0v9l-4-2-4 3-4-3Zm4-9h1m6 0h1',
   addHome: 'M3 3h18v18H3zM7 12h10m-5-5v10',

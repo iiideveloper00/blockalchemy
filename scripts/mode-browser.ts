@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-export async function localBrowser(worker: 1 | 2, port: number) {
+export async function localBrowser(worker: 1 | 2, port: number, deviceScaleFactor = 1) {
   const root = resolve('E:/claude_1000/遊戲/blockalchemy')
   assert.equal(resolve('.').toLowerCase(), root.toLowerCase())
   const temp = resolve(root, '.qa/browser-temp')
@@ -17,7 +17,7 @@ export async function localBrowser(worker: 1 | 2, port: number) {
       viewport: { width: 390, height: 844 },
       hasTouch: true,
       isMobile: true,
-      deviceScaleFactor: 1,
+      deviceScaleFactor,
       args: ['--disable-breakpad', '--disable-crash-reporter', '--no-first-run'],
     },
   )
