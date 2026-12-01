@@ -185,7 +185,7 @@
   animation: keeper-breath 3.6s ease-in-out infinite alternate;
   transform-origin: center bottom;
 }
-.keeper-figure svg {
+.keeper-key > .keeper-figure > svg {
   width: 100%;
   height: 100%;
   filter: drop-shadow(0 2px 2px #132334);

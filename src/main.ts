@@ -2,6 +2,20 @@ import './ui/style.css'
 import './ui/atlas.css'
 import './ui/gallery.css'
 import './ui/battle.css'
+import './ui/modes.css'
+import { modeBoard, trialAtlas, trialRules } from './ui/modes'
+import {
+  newZen,
+  openTrial,
+  replayTrial,
+  solveTrial,
+  spendHint,
+  trialMove,
+  trialStars,
+  zenMove,
+} from './core/modes'
+import { trialCatalog } from './core/trialCatalog'
+import { SaveJournal } from './core/storage'
 import * as gallery from './ui/gallery'
 import { walls, wallDetail, prizeText } from './ui/collections'
 import { labelled, relicRecipe } from './ui/illustrations'
@@ -22,12 +36,9 @@ import {
   claim,
   loginRewards,
   masteryLevel,
-  encode,
   endlessFloor,
   endlessScore,
-  fresh,
   metrics,
-  migrate,
   poolFor,
   seen,
   selectTheme,
@@ -64,13 +75,11 @@ import { Board } from './render/board'
 import { icon, relicIcon, tileSvg } from './render/art'
 import * as v from './ui/views'
 import { btn, fmt, set, tr, txt, type Screen } from './ui/views'
-const storageKey = 'blockalchemy.save'
-let save: Save
-try {
-  save = migrate(localStorage.getItem(storageKey))
-} catch {
-  save = fresh()
-}
+const journal = new SaveJournal(() => localStorage)
+let save: Save = journal.load()
+let chapter = Math.floor((save.modes.trial?.id ?? 0) / 10)
+let trialRun: Run | null = null
+const currentTrial = () => trialCatalog[save.modes.trial!.id]
 const app = document.querySelector<HTMLElement>('#app')!
 const synth = new Synth()
 app.innerHTML =
@@ -108,7 +117,14 @@ let toastClock: ReturnType<typeof setTimeout> | undefined,
 let pendingUpdate: ServiceWorker | null = null,
   updated = false,
   saveError = false
-const getRun = () => (screen === 'tutorial' ? training : save.run)
+const getRun = () =>
+  screen === 'trial'
+    ? trialRun
+    : screen === 'zen'
+      ? save.modes.zen
+      : screen === 'tutorial'
+        ? training
+        : save.run
 function notify(msg: string) {
   toast.textContent = msg
   toast.classList.add('show')
@@ -116,13 +132,8 @@ function notify(msg: string) {
   toastClock = setTimeout(() => toast.classList.remove('show'), 2200)
 }
 function persist() {
-  try {
-    localStorage.setItem(storageKey, encode(save))
-    saveError = false
-  } catch {
-    saveError = true
-    notify(tr('saveFail'))
-  }
+  saveError = !journal.write(save)
+  if (saveError) notify(tr(journal.issue ?? 'saveFail'))
 }
 function track() {
   const r = save.run
@@ -204,7 +215,10 @@ function drawUI() {
   document.title = tr('title') + ' · Blockalchemy'
   const onJourney =
     r && ['route', 'reward', 'camp', 'event', 'play', 'shop', 'intro', 'tutorial', 'clear'].includes(screen)
-  synth.scene(onJourney ? Math.floor(r.round / 3) : -1, !!r?.boss && ['intro', 'play'].includes(screen))
+  synth.scene(
+    screen === 'zen' ? -2 : screen === 'trial' ? chapter : onJourney ? Math.floor(r.round / 3) : -1,
+    !!r?.boss && ['intro', 'play'].includes(screen),
+  )
   synth.sound = p.settings.sound
   synth.music = p.settings.music
   screenEl.className = 'view v-' + screen
@@ -213,6 +227,13 @@ function drawUI() {
   screenEl.dataset.keeper = screen === 'play' ? r?.boss || '' : ''
   let html = ''
   switch (screen) {
+    case 'trials':
+      html = trialAtlas(chapter, save.modes)
+      break
+    case 'trial':
+    case 'zen':
+      html = modeBoard(r!, screen === 'trial' ? currentTrial() : null, save.modes, p.settings.marks)
+      break
     case 'home':
       html = gallery.home(save, p.preferredHero ?? 0)
       break
@@ -249,7 +270,7 @@ function drawUI() {
       html = gallery.result(save, r!)
       break
     case 'settings':
-      html = v.settings(save)
+      html = v.settings(save, !!journal.backup())
       break
     case 'bag':
       html = v.bar(tr('bag')) + '<div class="scroll">' + v.pouch(r!, '', p.settings.marks) + '</div>'
@@ -279,7 +300,16 @@ function drawUI() {
   heatGlow(screen === 'play' || screen === 'tutorial' ? r!.combo : 0)
   const el = document.querySelector<HTMLCanvasElement>('#board')
   if (el && r) {
-    board = new Board(el, r, p.theme, p.settings.marks, screen === 'tutorial' ? lessonDrops[lessonStep] : [])
+    const hint = screen === 'trial' ? save.modes.trial?.hint : undefined
+    const hintCells = hint !== undefined && r.tray[0] ? evaluate(r, r.tray[0], hint % 8, hint >> 3).drop : []
+    board = new Board(
+      el,
+      r,
+      p.theme,
+      p.settings.marks,
+      screen === 'tutorial' ? lessonDrops[lessonStep] : hintCells,
+    )
+    if (hintCells.length) screenEl.querySelector('#hint')!.textContent = tr('hintShown')
   }
   if (selected >= 0) board?.select(r?.tray[selected] ?? undefined)
   if (selected >= 0) {
@@ -663,6 +693,103 @@ function action(a: string, n: number) {
   const r = getRun(),
     p = save.profile
   switch (a) {
+    case 'trials':
+      go('trials')
+      break
+    case 'chapterNext':
+    case 'chapterPrev':
+      chapter = (chapter + (a === 'chapterNext' ? 1 : 5)) % 6
+      drawUI()
+      break
+    case 'openTrial':
+    case 'trialReset': {
+      const id = a === 'trialReset' ? save.modes.trial!.id : n
+      const t = trialCatalog[id]
+      if (a === 'trialReset' || save.modes.trial?.id !== id) save.modes.trial = { id, moves: [] }
+      chapter = Math.floor(id / 10)
+      trialRun = save.modes.trial!.moves.length ? replayTrial(t, save.modes.trial!.moves) : openTrial(t)
+      persist()
+      go('trial')
+      break
+    }
+    case 'trialGuide':
+      sheet(tr('trials'), '<p>' + tr('trialHelp') + '</p><p>' + tr('hintHelp') + '</p>', '', 'compass')
+      break
+    case 'modeInfo':
+      sheet(
+        tr(screen === 'trial' ? 'trials' : 'zen'),
+        screen === 'trial'
+          ? trialRules(currentTrial()) + '<p>' + tr('hintHelp') + '</p>'
+          : '<p>' + tr('zenHelp') + '</p>',
+      )
+      break
+    case 'trialHint': {
+      const attempt = save.modes.trial!
+      if (attempt.hint === undefined) {
+        const t = currentTrial()
+        const cell = attempt.moves.every((c, i) => c === t.solution[i])
+          ? t.solution[r!.turn]
+          : solveTrial(t, r!)?.[0]
+        if (cell === undefined) {
+          notify(tr('deadPath'))
+          break
+        }
+        const sandBefore = p.sand
+        if (!spendHint(save.modes, p, dayKey())) {
+          notify(tr('noDust'))
+          break
+        }
+        if (save.undoProfile && p.sand !== sandBefore) {
+          if (save.undoProfile.sand > 0) save.undoProfile.sand--
+          else invalidateUndo()
+        }
+        attempt.hint = cell
+        persist()
+      }
+      selected = 0
+      drawUI()
+      break
+    }
+    case 'zen':
+      save.modes.zen ??= newZen(crypto.getRandomValues(new Uint32Array(1))[0])
+      persist()
+      go('zen')
+      break
+    case 'zenSummary':
+      sheet(
+        tr('zenRecord'),
+        v.row(tr('peakCombo'), fmt(r!.maxCombo)) + v.row(tr('lineTotal'), fmt(r!.lines)),
+        btn('close', tr('continue'), 'primary') + btn('zenEnd', tr('zenFinish'), 'textbtn'),
+        'moon',
+      )
+      break
+    case 'zenEnd':
+      save.modes.zen = null
+      persist()
+      go('home')
+      break
+    case 'backup':
+      sheet(
+        tr('backup'),
+        '<p>' + tr('backupConfirm') + '</p>',
+        btn('restoreBackup', tr('confirm'), 'primary') + btn('close', tr('cancel'), 'textbtn'),
+      )
+      break
+    case 'restoreBackup': {
+      const restored = journal.restore()
+      if (!restored) {
+        notify(tr('saveFail'))
+        break
+      }
+      save = restored
+      hero = save.profile.preferredHero ?? 0
+      chapter = Math.floor((save.modes.trial?.id ?? 0) / 10)
+      trialRun = null
+      previous = 'home'
+      go('home')
+      notify(tr('restored'))
+      break
+    }
     case 'close':
       close()
       break
@@ -682,7 +809,7 @@ function action(a: string, n: number) {
       go('home')
       break
     case 'back':
-      go(screen === 'settings' || screen === 'bag' ? previous : 'home')
+      go(screen === 'trial' ? 'trials' : screen === 'settings' || screen === 'bag' ? previous : 'home')
       break
     case 'tasks':
     case 'codex':
@@ -1208,6 +1335,40 @@ function dropAt(index: number, x: number, y: number) {
     oldScore = r.score,
     oldCombo = r.combo,
     tut = screen === 'tutorial'
+  if (screen === 'trial' || screen === 'zen') {
+    const zen = screen === 'zen'
+    const calm = zen ? zenMove(r, index, x, y) : null
+    const res = zen ? calm!.res : trialMove(currentTrial(), r, y * 8 + x)!
+    if (!zen) {
+      const attempt = save.modes.trial!
+      attempt.moves.push(y * 8 + x)
+      delete attempt.hint
+      save.modes.stars[attempt.id] = Math.max(save.modes.stars[attempt.id], trialStars(currentTrial(), r))
+    }
+    persist()
+    selected = -1
+    for (const i of res.drop) before[i] = { ...t, piece: t.id, born: r.turn - 1 }
+    const reduced =
+      save.profile.settings.reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches
+    const duration = reduced ? 30 : zen ? 850 : 330
+    synth.play(zen ? 'rest' : res.lines.length ? 'clear' : 'place', r.combo)
+    if (calm?.released.length) notify(tr('zenRest'))
+    board!.preview()
+    board!.effect(
+      calm?.released.length ? { ...res, removed: [...res.removed, ...calm.released] } : res,
+      before,
+      duration,
+      zen,
+    )
+    const finish = () => {
+      clearTimeout(clock)
+      anim = null
+      drawUI()
+    }
+    const clock = setTimeout(finish, duration)
+    anim = { end: finish }
+    return true
+  }
   if (tut && y * 8 + x !== lessonDrops[lessonStep][0]) {
     notify(tr('aimGap'))
     return false
@@ -1305,7 +1466,11 @@ function project(e: PointerEvent, d: Drag) {
   if (valid) {
     const res = evaluate(r, t, d.x, d.y)
     board!.preview(t, res)
-    est.textContent = res.lines.length ? tr('lineScore') + ' +' + fmt(res.score) : ''
+    est.textContent = res.lines.length
+      ? screen === 'zen'
+        ? tr('lineTotal') + ' +' + res.lines.length
+        : tr('lineScore') + ' +' + fmt(res.score)
+      : ''
   } else {
     board!.preview()
     est.textContent = ''
@@ -1471,7 +1636,12 @@ app.addEventListener('click', (e) => {
         const res = evaluate(r, piece, pos.x, pos.y)
         tapPreview = { ...pos, hit, cells: res.drop }
         board.preview(piece, res)
-        screenEl.querySelector('#estimate')!.textContent = '+' + fmt(res.score)
+        screenEl.querySelector('#estimate')!.textContent =
+          screen === 'zen'
+            ? res.lines.length
+              ? tr('lineTotal') + ' +' + res.lines.length
+              : ''
+            : '+' + fmt(res.score)
         screenEl.querySelector('#hint')!.textContent = tr('confirmTap')
       }
     }
@@ -1567,3 +1737,4 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     .catch(() => {})
 }
 drawUI()
+if (journal.issue) notify(tr(journal.issue))

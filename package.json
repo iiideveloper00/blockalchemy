@@ -9,7 +9,10 @@
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "sim": "tsx scripts/sim.ts"
+    "sim": "tsx scripts/sim.ts",
+    "fuzz": "tsx scripts/fuzz.ts",
+    "trials": "tsx scripts/trials.ts",
+    "monkey": "tsx scripts/monkey.ts"
   },
   "dependencies": {
     "qrcode-generator": "^2.0.4"

@@ -251,22 +251,21 @@ function frame(size: number, content: string) {
     '</svg>'
   )
 }
-function plate(p: Plate, size: number) {
+function plateDrawing(p: Plate) {
   const [tone, body, light, etch] = p
-  return frame(
-    size,
+  return (
     oval(32, 55, 24, 3.2, '#10202b77') +
-      group('translate(0 1.3)', path(body, ink, ink, 1.6)) +
-      path(body, tone, ink, 1.15) +
-      path(body, 'url(#plate-enamel)') +
-      path(body, 'url(#hatching)').replace('<path', '<path opacity=".26"') +
-      path(light, '#e5d6ae', ink, 0.85) +
-      path(light, 'url(#plate-metal)') +
-      group('translate(.15 .8)', path(etch, 'none', '#ffe8ac99', 1)) +
-      path(etch, 'none', ink, 1.33),
+    group('translate(0 1.3)', path(body, ink, ink, 1.6)) +
+    path(body, tone, ink, 1.15) +
+    path(body, 'url(#plate-enamel)') +
+    path(body, 'url(#hatching)').replace('<path', '<path opacity=".26"') +
+    path(light, '#e5d6ae', ink, 0.85) +
+    path(light, 'url(#plate-metal)') +
+    group('translate(.15 .8)', path(etch, 'none', '#ffe8ac99', 1)) +
+    path(etch, 'none', ink, 1.33)
   )
 }
-export const landmarkArt = (kind: NodeKind, size: number) => plate(landmarks[kind], size)
+export const landmarkArt = (kind: NodeKind, size: number) => frame(size, plateDrawing(landmarks[kind]))
 // Distinct regalia extends each silhouette beyond the mask.
 const regalia = [
   'M3 52 8 37 4 30 12 15 16 22 11 38 16 53Z M48 51l5-20 7 11-2 10Z',
@@ -301,7 +300,7 @@ const keeperInlay = [
   'm35 24 8-2 4 3-6 3Z',
 ]
 export function keeperArt(id: number, size: number) {
-  const face = plate(faces[id], 64)
+  const face = plateDrawing(faces[id])
   const tone = faces[id][0]
   const detail =
     path(regalia[id], tone, ink, 1.35) +
@@ -324,14 +323,12 @@ export function keeperArt(id: number, size: number) {
           0.72,
         ) +
         path('M12 46q9-5 10-16m4-7q3-9 13-10m-6 32-2 5m8-9 1 6', 'none', '#e5d6c4', 0.85) +
-        path(
-          'M7 51q-6 4-4 6 10 4 19-1 13-6 23 0 7 5 15-2-1 7-11 6-9-6-21-1-13 5-25 0-5-3 4-8Z',
-          '#a8c1ca99',
-        )
+        path('M7 51q-6 4-4 6 10 4 19-1 13-6 23 0 7 5 15-2-1 7-11 6-9-6-21-1-13 5-25 0-5-3 4-8Z', '#a8c1ca99')
       : ''
-  return keeperFigure(id, face.replace('</svg>', detail + mist + ornament + '</svg>'), size)
+  // The face and body share one SVG viewport so a drop shadow is rasterized only once.
+  return keeperFigure(id, face + detail + mist + ornament, size)
 }
-export const eventArt = (id: number, size: number) => plate(encounterPlates[id], size)
+export const eventArt = (id: number, size: number) => frame(size, plateDrawing(encounterPlates[id]))
 export const heroArt = figure
 
 // A wide engraved landscape forms the horizon behind each encounter's illustrated subject.

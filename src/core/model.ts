@@ -121,6 +121,8 @@ export type Route = {
   enchant: Enchant
 }
 export type Run = {
+  /** In a trial only the engraved sockets accept new pieces. */
+  sockets?: string
   route: Route
   cellBonus: number
   nextSteps: number

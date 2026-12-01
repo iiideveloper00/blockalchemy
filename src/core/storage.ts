@@ -1,0 +1,278 @@
+import { decodeSave, encode, fresh, type Profile, type Save } from './profile'
+import { alchemists, bosses, dayKey, enchants, potions, type Piece, type Run } from './model'
+import { newRun } from './game'
+import { relics } from './relics'
+import { shapes } from './shapes'
+import { trialCatalog } from './trialCatalog'
+import { replayTrial } from './modes'
+
+type Store = { getItem(key: string): string | null; setItem(key: string, value: string): void }
+type Issue = 'newerSave' | 'corruptSave' | 'recovered' | 'saveFail'
+export const saveKey = 'blockalchemy.save'
+export const backupKey = saveKey + '.backup'
+const idx = (n: number, length: number) => Number.isInteger(n) && n >= 0 && n < length
+const list = <T>(values: T[], test: (v: T) => boolean) => Array.isArray(values) && values.every(test)
+const ints = (values: number[], length: number) => list(values, (v) => idx(v, length))
+const finite = (v: number) => typeof v === 'number' && Number.isFinite(v)
+function primitives(shape: object, data: object) {
+  if (!data || typeof data !== 'object') return false
+  return Object.entries(shape).every(([key, sample]) => {
+    const value = (data as Record<string, unknown>)[key]
+    return typeof sample === 'number'
+      ? typeof value === 'number' && Number.isFinite(value)
+      : typeof sample === 'boolean' || typeof sample === 'string'
+        ? typeof value === typeof sample
+        : true
+  })
+}
+const reference = fresh()
+const model = newRun(0)
+const piece = (p: Piece) =>
+  !!p &&
+  Number.isInteger(p.id) &&
+  idx(p.shape, shapes.length) &&
+  idx(p.element, 4) &&
+  (p.enchant === undefined || enchants.includes(p.enchant))
+const dayString = (v: string) => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v)
+function profile(p: Profile) {
+  return (
+    primitives(reference.profile, p) &&
+    primitives(reference.profile.stats, p.stats) &&
+    primitives(reference.profile.settings, p.settings) &&
+    ['zh', 'en'].includes(p.settings.language) &&
+    [1, 2, 4].includes(p.settings.speed) &&
+    [p.settings.music, p.settings.sound].every((v) => v >= 0 && v <= 1) &&
+    idx(p.heat, 11) &&
+    idx(p.theme, 3) &&
+    ints(p.heroes, 8) &&
+    p.heroes.length > 0 &&
+    ints(p.themes, 3) &&
+    ints(p.achievements, 27) &&
+    ints(p.titles, 4) &&
+    p.seals.length === 8 &&
+    ints(p.seals, 11) &&
+    p.mastery.length === 8 &&
+    list(p.mastery, finite) &&
+    p.seen.length === 4 &&
+    p.seen.every((a, i) => ints(a, [relics.length, enchants.length, bosses.length, 8][i])) &&
+    list(p.tips, (t) => ['shop', 'boss', 'potion', 'hud'].includes(t)) &&
+    primitives(reference.profile.endless, p.endless) &&
+    primitives(reference.profile.login, p.login) &&
+    primitives(reference.profile.daily, p.daily) &&
+    dayString(p.daily.day) &&
+    p.daily.progress.length === 3 &&
+    list(p.daily.progress, finite) &&
+    p.daily.claimed.length === 3 &&
+    list(p.daily.claimed, (b) => typeof b === 'boolean')
+  )
+}
+const phases = ['route', 'play', 'intro', 'reward', 'camp', 'event', 'shop', 'lost', 'won']
+const nodes = ['small', 'large', 'elite', 'chest', 'event', 'camp', 'shop', 'boss']
+function validRun(r: Run) {
+  if (
+    !primitives(model, r) ||
+    !phases.includes(r.phase) ||
+    !alchemists.includes(r.hero) ||
+    (r.boss !== null && !bosses.includes(r.boss)) ||
+    r.order.length !== 8 ||
+    !list(r.order, (b) => bosses.includes(b)) ||
+    !r.deck.length ||
+    !list(r.deck, piece) ||
+    !ints(r.pool, relics.length) ||
+    !r.pool.length ||
+    r.items.length > 2 ||
+    !list(r.items, (p) => potions.includes(p)) ||
+    !list(r.relics, (it) => !!it && idx(it.id, relics.length) && finite(it.charge) && finite(it.paid)) ||
+    r.board.length !== 64 ||
+    !list(r.board, (g) => g === null || (idx(g.element, 5) && finite(g.born) && finite(g.piece))) ||
+    !list(r.tray, (t) => t === null || (piece(t) && idx(t.spin, 4))) ||
+    r.tray.length > 3 ||
+    ((r.phase === 'play' || r.phase === 'intro') && !r.tray.some(Boolean)) ||
+    !list(
+      r.shop,
+      (o) =>
+        !!o &&
+        finite(o.cost) &&
+        (o.kind === 'relic'
+          ? idx(o.id, relics.length)
+          : o.kind === 'potion'
+            ? idx(o.id, potions.length)
+            : o.kind === 'enchant'
+              ? idx(o.id, enchants.length)
+              : o.kind === 'remove' || (o.kind === 'add' && !!o.piece && piece(o.piece))),
+    ) ||
+    !ints(r.owned, relics.length) ||
+    !Number.isSafeInteger(r.round) ||
+    r.round < 0 ||
+    !primitives(model.previousEndless, r.previousEndless) ||
+    !idx(r.heat, 11) ||
+    !idx(r.picky, 4) ||
+    (r.daily !== '' && !dayString(r.daily))
+  )
+    return false
+  const route = r.route
+  if (
+    route.rows.length !== 3 ||
+    !route.rows.every((row, i) => row.length === (i === 2 ? 1 : 3) && list(row, (k) => nodes.includes(k))) ||
+    !list(route.path, (col) => idx(col, 3)) ||
+    route.path.length > 3 ||
+    route.path[2] > 0 ||
+    (r.phase === 'route' && route.path.length === 3) ||
+    !ints(route.gifts, relics.length) ||
+    !enchants.includes(route.enchant) ||
+    (r.phase === 'event' && !idx(route.event, 15))
+  )
+    return false
+  if (
+    route.finds &&
+    (!ints(route.finds.relics, relics.length) ||
+      !list(route.finds.pieces, finite) ||
+      (route.finds.potion && !potions.includes(route.finds.potion)))
+  )
+    return false
+  const h = r.bestHand,
+    a = r.last
+  const lines = (value: number[][]) => list(value, (line) => ints(line, 64))
+  return (
+    (!h ||
+      (h.board.length === 64 &&
+        list(h.board, (v) => idx(v + 1, 6)) &&
+        ints(h.drop, 64) &&
+        lines(h.lines) &&
+        [h.score, h.chips, h.mult].every(finite))) &&
+    (!a ||
+      (lines(a.lines) &&
+        ints(a.drop, 64) &&
+        ints(a.removed, 64) &&
+        ints(a.triggers, relics.length) &&
+        [a.chips, a.score, a.mult].every(finite) &&
+        (!a.trace ||
+          list(a.trace, (v) => idx(v.id + 1, relics.length + 1) && finite(v.mult) && finite(v.chips)))))
+  )
+}
+function inspect(raw: string, day: string): Save {
+  const obj = JSON.parse(raw)
+  if (
+    !obj?.profile ||
+    obj.version > 4 ||
+    (obj.version === 4 && (!obj.profile.stats || !obj.profile.settings || !Array.isArray(obj.profile.heroes)))
+  )
+    throw Error('Invalid save')
+  const s = decodeSave(raw, day),
+    m = s.modes
+  if (
+    !profile(s.profile) ||
+    !primitives(reference, s) ||
+    (s.run && !validRun(s.run)) ||
+    (s.undo && !validRun(s.undo)) ||
+    (s.undoProfile && !profile(s.undoProfile)) ||
+    (s.prior && !primitives(reference.profile.stats, s.prior)) ||
+    !list(s.unlocks, (v) => typeof v === 'string' && /^[ah]\d+$/.test(v)) ||
+    !m ||
+    m.stars.length !== 60 ||
+    !ints(m.stars, 4) ||
+    !idx(m.hints.used, 4) ||
+    !(m.hints.day === '' || dayString(m.hints.day)) ||
+    (m.zen && (!validRun(m.zen) || m.zen.phase !== 'play' || !m.zen.tray.some(Boolean)))
+  )
+    throw Error('Invalid save')
+  if (m.trial) {
+    const a = m.trial,
+      t = trialCatalog[a.id]
+    if (!t || !idx(a.id, 60) || a.moves.length > t.thresholds[2] || !ints(a.moves, 64))
+      throw Error('Invalid trial')
+    const r = replayTrial(t, a.moves)
+    if (a.hint !== undefined && (!idx(a.hint, 64) || r.phase !== 'play')) throw Error('Invalid hint')
+  }
+  return s
+}
+
+export class SaveJournal {
+  issue?: Issue
+  private protectedMain = false
+  private lastGood: string | null = null
+  constructor(
+    private store: () => Store,
+    private today = dayKey,
+  ) {}
+  load(): Save {
+    const day = this.today()
+    let raw: string | null
+    try {
+      raw = this.store().getItem(saveKey)
+    } catch {
+      this.issue = 'saveFail'
+      return fresh(day)
+    }
+    if (raw !== null) {
+      try {
+        if (JSON.parse(raw)?.version > 4) {
+          this.protectedMain = true
+          this.issue = 'newerSave'
+          return this.backup() ?? fresh(day)
+        }
+        const save = inspect(raw, day)
+        this.lastGood = raw
+        return save
+      } catch {
+        this.issue = 'corruptSave'
+      }
+    }
+    const previous = this.backup()
+    if (previous) this.issue = 'recovered'
+    return previous ?? fresh(day)
+  }
+  backup() {
+    try {
+      const raw = this.store().getItem(backupKey)
+      return raw === null ? null : inspect(raw, this.today())
+    } catch {
+      return null
+    }
+  }
+  write(s: Save) {
+    if (this.protectedMain) return false
+    try {
+      const next = encode(s),
+        storage = this.store(),
+        current = storage.getItem(saveKey)
+      if (current === next) return true
+      if (current && current !== this.lastGood) {
+        // Another tab may have saved or upgraded since this one opened.
+        try {
+          if (JSON.parse(current)?.version > 4) {
+            this.protectedMain = true
+            this.issue = 'newerSave'
+            return false
+          }
+          inspect(current, this.today())
+          this.lastGood = current
+        } catch {
+          this.lastGood = null
+        }
+      }
+      if (current && current === this.lastGood) storage.setItem(backupKey, current)
+      storage.setItem(saveKey, next)
+      this.lastGood = next
+      return true
+    } catch {
+      this.issue = 'saveFail'
+      return false
+    }
+  }
+  restore() {
+    const s = this.backup()
+    if (!s) return null
+    try {
+      const raw = encode(s)
+      this.store().setItem(saveKey, raw)
+      this.lastGood = raw
+      this.protectedMain = false
+      this.issue = undefined
+      return s
+    } catch {
+      this.issue = 'saveFail'
+      return null
+    }
+  }
+}

@@ -86,6 +86,7 @@ const scores: Score[] = [
     phrase: [0, 7, 12, 16, 14, 7, 4, 7, 0, 9, 12, 16, 19, 14, 7, 4],
     bass: [0, 7],
   },
+  { root: 146.83, pulse: 720, voice: 'sine', phrase: [0,-1,7,-1,12,-1,-1,9,4,-1,7,-1,2,-1,-1,-1], bass: [0, 5] },
 ]
 export class Synth {
   private ctx?: AudioContext
@@ -94,7 +95,7 @@ export class Synth {
   private theme = 9
   combo = 0
   scene(region: number, keeper: boolean) {
-    const next = region < 0 ? 9 : keeper ? 8 : region % 8
+    const next = region === -2 ? 10 : region < 0 ? 9 : keeper ? 8 : region % 8
     if (this.theme !== next) this.beat = 0
     this.theme = next
   }
@@ -138,7 +139,7 @@ export class Synth {
     const { root, pulse, voice, phrase, bass, partial } = scores[this.theme]
     const beat = this.beat % phrase.length
     const pitch = phrase[beat]
-    const gain = this.music * 0.09
+    const gain = this.music * (this.theme === 10 ? 0.045 : 0.09)
     if (pitch >= 0) {
       const f = root * 2 ** (pitch / 12)
       this.note(f, pulse * 0.002, gain, voice)

@@ -14,6 +14,7 @@ import { enchantText, heroText, potionText, relicText, type Entry } from '../i18
 import { strings, sets, statKeys, type Key } from '../i18n/ui'
 import { icon, tileSvg } from '../render/art'
 export type Screen =
+  | 'trials' | 'trial' | 'zen'
   | 'clear'
   | 'home'
   | 'tutorial'
@@ -338,7 +339,7 @@ export const offerDesc = (o: Offer) =>
       : o.kind === 'enchant'
         ? txt(enchantText[o.id], true)
         : tr(o.kind === 'add' ? 'addInfo' : 'removeInfo')
-export function settings(s: Save) {
+export function settings(s: Save, backup = false) {
   const st = s.profile.settings
   const range = (k: 'music' | 'sound') =>
     '<label class="range"><span>' +
@@ -362,6 +363,7 @@ export function settings(s: Save) {
     range('sound') +
     '</div>' +
     btn('learn', icon('book') + tr('learn'), 'btn') +
+    (backup ? btn('backup',icon('rotate') + tr('backup'),'btn') : '') +
     '</div>'
   )
 }

@@ -1,5 +1,6 @@
 import { basePool, level } from './game'
 import { chart } from './route'
+import { freshModes, type Modes } from './modes'
 import { relics } from './relics'
 import { alchemists, bosses, dayKey, enchants, hash, type Run, type NodeKind } from './model'
 export type Settings = {
@@ -49,6 +50,7 @@ export type Profile = {
   daily: Daily
 }
 export type Save = {
+  modes: Modes
   version: 4
   recordAtStart: number
   profile: Profile
@@ -109,6 +111,7 @@ export function today(day = dayKey()): Daily {
 }
 export function fresh(day = dayKey()): Save {
   return {
+    modes: freshModes(),
     version: 4,
     recordAtStart: 0,
     run: null,
@@ -147,79 +150,83 @@ export function fresh(day = dayKey()): Save {
     },
   }
 }
-export function migrate(raw: string | null, day = dayKey()): Save {
+export function decodeSave(raw: string, day = dayKey()): Save {
   const base = fresh(day)
-  if (!raw) return base
-  try {
-    const old = JSON.parse(raw)
-    if (!old || ![1, 2, 3, 4].includes(old.version)) return base
-    const p = old.profile ?? {}
-    const save = {
-      ...base,
-      ...old,
-      version: 4,
-      recordAtStart: old.recordAtStart ?? p.stats?.best ?? 0,
-      profile: {
-        ...base.profile,
-        ...p,
-        settings: { ...base.profile.settings, ...p.settings },
-        stats: { ...base.profile.stats, ...p.stats },
-      },
-    } as Save
-    if (!save.profile.heroes.includes(save.profile.preferredHero ?? 0)) save.profile.preferredHero = 0
-    if (!Array.isArray(save.profile.seen) || save.profile.seen.length !== 4)
-      save.profile.seen = base.profile.seen
-    if (
-      save.run &&
-      (!Array.isArray(save.run.board) ||
-        save.run.board.length !== 64 ||
-        !save.run.tray ||
-        !alchemists.includes(save.run.hero))
-    )
-      save.run = null
-    if (!save.run) save.undo = null
-    for (const r of [save.run, save.undo]) {
-      if (r) {
-        if (!r.route) {
-          r.route = chart(r.seed, level(r))
-          for (let depth = 0; depth <= r.round % 3; depth++) {
-            const kind: NodeKind = (['small', 'large', 'boss'] as const)[depth]
-            const i = r.route.rows[depth].indexOf(kind)
-            const col = i >= 0 ? i : 1
-            r.route.rows[depth][col] = kind
-            r.route.path.push(col)
-          }
-          r.pool = [...new Set([...r.pool, ...basePool])]
-          if (r.round < 21) r.order[7] = r.seed % 2 ? 'leviathan' : 'eclipse'
+  const old = JSON.parse(raw)
+  if (!old || ![1, 2, 3, 4].includes(old.version)) throw Error('Unsupported version')
+  const p = old.profile ?? {}
+  const save = {
+    ...base,
+    ...old,
+    version: 4,
+    recordAtStart: old.recordAtStart ?? p.stats?.best ?? 0,
+    profile: {
+      ...base.profile,
+      ...p,
+      settings: { ...base.profile.settings, ...p.settings },
+      stats: { ...base.profile.stats, ...p.stats },
+    },
+  } as Save
+  if (!save.profile.heroes.includes(save.profile.preferredHero ?? 0)) save.profile.preferredHero = 0
+  if (!Array.isArray(save.profile.seen) || save.profile.seen.length !== 4)
+    save.profile.seen = base.profile.seen
+  if (
+    save.run &&
+    (!Array.isArray(save.run.board) ||
+      save.run.board.length !== 64 ||
+      !save.run.tray ||
+      !alchemists.includes(save.run.hero))
+  )
+    throw Error('Invalid board')
+  if (!save.run) save.undo = null
+  for (const r of [save.run, save.undo]) {
+    if (r) {
+      if (!r.route) {
+        r.route = chart(r.seed, level(r))
+        for (let depth = 0; depth <= r.round % 3; depth++) {
+          const kind: NodeKind = (['small', 'large', 'boss'] as const)[depth]
+          const i = r.route.rows[depth].indexOf(kind)
+          const col = i >= 0 ? i : 1
+          r.route.rows[depth][col] = kind
+          r.route.path.push(col)
         }
-        r.cellBonus ??= 0
-        r.nextSteps ??= 0
-        r.lastElement ??= -1
-        r.eliteWins ??= 0
-        r.eventsDone ??= 0
-        r.xpAwarded ??= 0
-        r.endlessBase ??= r.endless ? r.target / 1.5 ** (r.round - 23) : 0
-        r.endlessEntry ??= r.endless ? r.total - r.score : 0
-        r.previousEndless ??= { floor: 0, score: 0 }
-        r.firstRun ??= false
-        r.bestHand ??= null
-        if (old.version < 3 && r.boss === 'picky' && r.last?.lines.length && r.last.score === 0)
-          r.last.mult = 0
+        r.pool = [...new Set([...r.pool, ...basePool])]
+        if (r.round < 21) r.order[7] = r.seed % 2 ? 'leviathan' : 'eclipse'
       }
+      r.cellBonus ??= 0
+      r.nextSteps ??= 0
+      r.lastElement ??= -1
+      r.eliteWins ??= 0
+      r.eventsDone ??= 0
+      r.xpAwarded ??= 0
+      r.endlessBase ??= r.endless ? r.target / 1.5 ** (r.round - 23) : 0
+      r.endlessEntry ??= r.endless ? r.total - r.score : 0
+      r.previousEndless ??= { floor: 0, score: 0 }
+      r.firstRun ??= false
+      r.bestHand ??= null
+      if (old.version < 3 && r.boss === 'picky' && r.last?.lines.length && r.last.score === 0) r.last.mult = 0
     }
-    if (save.undoProfile) {
-      save.undoProfile.seals ??= alchemists.map(() => 0)
-      save.undoProfile.mastery ??= alchemists.map(() => 0)
-      save.undoProfile.titles ??= []
-      save.undoProfile.endless ??= { floor: 0, score: 0 }
-      save.undoProfile.tips ??= []
-      save.undoProfile.login ??= { day: '', streak: 0 }
-    }
-    if (save.profile.daily?.day !== day) save.profile.daily = today(day)
-    else save.profile.daily.played ??= !!save.profile.daily.best || save.run?.daily === day
-    return save
+  }
+  if (save.undoProfile) {
+    save.undoProfile.settings = { ...base.profile.settings, ...save.undoProfile.settings }
+    save.undoProfile.daily.played ??=
+      !!save.undoProfile.daily.best || save.undo?.daily === save.undoProfile.daily.day
+    save.undoProfile.seals ??= alchemists.map(() => 0)
+    save.undoProfile.mastery ??= alchemists.map(() => 0)
+    save.undoProfile.titles ??= []
+    save.undoProfile.endless ??= { floor: 0, score: 0 }
+    save.undoProfile.tips ??= []
+    save.undoProfile.login ??= { day: '', streak: 0 }
+  }
+  if (save.profile.daily?.day !== day) save.profile.daily = today(day)
+  else save.profile.daily.played ??= !!save.profile.daily.best || save.run?.daily === day
+  return save
+}
+export function migrate(raw: string | null, day = dayKey()): Save {
+  try {
+    return raw ? decodeSave(raw, day) : fresh(day)
   } catch {
-    return base
+    return fresh(day)
   }
 }
 export const encode = (s: Save) => JSON.stringify(s)

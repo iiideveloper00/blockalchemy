@@ -15,6 +15,7 @@ import { keeperRules } from '../i18n/symbols'
 import { icon, handThumbnail } from '../render/art'
 import { heroArt, keeperArt, landmarkArt, relicArt } from '../render/portraits'
 import { specimen } from '../render/specimens'
+import { modeMiniature } from './modes'
 import { workshop, stall, chamber, outcome } from '../render/scenes'
 import { stageName } from './atlas'
 import { btn, bar, floor, fmt, formula, ib, lng, offerDesc, offerName, set, tr, txt } from './views'
@@ -36,24 +37,19 @@ import {
 const artwork = (body: string, name: string, cls = '') => labelled(body, name, 'art-panel ' + cls)
 const metric = (key: string, value: string, label: string) =>
   labelled(icon(key, 19) + '<b>' + value + '</b>', label + ' ' + value, 'metric')
-const foot = (a: string, label: string) =>
-  '<footer>' + btn(a, label + icon('arrow'), 'primary') + '</footer>'
+const foot = (a: string, label: string) => '<footer>' + btn(a, label + icon('arrow'), 'primary') + '</footer>'
 export function home(s: Save, hero: number) {
   const p = s.profile,
     streak = p.login.streak,
     day = (Math.max(1, streak) - 1) % 7
   const sel = s.run ? alchemists.indexOf(s.run.hero) : hero
   const launch = s.run ? 'resume' : 'new',
-    name = tr(s.run ? 'resume' : 'start')
+    name = tr(s.run ? 'resume' : 'adventure')
   const missions = missionGoals(p.daily.day).filter((goal, i) => p.daily.progress[i] >= goal).length
   const journal = (['tasks', 'codex', 'awards', 'looks', 'stats'] as const)
     .map((k, i) => {
       const count =
-        k === 'tasks'
-          ? missions + '/3'
-          : k === 'awards' && p.achievements.length
-            ? p.achievements.length
-            : ''
+        k === 'tasks' ? missions + '/3' : k === 'awards' && p.achievements.length ? p.achievements.length : ''
       return control(
         k,
         emblem(['list', 'journal', 'award', 'gem', 'stats'][i], 38) +
@@ -76,12 +72,14 @@ export function home(s: Save, hero: number) {
     '</div></div>' +
     artwork(workshop(sel), tr('workshop') + ' · ' + txt(heroText[sel])) +
     '<div class="studio-launch">' +
+    control(launch, modeMiniature('adventure') + '<strong>' + name + '</strong>', name, 'start-card') +
     control(
-      launch,
-      emblem('play', 52) + '<strong>' + name + '</strong>' + icon('next', 18),
-      name,
-      'start-card',
+      'trials',
+      modeMiniature('trials') + '<b>' + tr('trials') + '</b>',
+      tr('trials'),
+      'mode-card trial-card',
     ) +
+    control('zen', modeMiniature('zen') + '<b>' + tr('zen') + '</b>', tr('zen'), 'mode-card zen-card') +
     control(
       'daily',
       moonBadge(p.daily.played) + '<b>' + tr('daily') + '</b>',
@@ -128,9 +126,7 @@ export function choose(s: Save, hero: number, heat: number) {
     lv = masteryLevel(p.mastery[hero])
   const recipe =
     hero === 0 ? specimen('potion', 1, 32) : hero === 1 ? relicArt(0, 32) : strip(startingRecipes[hero])
-  const tone = ['#b8d6b6', '#e7b48d', '#d1bf88', '#d3b7df', '#b9cfdd', '#b9cba5', '#e3b69d', '#a8ced5'][
-    hero
-  ]
+  const tone = ['#b8d6b6', '#e7b48d', '#d1bf88', '#d3b7df', '#b9cfdd', '#b9cba5', '#e3b69d', '#a8ced5'][hero]
   const art = heroArt(hero, 170).replace('class="figure"', `class="figure ${known ? '' : 'silhouette'}"`)
   const starter = known
     ? hero === 0
@@ -230,12 +226,7 @@ export function intro(r: Run) {
     '</strong></div>' +
     '<div class="brief-rules">' +
     metric('sand', fmt(r.steps), tr('stepsCost')) +
-    control(
-      'stageRule',
-      rule + icon('book', 15),
-      i < 0 ? tr('normal') : keeperRules[i][lng],
-      'recipe-key',
-    ) +
+    control('stageRule', rule + icon('book', 15), i < 0 ? tr('normal') : keeperRules[i][lng], 'recipe-key') +
     (r.daily ? control('dailyRule', icon('moon'), set('rule', r.rule), 'iconbtn') : '') +
     '</div></main>' +
     foot('enter', tr('begin'))

@@ -1,6 +1,7 @@
 import { active, legal } from '../core/game'
 import type { Gem, Result, Run, Tile } from '../core/model'
 import { glyphs, palette } from './art'
+import { releaseCanvas } from './canvas'
 const themes = [
   ['#131d2a', '#202d39', '#31434c'],
   ['#102621', '#19372e', '#305347'],
@@ -20,11 +21,12 @@ export class Board {
   private raf = 0
   private ctx: CanvasRenderingContext2D
   private ghost: { t: Tile; res: Result } | null = null
-  private flash: { res: Result; start: number; duration: number; gems: (Gem | null)[] } | null = null
+  private flash: { res: Result; start: number; duration: number; gems: (Gem | null)[]; fade: boolean } | null = null
   private anchors: number[] = []
   private cssSize = 0
   private base = document.createElement('canvas')
   private baseReady = false
+  private disposed = false
   select(t?: Tile) {
     this.baseReady = false
     this.anchors = t ? this.r.board.flatMap((_, i) => (legal(this.r, t, i % 8, i >> 3) ? [i] : [])) : []
@@ -43,21 +45,25 @@ export class Board {
     this.draw()
   }
   destroy() {
+    this.disposed = true
     this.ro.disconnect()
     cancelAnimationFrame(this.raf)
+    releaseCanvas(this.base)
+    releaseCanvas(this.el)
   }
   preview(t?: Tile, res?: Result) {
     this.ghost = t && res ? { t, res } : null
     this.draw()
   }
-  effect(res: Result, before: (Gem | null)[], duration: number) {
+  effect(res: Result, before: (Gem | null)[], duration: number, fade = false) {
     this.baseReady = false
-    this.flash = { res, start: performance.now(), duration, gems: before }
+    this.flash = { res, start: performance.now(), duration, gems: before, fade }
     this.anchors = []
     this.hint = []
     this.draw()
   }
   draw = () => {
+    if (this.disposed) return
     cancelAnimationFrame(this.raf)
     const canvas = this.el,
       box = canvas.getBoundingClientRect()
@@ -144,13 +150,19 @@ export class Board {
       for (let i = 0; i < 64; i++) {
         const x = i % 8,
           y = i >> 3
-        c.fillStyle = active(this.r, i) ? theme[1] : '#11141e'
+        const socket = this.r.sockets?.[i] === '+'
+        c.fillStyle = socket ? '#34544f' : active(this.r, i) ? theme[1] : '#11141e'
         c.strokeStyle = theme[2]
         c.lineWidth = 0.018
         c.beginPath()
         c.roundRect(x + 0.038, y + 0.038, 0.924, 0.924, 0.077)
         c.fill()
         c.stroke()
+        if (socket && !this.r.board[i]) {
+          c.strokeStyle = '#bfcc9c'
+          c.lineWidth = .035
+          c.strokeRect(x + .15, y + .15, .7, .7)
+        }
         if (!active(this.r, i)) {
           c.save()
           c.translate(x, y)
@@ -169,6 +181,12 @@ export class Board {
         }
         if (this.hint.includes(i)) {
           c.save()
+          if (socket) {
+            c.fillStyle = '#88ffbd60'
+            c.fillRect(x + .06, y + .06, .88, .88)
+            c.shadowColor = '#bcffd7'
+            c.shadowBlur = d * .09
+          }
           c.strokeStyle = '#d9c080'
           c.lineWidth = 0.045
           c.setLineDash([0.11, 0.07])
@@ -176,11 +194,11 @@ export class Board {
           c.restore()
         }
         const cleared = f?.res.removed.includes(i)
-        const g = f ? (cleared && frac > 0.25 ? null : (f.gems[i] ?? this.r.board[i])) : this.r.board[i]
+        const g = f ? (cleared && !f.fade && frac > 0.25 ? null : (f.gems[i] ?? this.r.board[i])) : this.r.board[i]
         if (g) {
           const land = f && f.res.drop.includes(i) ? Math.min(1, frac * (f.res.lines.length ? 6 : 2.8)) : 1
           const scale = land < 1 ? 1 - 0.22 * Math.exp(-4 * land) * Math.cos(10 * land) : 1
-          gem(i, g.element, 1, scale)
+          gem(i, g.element, cleared && f?.fade ? 1 - frac : 1, scale)
         }
       }
       if (!f) {

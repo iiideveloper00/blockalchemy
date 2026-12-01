@@ -42,7 +42,7 @@ export function rollShop(r: Run, first = false) {
             element: pick(r, [0, 1, 2, 3] as const),
           }
         : undefined
-    stock.push({ kind, id, piece, cost: (kind === 'enchant' ? 5 : 3) + extra })
+    stock.push({ kind, id, ...(piece ? { piece } : {}), cost: (kind === 'enchant' ? 5 : 3) + extra })
   }
   stock.push({ kind: 'potion', id: Math.floor(random(r) * potions.length), cost: 3 + extra })
   r.shop = stock

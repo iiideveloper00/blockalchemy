@@ -1,4 +1,5 @@
 import qrcode from 'qrcode-generator'
+import { releaseCanvas } from './canvas'
 import { clearStars, level } from '../core/game'
 import { alchemists, dayKey, type Run } from '../core/model'
 import { regionNames } from '../i18n/atlas'
@@ -150,8 +151,12 @@ export async function shareCard(r: Run, marks: boolean) {
   c.strokeStyle = '#b8a982'
   c.lineWidth = 2
   c.strokeRect(19, 19, 1042, 1312)
-  const blob = await new Promise<Blob>((ok, fail) =>
-    canvas.toBlob((b) => (b ? ok(b) : fail(new Error('PNG'))), 'image/png'),
-  )
-  return new File([blob], 'blockalchemy-' + date + '.png', { type: 'image/png' })
+  try {
+    const blob = await new Promise<Blob>((ok, fail) =>
+      canvas.toBlob((b) => (b ? ok(b) : fail(new Error('PNG'))), 'image/png'),
+    )
+    return new File([blob], 'blockalchemy-' + date + '.png', { type: 'image/png' })
+  } finally {
+    releaseCanvas(canvas)
+  }
 }

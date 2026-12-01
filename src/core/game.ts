@@ -36,7 +36,8 @@ export const basePool = relics.filter((x) => x.id < 38 || x.id >= 42).map((x) =>
 export function targetFor(round: number, heat: number, hero: Alchemist) {
   const base =
     300 * Math.pow(1.48, Math.min(7, Math.floor(round / 3))) * [1, 1.2, 1.42][Math.min(round, 23) % 3]
-  return (
+  return Math.min(
+    Number.MAX_SAFE_INTEGER,
     Math.round(
       (base *
         (round >= 24 ? 1.5 ** (round - 23) : 1) *
@@ -44,7 +45,7 @@ export function targetFor(round: number, heat: number, hero: Alchemist) {
         (heat >= 8 ? 1.2 : 1) *
         (hero === 'witch' ? 1.25 : 1)) /
         5,
-    ) * 5
+    ) * 5,
   )
 }
 export function newRun(
@@ -167,9 +168,7 @@ export function draw(r: Run, fillOnly = false) {
   if (assisted && !anyMove(r)) {
     const fitting = deck.filter((p) => fitsSomewhere(r, { ...p, spin: 0 }))
     // A player may have removed every small shape in the shop. Lend a single cell for this draw.
-    const piece = fitting.length
-      ? pick(r, fitting)
-      : { ...pick(r, deck), id: -2, shape: 0, enchant: undefined }
+    const piece = fitting.length ? pick(r, fitting) : { element: pick(r, deck).element, id: -2, shape: 0 }
     r.tray[0] = { ...piece, spin: 0 }
   }
 }
@@ -207,7 +206,7 @@ export function startRound(r: Run) {
     kind === 'small' ? baseRound : kind === 'large' || kind === 'elite' ? baseRound + 1 : r.round
   r.target =
     r.endless && r.endlessBase
-      ? Math.round(r.endlessBase * 1.5 ** (r.round - 23))
+      ? Math.min(Number.MAX_SAFE_INTEGER, Math.round(r.endlessBase * 1.5 ** (r.round - 23)))
       : Math.round(targetFor(difficulty, r.heat, r.hero) * (kind === 'elite' ? 1.4 : 1))
   r.steps =
     20 +
@@ -226,6 +225,7 @@ export function startRound(r: Run) {
     (r.boss === 'stone' || r.boss === 'eclipse' ? 6 : 0) + (r.heat >= 6 ? 2 : 0) + (r.rule === 2 ? 2 : 0),
   )
   draw(r)
+  normalizeMist(r)
 }
 export function chooseNode(r: Run, col: number) {
   if (r.phase !== 'route' || !accessible(r.route, col)) return false
@@ -291,7 +291,10 @@ export function legal(r: Run, t: Tile, x: number, y: number) {
     y + s.h > 8 - edge
   )
     return false
-  return s.cells.every(([cx, cy]) => !r.board[(y + cy) * 8 + x + cx])
+  return s.cells.every(([cx, cy]) => {
+    const i = (y + cy) * 8 + x + cx
+    return !r.board[i] && (!r.sockets || r.sockets[i] === '+')
+  })
 }
 function fitsSomewhere(r: Run, t: Tile) {
   return r.board.some((_, i) => legal(r, t, i % 8, i >> 3))
@@ -487,7 +490,7 @@ export function evaluate(r: Run, t: Tile, x: number, y: number, commit = false) 
   const lines = roundLines(r).filter((l) => l.every((i) => r.board[i] || drop.includes(i)))
   return calculate(r, t, drop, lines, commit)
 }
-export function checkSpace(r: Run) {
+export function checkSpace(r: Run, mayUndo = true) {
   if (anyMove(r)) return
   if (r.items.includes('phoenix') && !r.phoenix) {
     r.items.splice(r.items.indexOf('phoenix'), 1)
@@ -497,7 +500,13 @@ export function checkSpace(r: Run) {
     normalizeMist(r)
     if (anyMove(r)) return
   }
-  const canRecoverByTurning = r.tray.some(
+  if (!hasRescue(r, mayUndo)) {
+    r.phase = 'lost'
+    r.endReason = 'full'
+  }
+}
+function canRecoverByTurning(r: Run) {
+  return r.tray.some(
     (t, index) =>
       t &&
       visible(r, index) &&
@@ -507,10 +516,24 @@ export function checkSpace(r: Run) {
         return fitsSomewhere(r, turned)
       }),
   )
-  if (!r.items.some((p) => p !== 'phoenix') && !canRecoverByTurning) {
-    r.phase = 'lost'
-    r.endReason = 'full'
+}
+// At most two bottles. Try board-changing effects on copies, including a two-bottle rescue.
+function hasRescue(r: Run, mayUndo: boolean): boolean {
+  if (canRecoverByTurning(r) || (mayUndo && r.items.includes('sand'))) return true
+  for (const [index, item] of r.items.entries()) {
+    if (!['redraw', 'pebble', 'hammer', 'bomb', 'chisel', 'turn'].includes(item)) continue
+    const targets = item === 'redraw' ? 1 : item === 'pebble' || item === 'turn' ? r.tray.length : 64
+    for (let target = 0; target < targets; target++) {
+      const copy = {
+        ...r,
+        board: r.board.slice(),
+        items: [...r.items],
+        tray: r.tray.map((t) => t && { ...t }),
+      }
+      if (applyItem(copy, index, target) && (anyMove(copy) || hasRescue(copy, false))) return true
+    }
   }
+  return false
 }
 export function clearStars(score: number, target: number) {
   if (score >= target * 1.5) return 3
@@ -542,7 +565,8 @@ export function resolveRound(r: Run) {
     r.endReason = 'steps'
   } else checkSpace(r)
 }
-export function place(r: Run, index: number, x: number, y: number) {
+/** Commit the shared board, scoring and enchantment rules before the mode deals its next piece. */
+export function layPiece(r: Run, index: number, x: number, y: number) {
   const t = r.tray[index]
   if (r.phase !== 'play' || !t || !visible(r, index) || !legal(r, t, x, y)) return null
   const result = evaluate(r, t, x, y, true)
@@ -550,7 +574,7 @@ export function place(r: Run, index: number, x: number, y: number) {
     r.board[i] = {
       element: t.element,
       piece: t.id,
-      enchant: t.enchant,
+      ...(t.enchant ? { enchant: t.enchant } : {}),
       born: r.turn,
       bar: shapes[t.shape][0].bar,
     }
@@ -596,6 +620,11 @@ export function place(r: Run, index: number, x: number, y: number) {
   r.pure += result.pure
   r.maxLines = Math.max(r.maxLines, result.lines.length)
   r.last = result
+  return result
+}
+export function place(r: Run, index: number, x: number, y: number) {
+  const result = layPiece(r, index, x, y)
+  if (!result) return null
   if (result.lines.length && has(r, 67)) draw(r, true)
   else if (!r.tray.some(Boolean)) draw(r)
   normalizeMist(r)
@@ -608,7 +637,7 @@ export function normalizeMist(r: Run) {
   const first = r.tray.findIndex(Boolean)
   if (movable > first && first >= 0) [r.tray[first], r.tray[movable]] = [r.tray[movable], r.tray[first]]
 }
-export function useItem(r: Run, index: number, target = 0) {
+function applyItem(r: Run, index: number, target: number) {
   if (r.phase !== 'play') return false
   const item = r.items[index]
   if (item === 'hour') r.steps += 3
@@ -638,7 +667,11 @@ export function useItem(r: Run, index: number, target = 0) {
   r.items.splice(index, 1)
   r.bottles++
   normalizeMist(r)
-  checkSpace(r)
+  return true
+}
+export function useItem(r: Run, index: number, target = 0) {
+  if (!applyItem(r, index, target)) return false
+  checkSpace(r, false)
   return true
 }
 export function restoreSand(current: Run, previous: Run | null) {

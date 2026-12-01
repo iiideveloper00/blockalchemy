@@ -1,4 +1,5 @@
 import { Synth } from '../audio/synth'
+import { releaseCanvas } from '../render/canvas'
 import type { Gem, Result, Run, ScoreStep } from '../core/model'
 import { relicText } from '../i18n/catalog'
 import { Board } from '../render/board'
@@ -139,6 +140,11 @@ export function brew(
     if (ended) return
     ended = true
     cancelAnimationFrame(frame)
+    const layer = view.querySelector<HTMLCanvasElement>('.particle-layer')
+    if (layer) {
+      releaseCanvas(layer)
+      layer.remove()
+    }
     if (win && !won) synth.play('win')
     finish()
   }
