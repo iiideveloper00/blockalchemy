@@ -1,0 +1,40 @@
+.feast { min-height:0; padding:0 0 14px; }
+.feast h1,.feast h2,.feast h3,.feast p {margin:0}
+.feast h1,.feast h2,.feast h3,.feast-banner strong {font-family:Georgia,"Songti TC","PMingLiU",serif}
+.feast-poster {position:relative;height:clamp(108px,18dvh,160px);overflow:hidden;border:1px solid #b2a58a;border-radius:8px 8px 2px 2px;background:#253b4d}
+.feast-poster img {width:100%;height:100%;object-fit:cover}
+.feast-poster>div {position:absolute;inset:0;display:flex;justify-content:end;flex-direction:column;padding:16px;background:linear-gradient(90deg,#182839d9,transparent 78%);color:#fff1d8}
+.feast-poster h1 {font-size:clamp(28px,8vw,41px);letter-spacing:.08em;text-shadow:0 2px 4px #142332}
+.feast-poster small,.feast-banner time,.feast small {font-variant-numeric:tabular-nums}
+.feast-poster small {font-size:12px;color:#f7dcb6}
+.feast-tabs {display:flex;border-block:1px solid #8c7968;margin:12px 0 8px}
+.feast-tabs button {display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:44px;flex:1;background:transparent;color:#cdc9bf;border:0;font-size:13px}
+.feast-tabs button[aria-pressed=true] {color:#ffe0ad;box-shadow:inset 0 -2px var(--accent);background:#ae947220}
+.feast .feast-note {font-size:13px;line-height:1.6;margin:12px 0;color:#dfd8c8}
+.rice-coin {display:inline-block;width:1em;height:1em;vertical-align:-.1em;border-radius:50%;background:radial-gradient(at 35% 25%,#fffdf2 10%,#f7e5d7 38%,#dda5a3 78%,#8c6970);border:1px solid #f0cec0;flex:none}
+.feast-note .rice-coin {margin-right:6px}
+.feast-wallet,.feast-task>span,.feast-buy {display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
+.feast-tasks h2,.feast-map-title {display:flex;align-items:center;justify-content:space-between;font-size:19px;color:#f2d5ac;margin:17px 0 6px}
+.feast-tasks h2 small,.feast-map-title small {font:12px system-ui;color:#dfd1b5}
+.feast-task {display:grid;grid-template-columns:30px 1fr 57px;gap:8px;align-items:center;border-bottom:1px solid #b1a78d38;padding:8px 5px;color:#c4d7d5}
+.feast-task>div {display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px}
+.feast-task b {font-size:13px;font-weight:500}.feast-task small {font-size:11px;color:#d4cab8}
+.feast-task progress {grid-column:1/-1;width:100%;height:4px;accent-color:#c99a78}
+.feast-task>span {justify-content:end;font-size:12px;color:#efc8b7}.feast-task.complete>span {color:#a7d8bb}
+.feast-shop {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.feast-shop article {display:grid;place-items:center;gap:2px;padding:5px;background:radial-gradient(ellipse at 50% 22%,#425360,#253543 58%);border:1px solid #b39d784f;border-radius:8px}
+.feast-shop img {width:clamp(48px,9dvh,84px);height:clamp(48px,9dvh,84px);object-fit:contain}.feast-shop h3 {font-size:16px;color:#f4dcbf}
+.feast-buy {justify-content:center;min-height:44px;width:100%;background:transparent;border:0;border-top:1px solid #bbae8140;color:#efd2a9;font-size:13px}.feast-buy:disabled {color:#a8b5b6}
+.feast-map {height:clamp(295px,47dvh,440px);position:relative;margin-top:9px;overflow:hidden;border:1px solid #bcab88;border-radius:48% 48% 8px 8px / 9% 9% 8px 8px;background:radial-gradient(ellipse at 30% 25%,#496373,#182c42 70%)}
+.feast-map::before {content:"";position:absolute;inset:40% -30% 0;background:var(--map) center bottom/cover;opacity:.23;mask-image:linear-gradient(transparent,#000)}
+.feast-map>svg {position:absolute;inset:0;width:100%;height:100%}.feast-map button {position:absolute;transform:translate(-50%,-50%);height:44px;width:44px;display:grid;place-items:center;background:none;color:#fff0c8;border:none}
+.feast-map button b {display:grid;place-items:center;border:1px solid #efcf99;border-radius:50%;width:29px;height:29px;background:radial-gradient(at 35% 25%,#687c86,#354153 70%);box-shadow:0 0 0 3px #ead4af20;font:600 15px Georgia,serif}
+.feast-map button small {position:absolute;bottom:0;font-size:10px;color:#ffce83}
+.feast-farewell {text-align:center;padding:30px 8px;color:#e5d5bd}.feast-farewell p,.feast-farewell small,.feast-farewell strong {display:block;margin:12px 0}.feast-farewell small {color:#c6c3b7}
+.feast-archive {margin-top:12px}
+
+.feast-garland {display:flex;align-items:start;justify-content:space-around;height:40px;margin:14px 8px 2px;border-top:1px solid #95846b;border-radius:50% 50% 0 0/12% 12% 0 0}
+.feast-garland i {position:relative;width:14px;height:17px;border:1px solid #9a907f;border-radius:45%;margin-top:9px;background:repeating-linear-gradient(90deg,#48545c 0 4px,#657076 5px)}
+.feast-garland i::before,.feast-garland i::after {content:"";position:absolute;left:50%;width:1px;background:#bc9b72;height:8px;bottom:100%}
+.feast-garland i::after {top:100%;height:4px}
+.feast-garland i.lit {background:repeating-linear-gradient(90deg,#e49a77 0 3px,#bc6967 4px,#f9cb92 6px);border-color:#ffd69a;box-shadow:0 0 13px #edb66a80}

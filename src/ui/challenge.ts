@@ -3,7 +3,8 @@ import { RULES_VERSION, type Run } from '../core/model'
 import type { Save } from '../core/profile'
 import { heroText } from '../i18n/heroes'
 import { skyEvents } from '../i18n/progression'
-import { chapters } from '../i18n/modes'
+import { trialChapterName, trialNumber } from './trialLabel'
+import { schedules, wordsFor } from './eventCatalog'
 import { landscape } from '../render/biomes'
 import { heroArt } from '../render/portraits'
 import { frameArt } from '../render/regalia'
@@ -18,7 +19,7 @@ const avatar = (hero: number, frame: number) =>
 const seal = (c: Challenge) => c.trial !== undefined ? 'compass' : c.daily ? 'moon' : c.mutation ? 'prism' : 'pot'
 const badge = (outcome: ReturnType<typeof verdict>) => emblem(
   { friendly: 'moon', pendingDuel: 'clock', drawDuel: 'reflect', wonDuel: 'award', lostDuel: 'leaf' }[outcome], 34)
-const label = (c: Challenge) => c.trial !== undefined ? chapters[Math.floor(c.trial / 10)][lng] + ' · ' + (1 + c.trial % 10) :
+const label = (c: Challenge) => c.trial !== undefined ? trialChapterName(c.trial) + ' · ' + trialNumber(c.trial) :
   c.daily ? tr('daily') + ' · ' + c.daily : tr('adventure')
 export function letterView(letter: Letter, s: Save) {
   const header = bar(tr('duelLetter'), 'home')
@@ -26,6 +27,7 @@ export function letterView(letter: Letter, s: Save) {
     emblem(letter.error === 'shortLink' ? 'chain' : 'lock', 96) + '<h1>' + tr(letter.error) + '</h1><p>' + tr('askLink') +
     '</p></main><footer>' + btn('home', tr('home'), 'primary') + '</footer>'
   const c = letter.data
+  const event = schedules.find(e => e.id === c.festival?.id)
   const previous = c.trial !== undefined ? s.modes.trial : s.run
   const replace = previous && previous.opponent !== letter.token && (!('phase' in previous) || !['won','lost'].includes(previous.phase))
   return header + '<main class="duel-paper"><div class="letter-land">' + landscape(c.seed % 8) +
@@ -33,6 +35,7 @@ export function letterView(letter: Letter, s: Save) {
     '<h1>' + esc(c.name) + '</h1><p>' + txt(heroText[c.hero]) + '</p><strong class="letter-score">' + fmt(c.total) +
     '</strong><div class="letter-facts"><span>' + icon(seal(c)) + label(c) + '</span>' +
     (c.trial === undefined ? '<span>' + icon('fire') + c.heat + '</span>' : '') +
+    (event ? '<span>' + icon('pot') + wordsFor(event).name[lng] + '</span>' : '') +
     (c.mutation ? '<span>' + icon('prism') + skyEvents[c.mutation][lng] + '</span>' : '') + '</div>' +
     (c.version !== RULES_VERSION ? '<p class="duel-warning">' + icon('clock') + tr('oldRules') + ' · ' + tr('friendly') + '</p>' : '') +
     '</main><footer>' + (replace ? '<small>' + tr(c.trial === undefined ? 'duelReplace' : 'trialReplace') + '</small>' : '') +

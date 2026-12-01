@@ -4,7 +4,7 @@ import { icon } from '../render/icons'
 
 export type Screen =
   | 'letter' | 'opponents'
-  | 'road'
+  | 'festival' | 'road'
   | 'trials' | 'trial' | 'zen'
   | 'clear'
   | 'home'

@@ -1,12 +1,14 @@
+import { eventSchedules, eventText } from './event-data'
+import { ruleFor } from '../src/core/events/festival'
 import { matrixHeading } from './balance-report'
 import { simulate } from './simulate'
-import { mutations, type Mutation } from '../src/core/calendar'
+import { mutations, weekly, type Mutation } from '../src/core/calendar'
 import { skyEvents } from '../src/i18n/progression'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { spawn } from 'node:child_process'
 import { nodeText } from '../src/i18n/atlas'
-import { alchemists, type Alchemist } from '../src/core/model'
+import { alchemists, dayKey, type Alchemist } from '../src/core/model'
 import { relics } from '../src/core/relics'
 import { relicText } from '../src/i18n/catalog'
 const arg = (name: string, fallback: string) => {
@@ -27,6 +29,11 @@ if (
   !Number.isInteger(seed)
 )
   throw Error('Invalid simulation arguments')
+const eventSlug = arg('event', eventSchedules[0].slug)
+const festival = eventSchedules.find(e => e.slug === eventSlug)
+if (!festival) throw Error('Unknown event: ' + eventSlug)
+const name = eventText(festival).name[0]
+const eventDays = Math.ceil((Date.parse(festival.end) - Date.parse(festival.start)) / 86400000)
 const selected = arg('mutation', 'all')
 if (!['all', 'none', ...mutations].includes(selected)) throw Error('Unknown mutation')
 const variants: (Mutation | undefined)[] =
@@ -35,7 +42,12 @@ type RecordRow = ReturnType<typeof simulate>
 const start = Number(arg('offset', '0'))
 if (process.argv.includes('--worker')) {
   console.log(
-    JSON.stringify(variants.flatMap((m) => Array.from({ length: runs }, (_, i) => simulate(start + i, seed, hero, heat, m)))),
+    JSON.stringify([...variants.flatMap((m) => Array.from({ length: runs }, (_, i) => simulate(start + i, seed, hero, heat, m))),
+      ...Array.from({ length: runs }, (_, i) => simulate(start + i, seed, hero, heat, undefined, false, '', ruleFor(festival))),
+      ...Array.from({ length: runs }, (_, i) => {
+        const day = dayKey(Date.parse(festival.start) + ((start+i) % eventDays) * 86400000)
+        return simulate(start + i, seed, hero, heat, weekly(day), false, '', ruleFor(festival))
+      })]),
   )
 } else {
   const workers = Math.min(8, availableParallelism(), runs)
@@ -53,6 +65,7 @@ if (process.argv.includes('--worker')) {
               'tsx',
               process.argv[1],
               '--worker',
+              '--event', eventSlug,
               '--mutation',
               selected,
               '--runs',
@@ -83,7 +96,10 @@ if (process.argv.includes('--worker')) {
         }),
     ),
   )
-  const all = chunks.flat()
+  const festivalRuns = chunks.flat().filter(r => r.festival === festival.id)
+  const festivalWins = festivalRuns.filter(r => !r.mutation && r.progress === 24).length
+  const liveWins = festivalRuns.filter(r => r.mutation && r.progress === 24).length
+  const all = chunks.flat().filter(r => !r.festival)
   const data = all.filter((r) => r.mutation === variants[0]),
     wins = data.filter((r) => r.progress === 24).length
   const pct = (n: number, d = runs) => ((100 * n) / d).toFixed(1) + '%'
@@ -108,6 +124,9 @@ if (process.argv.includes('--worker')) {
     '| 層 | 通過局數 | 累計通過率 |',
     '|---:|---:|---:|',
     ...layers.map((n, i) => '| ' + (i + 1) + ' | ' + n + ' | ' + pct(n) + ' |'),
+    '',
+    name + '活動組（同種子、開啟活動規則）通關 ' + festivalWins + '/' + runs + '（' + pct(festivalWins) + '）。',
+    '依序輪用活動期間各台灣日期，疊加當週異變的冒險通關 ' + liveWins + '/' + runs + '（' + pct(liveWins) + '）。',
     '',
     '## 每週異變',
     '',

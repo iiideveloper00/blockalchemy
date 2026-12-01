@@ -1,3 +1,4 @@
+import { asset, scheduleForLook } from '../ui/eventCatalog'
 import { group, oval, path, sparkle, stone, svg, brass, metal } from './engraving'
 import { icon } from './icons'
 import { mutations, type Mutation } from '../core/calendar'
@@ -43,6 +44,8 @@ const vessels = [
   'M20 34q-12 18-8 30 6 13 28 12l8 6 9-7q21 0 25-12 5-13-6-29Z',
 ]
 export function potArt(i: number, size = 80) {
+  const event = i >= 100 && scheduleForLook(i)
+  if (event) return svg('0 0 96 96', '<image href="' + asset(event,i) + '" width="96" height="96"/>', size)
   const hue = tones[[0, 1, 2, 6, 3, 4][i]]
   const handle = line('M23 40Q3 31 8 49q2 7 11 7m56-16q20-9 15 9-2 7-11 7', brass, 3)
   const steam = line('M34 28q-7-8 1-13m13 11q7-7 2-12t3-10m8 20q-4-6 3-13', hue, 1.4)
@@ -76,6 +79,9 @@ export function potArt(i: number, size = 80) {
 }
 
 export function frameArt(i: number, size = 72) {
+  const event = i >= 100 && scheduleForLook(i)
+  if (event) return svg('0 0 96 96', '<image href="' + asset(event,i) + '" width="96" height="96"/>', size)
+  if (!tones[i]) i = 0
   const hue = tones[i]
   const rim = [
     'M48 6 76 18 89 46 76 75 48 89 19 75 7 46 19 18Z',

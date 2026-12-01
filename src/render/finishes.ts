@@ -1,3 +1,4 @@
+import { itemFor } from '../ui/eventCatalog'
 // Coordinates are shared by the canvas gems, tray miniatures and cabinet samples.
 export const finishes = [
   'M9 19 21 9H63 M84 75l-8 10',
@@ -33,11 +34,14 @@ export const boardEtch = [
   'M8 77l13-16 12 16 M20 77l12-10 10 10',
   'M10 16q8 0 10 13-12-3-10-13 M10 12l20 23',
 ]
+export const boardColors = (id: number) => boardInks[id] ?? itemFor(id)?.inks ?? boardInks[0]
+export const boardPath = (id: number) => boardEtch[id] ?? itemFor(id)?.etch ?? ''
+export const finishPath = (id: number) => finishes[id] ?? itemFor(id)?.etch ?? ''
 export const surfaceSvg = (id: number) =>
   '<g transform="translate(1 1) scale(.16)" fill="none" stroke-linejoin="round" stroke-linecap="round">' +
   '<path d="' +
-  finishes[id] +
+  finishPath(id) +
   '" stroke="#172633" opacity=".42" stroke-width="6"/>' +
   '<path d="' +
-  finishes[id] +
+  finishPath(id) +
   '" stroke="#fff6d5" opacity=".88" stroke-width="2.5"/></g>'

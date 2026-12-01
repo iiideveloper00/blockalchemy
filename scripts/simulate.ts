@@ -14,9 +14,10 @@ export function simulate(
   mutation?: Mutation,
   unlocked = false,
   daily = '',
+  festival?: import('../src/core/model').Run['festival'],
 ) {
   const pool = unlocked ? allRelics : undefined
-  const r = newRun(hash(seed + '/' + index), hero, heat, daily, pool, false, mutation)
+  const r = newRun(hash(seed + '/' + index), hero, heat, daily, pool, false, mutation, festival)
   const offered = new Set<number>()
   const stops: NodeKind[] = []
   while (r.phase !== 'lost' && r.phase !== 'won') {
@@ -36,7 +37,7 @@ export function simulate(
     }
   }
   return {
-    mutation,
+    mutation, festival: festival?.id,
     stops,
     progress: r.phase === 'won' ? 24 : r.round,
     total: r.total,

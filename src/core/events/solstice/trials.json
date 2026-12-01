@@ -1,0 +1,569 @@
+[
+  {
+    "id": 1000,
+    "pattern": ".......+................333++333................................",
+    "pieces": [
+      {
+        "shape": 1,
+        "element": 3,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      }
+    ],
+    "goal": "empty",
+    "amount": 1,
+    "boss": null,
+    "relics": [],
+    "optimal": 1,
+    "thresholds": [
+      1,
+      2,
+      3
+    ],
+    "solution": [
+      27
+    ]
+  },
+  {
+    "id": 1001,
+    "pattern": "..1....+..+.......+.......1.......1.......1.......+.......1.....",
+    "pieces": [
+      {
+        "shape": 2,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      }
+    ],
+    "goal": "pure",
+    "amount": 1,
+    "boss": null,
+    "relics": [],
+    "optimal": 2,
+    "thresholds": [
+      2,
+      3,
+      4
+    ],
+    "solution": [
+      10,
+      50
+    ]
+  },
+  {
+    "id": 1002,
+    "pattern": ".......+........3++33333................3333+++3................",
+    "pieces": [
+      {
+        "shape": 1,
+        "element": 3,
+        "spin": 0
+      },
+      {
+        "shape": 3,
+        "element": 3,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      }
+    ],
+    "goal": "lines",
+    "amount": 2,
+    "boss": null,
+    "relics": [],
+    "optimal": 2,
+    "thresholds": [
+      2,
+      3,
+      4
+    ],
+    "solution": [
+      17,
+      44
+    ]
+  },
+  {
+    "id": 1003,
+    "pattern": "....1..+....1.......1...111++111....1.......+.......+.......1...",
+    "pieces": [
+      {
+        "shape": 1,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 2,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      }
+    ],
+    "goal": "empty",
+    "amount": 1,
+    "boss": null,
+    "relics": [],
+    "optimal": 3,
+    "thresholds": [
+      3,
+      4,
+      5
+    ],
+    "solution": [
+      27,
+      44,
+      28
+    ]
+  },
+  {
+    "id": 1004,
+    "pattern": ".......++++433++................................334++334........",
+    "pieces": [
+      {
+        "shape": 3,
+        "element": 3,
+        "spin": 0
+      },
+      {
+        "shape": 1,
+        "element": 3,
+        "spin": 0
+      },
+      {
+        "shape": 1,
+        "element": 3,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      }
+    ],
+    "goal": "stone",
+    "amount": 3,
+    "boss": null,
+    "relics": [],
+    "optimal": 3,
+    "thresholds": [
+      3,
+      4,
+      5
+    ],
+    "solution": [
+      8,
+      14,
+      51
+    ]
+  },
+  {
+    "id": 1005,
+    "pattern": "..1...1+..1...+...+...+...+...1...+...1...1...1...1...+.+.1...+.",
+    "pieces": [
+      {
+        "shape": 4,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 2,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 2,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      }
+    ],
+    "goal": "pure",
+    "amount": 2,
+    "boss": null,
+    "relics": [],
+    "optimal": 3,
+    "thresholds": [
+      3,
+      4,
+      5
+    ],
+    "solution": [
+      18,
+      14,
+      54
+    ]
+  },
+  {
+    "id": 1006,
+    "pattern": "...3...+...3....++3++333333++3++...3.......3.......3....+..3....",
+    "pieces": [
+      {
+        "shape": 1,
+        "element": 3,
+        "spin": 0
+      },
+      {
+        "shape": 1,
+        "element": 3,
+        "spin": 0
+      },
+      {
+        "shape": 13,
+        "element": 3,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      }
+    ],
+    "goal": "burst",
+    "amount": 3,
+    "boss": "winter",
+    "relics": [],
+    "optimal": 3,
+    "thresholds": [
+      3,
+      4,
+      5
+    ],
+    "solution": [
+      16,
+      30,
+      19
+    ]
+  },
+  {
+    "id": 1007,
+    "pattern": ".......+................11+++1++........1++11++1........+.......",
+    "pieces": [
+      {
+        "shape": 3,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 1,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 1,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 1,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      }
+    ],
+    "goal": "lines",
+    "amount": 2,
+    "boss": "winter",
+    "relics": [],
+    "optimal": 4,
+    "thresholds": [
+      4,
+      5,
+      6
+    ],
+    "solution": [
+      26,
+      30,
+      41,
+      45
+    ]
+  },
+  {
+    "id": 1008,
+    "pattern": "...+3..+...+3......33...33+++333...33......+3......3+...+..3+...",
+    "pieces": [
+      {
+        "shape": 2,
+        "element": 3,
+        "spin": 0
+      },
+      {
+        "shape": 2,
+        "element": 3,
+        "spin": 0
+      },
+      {
+        "shape": 3,
+        "element": 3,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 3,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      }
+    ],
+    "goal": "empty",
+    "amount": 1,
+    "boss": "winter",
+    "relics": [],
+    "optimal": 5,
+    "thresholds": [
+      5,
+      6,
+      7
+    ],
+    "solution": [
+      3,
+      52,
+      26,
+      27,
+      43
+    ]
+  },
+  {
+    "id": 1009,
+    "pattern": ".......+1++11+11................1++11++1........1+++1111+.......",
+    "pieces": [
+      {
+        "shape": 1,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 1,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 3,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 1,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      }
+    ],
+    "goal": "pure",
+    "amount": 3,
+    "boss": "winter",
+    "relics": [],
+    "optimal": 5,
+    "thresholds": [
+      5,
+      6,
+      7
+    ],
+    "solution": [
+      9,
+      33,
+      49,
+      13,
+      37
+    ]
+  },
+  {
+    "id": 1010,
+    "gravity": true,
+    "pattern": "4.....4..4.....4..4.............1++11+1+...................+++..",
+    "pieces": [
+      {
+        "shape": 1,
+        "spin": 0,
+        "element": 1
+      },
+      {
+        "shape": 0,
+        "spin": 0,
+        "element": 1
+      },
+      {
+        "shape": 0,
+        "spin": 0,
+        "element": 1
+      },
+      {
+        "shape": 3,
+        "spin": 0,
+        "element": 1
+      },
+      {
+        "shape": 0,
+        "spin": 0,
+        "element": 1
+      },
+      {
+        "shape": 0,
+        "spin": 0,
+        "element": 1
+      }
+    ],
+    "goal": "stone",
+    "amount": 5,
+    "boss": "winter",
+    "relics": [],
+    "optimal": 4,
+    "thresholds": [
+      4,
+      5,
+      6
+    ],
+    "solution": [
+      33,
+      37,
+      39,
+      59
+    ]
+  },
+  {
+    "id": 1011,
+    "pattern": "...+1..+...+1......11...111++1++++1++111...11.+....1+...+..1+...",
+    "pieces": [
+      {
+        "shape": 2,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 1,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 2,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 1,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 13,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      },
+      {
+        "shape": 0,
+        "element": 1,
+        "spin": 0
+      }
+    ],
+    "goal": "burst",
+    "amount": 4,
+    "boss": "winter",
+    "relics": [],
+    "optimal": 5,
+    "thresholds": [
+      5,
+      6,
+      7
+    ],
+    "solution": [
+      3,
+      30,
+      52,
+      32,
+      27
+    ]
+  }
+]

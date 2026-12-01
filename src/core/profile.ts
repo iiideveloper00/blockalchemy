@@ -32,6 +32,7 @@ export type Stats = {
 export type Daily = { day: string; progress: number[]; claimed: boolean[]; best: number; played: boolean }
 export type Tip = 'shop' | 'boss' | 'potion' | 'hud' | 'route'
 export type Profile = {
+  festivals: Record<number, import('./events/festival').Ledger>
   sky: Sky
   preferredHero?: number
   sand: number
@@ -134,6 +135,7 @@ export function fresh(day = dayKey()): Save {
     sandEarned: 0,
     unlocks: [],
     profile: {
+      festivals: {},
       sky: freshSky(day),
       sand: 0,
       seals: alchemists.map(() => 0),
@@ -229,6 +231,7 @@ export function decodeSave(raw: string, day = dayKey()): Save {
     }
   }
   if (save.undoProfile) {
+    save.undoProfile.festivals ??= {}
     save.undoProfile.sky ??= freshSky(day)
     save.undoProfile.settings = { ...base.profile.settings, ...save.undoProfile.settings }
     save.undoProfile.daily.played ??=

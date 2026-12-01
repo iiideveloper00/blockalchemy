@@ -1,3 +1,5 @@
+import { currentFestival, schedules, loadProgram, programFor } from './ui/eventCatalog'
+import { reconcile } from './core/events/festival'
 import { dayKey } from './core/model'
 import { Journal, TrialRulesPending } from './core/journal'
 import { claimableDust, welcomeDue } from './core/loop'
@@ -53,6 +55,17 @@ async function openJournal() {
   }
 }
 export let save = await openJournal()
+export function updateFestivals(now = Date.now()) {
+  for (const e of schedules) {
+    reconcile(save.profile,e,now)
+    if (save.undoProfile) reconcile(save.undoProfile,e,now)
+  }
+}
+export async function loadWornPrograms() {
+  const active = currentFestival()
+  await Promise.all(schedules.filter(e => e === active || save.profile.festivals[e.id]?.owned.length).map(loadProgram))
+}
+await loadWornPrograms()
 export function replaceSave(restored: Save) { save = restored }
 export let saveError = false
 export let pendingUpdate: ServiceWorker | null = null
@@ -122,6 +135,9 @@ const welcome = welcomeDue(save, Date.now())
 save.visits.opens++
 save.visits.lastActive = Date.now()
 visit(save)
+updateFestivals()
+const openingFestival = currentFestival()
+if (openingFestival) synth.scene(-1,false,programFor(openingFestival)?.music)
 appearance()
 screenEl.className = 'view v-home'
 screenEl.innerHTML = paintHome()

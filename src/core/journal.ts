@@ -12,7 +12,7 @@ import { cleanName, decodeChallenge } from './challenge'
 export type Store = { getItem(key: string): string | null; setItem(key: string, value: string): void }
 type Issue = 'staleSave' | 'newerSave' | 'corruptSave' | 'recovered' | 'saveFail'
 /** A deferred ruleset is different from an invalid replay. Retry before replacing either slot. */
-export class TrialRulesPending extends Error {}
+export class TrialRulesPending extends Error { constructor(readonly id?: number) { super() } }
 export const saveKey = 'blockalchemy.save'
 export const backupKey = saveKey + '.backup'
 const idx = (n: number, length: number) => Number.isInteger(n) && n >= 0 && n < length
@@ -40,6 +40,13 @@ const piece = (p: Piece) =>
   (p.enchant === undefined || enchants.includes(p.enchant))
 const dayString = (v: string) => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v)
 function profile(p: Profile) {
+  if (!p?.festivals || typeof p.festivals !== 'object' || Array.isArray(p.festivals)) return false
+  const ledgers = Object.values(p.festivals)
+  if (!ledgers.every(l => l && nat(l.tokens) && dayString(l.day) && ints(l.owned, 65536) &&
+    ints(l.paid, 65536) && ints(l.dailyPaid, 3) && [l.today, l.total].every(c => c &&
+      [c.placed,c.lines,c.drops,c.chains].every(nat)) && l.stars && Object.values(l.stars).every(v => idx(v, 4)) &&
+    (l.converted === undefined || (nat(l.converted) && l.tokens === 0)))) return false
+  const prize = (id: number) => id >= 100 && ledgers.some(l => l.owned.includes(id))
   return (
     primitives(reference.profile, p) &&
     primitives(reference.profile.stats, p.stats) &&
@@ -53,12 +60,12 @@ function profile(p: Profile) {
     ints(p.sky.claimed, 40) &&
     ints(p.sky.owned, 34) &&
     ints(p.sky.stamps, mutations.length) &&
-    ints(p.sky.titles, 13) &&
+    list(p.sky.titles, id => idx(id, 13) || prize(id)) &&
     (p.sky.title === -1 || p.sky.titles.includes(p.sky.title)) &&
-    idx(p.sky.material, 12) &&
-    idx(p.sky.pot, 6) &&
-    idx(p.sky.frame, 8) &&
-    idx(p.theme, 8) &&
+    (idx(p.sky.material, 12) || prize(p.sky.material)) &&
+    (idx(p.sky.pot, 6) || prize(p.sky.pot)) &&
+    (idx(p.sky.frame, 8) || prize(p.sky.frame)) &&
+    (idx(p.theme, 8) || prize(p.theme)) &&
     ints(p.heroes, 8) &&
     p.heroes.length > 0 &&
     ints(p.themes, 8) &&
@@ -86,6 +93,7 @@ const nodes = ['small', 'large', 'elite', 'chest', 'event', 'camp', 'shop', 'bos
 function validRun(r: Run) {
   if (
     !primitives(model, r) ||
+    (r.festival !== undefined && (!r.festival || !idx(r.festival.id - 1, 65535) || !idx(r.festival.chance, 101))) ||
     (r.mutation !== undefined && !mutations.includes(r.mutation)) ||
     !phases.includes(r.phase) ||
     !alchemists.includes(r.hero) ||
@@ -233,7 +241,7 @@ function inspect(raw: string, day: string, trialAt: (id: number) => Trial | unde
       t = trialAt(a.id)
     if (
       !t ||
-      !idx(a.id, reference.modes.stars.length) ||
+      a.id !== t.id ||
       a.moves.length > t.thresholds[2] ||
       !ints(a.moves, t.pattern.length)
     )

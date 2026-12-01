@@ -1,0 +1,44 @@
+{
+  "name": [
+    "冬至煉金祭",
+    "Solstice Feast"
+  ],
+  "chapter": [
+    "冬至星圖",
+    "Solstice Sky"
+  ],
+  "currency": [
+    "暖湯圓",
+    "Warm tangyuan"
+  ],
+  "rule": [
+    "在冒險與每日挑戰消除湯圓格，每格收一顆暖湯圓。",
+    "Clear a marked cell in Adventure or Daily to collect one warm tangyuan."
+  ],
+  "items": {
+    "100": [
+      "芝麻糖衣",
+      "Sesame glaze"
+    ],
+    "101": [
+      "梅瓣琉璃",
+      "Plum glass"
+    ],
+    "102": [
+      "映雪池",
+      "Snow lantern pond"
+    ],
+    "103": [
+      "朱砂團圓鍋",
+      "Vermilion kettle"
+    ],
+    "104": [
+      "花燈窗",
+      "Lantern lattice"
+    ],
+    "105": [
+      "守歲掌湯人",
+      "Solstice Keeper"
+    ]
+  }
+}

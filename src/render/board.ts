@@ -1,11 +1,11 @@
+import { markerFor } from '../ui/eventCatalog'
 import { active, legal } from '../core/game'
 import { boardWidth } from '../core/model'
-import { boardInks as themes, boardEtch, finishes } from './finishes'
+import { boardColors, boardPath, finishPath } from './finishes'
 import type { Gem, Result, Run, Tile } from '../core/model'
 import { glyphs, palette } from './art'
 import { releaseCanvas } from './canvas'
-const graining = finishes.map((d) => new Path2D(d))
-const inlays = boardEtch.map((d) => new Path2D(d))
+
 // Emblems use local cell coordinates and are rasterized with the resting board.
 const seal = new Path2D('M.5 .22 .74 .5 .5 .78 .26 .5Z M.39 .5 .5 .36 .61 .5 .5 .64Z M.18 .5h.08m.48 0h.08')
 const petrify = new Path2D(
@@ -16,6 +16,9 @@ const bevelShade = new Path2D('M.26-.18 .4-.31 .4 .29 .26 .17Z M-.34 .37-.2 .24 
 const shine = new Path2D('M-.32-.3-.22-.33 .02-.33 M.28 .32l.06-.05')
 const cap = (n: number) => Math.max(0, Math.min(1, n))
 export class Board {
+  private marker?: { body: Path2D; shine: Path2D; light: string; mid: string; shade: string }
+  private grain: Path2D
+  private inlay: Path2D
   private ro: ResizeObserver
   private raf = 0
   private ctx: CanvasRenderingContext2D
@@ -40,6 +43,10 @@ export class Board {
     private hint: readonly number[] = [],
     private material = 0,
   ) {
+    const marker = markerFor(r.festival?.id)
+    if (marker) this.marker = { ...marker, body: new Path2D(marker.path), shine: new Path2D(marker.shine) }
+    this.grain = new Path2D(finishPath(material))
+    this.inlay = new Path2D(boardPath(theme))
     this.ctx = el.getContext('2d')!
     this.ro = new ResizeObserver(() => this.draw())
     this.ro.observe(el)
@@ -84,12 +91,12 @@ export class Board {
       d = px / width
     c.setTransform(d, 0, 0, d, 0, 0)
     c.clearRect(0, 0, width, width)
-    const theme = themes[this.theme] ?? themes[0]
+    const theme = boardColors(this.theme)
     c.fillStyle = theme[0]
     c.fillRect(0, 0, width, width)
     const f = this.flash,
       frac = f ? cap((performance.now() - f.start) / f.duration) : 1
-    const gem = (i: number, element: number, a = 1, scale = 1, fall = 0) => {
+    const gem = (i: number, element: number, a = 1, scale = 1, fall = 0, marked = false) => {
       const x = (i % width) + 0.5,
         y = Math.floor(i / width) + 0.5 + fall,
         col = palette[element]
@@ -140,10 +147,26 @@ export class Board {
         c.scale(.0086, .0086)
         c.strokeStyle = '#23303a88'
         c.lineWidth = 6
-        c.stroke(graining[this.material])
+        c.stroke(this.grain)
         c.strokeStyle = '#fff9dae0'
         c.lineWidth = 2.6
-        c.stroke(graining[this.material])
+        c.stroke(this.grain)
+        c.restore()
+      }
+      if (marked && this.marker) {
+        const m = this.marker
+        c.save()
+        c.translate(-.5,-.5)
+        c.scale(1/18,1/18)
+        const wash = c.createRadialGradient(6,5,1,9,9,7)
+        wash.addColorStop(0,m.light)
+        wash.addColorStop(.65,m.mid)
+        wash.addColorStop(1,m.shade)
+        c.fillStyle = wash
+        c.fill(m.body)
+        c.strokeStyle = m.light
+        c.lineWidth = 1
+        c.stroke(m.shine)
         c.restore()
       }
       if (element === 4 && this.r.boss) {
@@ -151,7 +174,7 @@ export class Board {
         c.lineWidth = 0.035
         c.stroke(petrify)
       } else if (this.marks) {
-        if (this.material && element !== 4) {
+        if (this.material && element !== 4 && !marked) {
           c.fillStyle = col[2]
           c.beginPath()
           c.arc(0, 0, .205, 0, 2 * Math.PI)
@@ -160,7 +183,7 @@ export class Board {
         c.font = 'bold .37px system-ui'
         c.textAlign = 'center'
         c.textBaseline = 'middle'
-        c.fillStyle = col[0]
+        c.fillStyle = marked ? col[2] : col[0]
         c.fillText(glyphs[element], 0, 0.015)
       }
       c.restore()
@@ -184,7 +207,7 @@ export class Board {
           c.scale(.01, .01)
           c.strokeStyle = theme[2]
           c.lineWidth = 2
-          c.stroke(inlays[this.theme])
+          c.stroke(this.inlay)
           c.restore()
         }
         if (socket && !this.r.board[i]) {
@@ -227,7 +250,7 @@ export class Board {
         if (g && !(f?.res.falls?.length && (!f.gems[i] || f.res.falls.some(([from]) => from === i)))) {
           const land = f && f.res.drop.includes(i) ? Math.min(1, frac * (f.res.lines.length ? 6 : 2.8)) : 1
           const scale = land < 1 ? 1 - 0.22 * Math.exp(-4 * land) * Math.cos(10 * land) : 1
-          gem(i, g.element, cleared && f?.fade ? 1 - frac : 1, scale)
+          gem(i, g.element, cleared && f?.fade ? 1 - frac : 1, scale, 0, g.marked)
         }
       }
       if (f?.res.falls) {
@@ -245,7 +268,7 @@ export class Board {
     }
     if (this.ghost) {
       const { t, res } = this.ghost
-      for (const i of res.drop) gem(i, t.element, 0.68)
+      for (const i of res.drop) gem(i, t.element, 0.68, 1, 0, t.marked)
       c.fillStyle = 'rgba(207,255,214,' + (0.3 + 0.14 * Math.sin(performance.now() / 135)) + ')'
       for (const line of res.lines)
         for (const i of line) c.fillRect((i % width) + 0.03, (Math.floor(i / width)) + 0.03, 0.94, 0.94)

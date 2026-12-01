@@ -1,3 +1,6 @@
+import { phaseAt } from '../core/events/festival'
+import { asset, scheduleForTrial } from './eventCatalog'
+import { trialChapterName, trialNumber } from './trialLabel'
 import type { Run } from '../core/model'
 import { dayKey } from '../core/model'
 import { freeHints, hintCost, trialProgress, trialStars, type Modes, type Trial } from '../core/modes'
@@ -118,7 +121,9 @@ export function trialRules(t: Trial) {
 export function modeBoard(r: Run, t: Trial | null, s: Save) {
   const m = s.modes,
     marks = s.profile.settings.marks
-  const chapter = t ? Math.floor(t.id / 10) : 5
+  const event = t && scheduleForTrial(t.id)
+  const chapter = t && !event ? Math.floor(t.id / 10) : 5
+  const vista = event ? '<img class="festival-vista" alt="" src="' + asset(event,event.banner) + '">' : landscape(chapter % 8)
   const metric = (key: string, label: string, n: string) =>
     `<span title="${label}" aria-label="${label} ${n}">${icon(key, 19)}<b>${n}</b></span>`
   const objective =
@@ -137,18 +142,18 @@ export function modeBoard(r: Run, t: Trial | null, s: Save) {
   const metrics = t
     ? objective + metric('sand', tr('moves'), String(t.thresholds[2] - r.turn))
     : metric('fire', tr('peakCombo'), fmt(r.maxCombo)) + metric('lines', tr('lineTotal'), fmt(r.lines))
-  const title = t ? chapters[chapter][lng] + ' · ' + ((t.id % 10) + 1) : tr('zen')
+  const title = t ? trialChapterName(t.id) + ' · ' + trialNumber(t.id) : tr('zen')
   const name = t ? goalNames[t.goal][lng] : ''
-  const banner = `<div class="mode-vista">${landscape(t ? chapter % 8 : 5)}<div><h2>${name}</h2><div class="mode-metrics">${metrics}</div></div></div>`
+  const banner = `<div class="mode-vista">${vista}<div><h2>${name}</h2><div class="mode-metrics">${metrics}</div></div></div>`
   if (t && r.phase !== 'play') {
     const rating = trialStars(t, r)
     return (
       bar(title, 'trials') +
-      `<section class="trial-verdict"><div class="award-scene">${landscape(chapter % 8)}
+      `<section class="trial-verdict"><div class="award-scene">${vista}
       <div class="award-face">${modeMiniature('trials')}</div></div>${stars(rating, 3, 44)}<h1>${tr(rating ? 'trialSeal' : 'trialMiss')}</h1>
       <div class="mode-metrics">${metric('sand', tr('moves'), String(r.turn))}${metric(goalIcons[t.goal], name, fmt(t.goal === 'empty' ? r.board.filter(Boolean).length : trialProgress(t, r)))}</div>
-      ${goalCards(s, s.profile.preferredHero ?? 0, chapter)}</section>
-      <footer>${rating && t.id < chapters.length * 10 - 1 ? btn('openTrial', tr('nextTrial') + icon('next'), 'primary', t.id + 1) : ''}
+      ${event ? '<p>' + tr('starCount').replace('{n}',String(Object.values(s.profile.festivals[event.id]?.stars ?? {}).reduce((a,b)=>a+b,0))) + ' / ' + event.trialCount*3 + '</p>' : goalCards(s, s.profile.preferredHero ?? 0, chapter)}</section>
+      <footer>${rating && (event ? phaseAt(event, Date.now()) === 'active' && trialNumber(t.id) < event.trialCount : t.id < chapters.length * 10 - 1) ? btn('openTrial', tr('nextTrial') + icon('next'), 'primary', t.id + 1) : ''}
       ${btn('trialReset', icon('rotate') + tr('retryTrial'), 'btn')}${ib('challenge', 'duel', tr('challenge'))}${ib('trials', 'compass', tr('trialMap'))}</footer>`
     )
   }

@@ -3,7 +3,7 @@ import { releaseCanvas } from './canvas'
 import { clearStars, level } from '../core/game'
 import { alchemists, dayKey, type Run } from '../core/model'
 import { trialStars, type Trial } from '../core/modes'
-import { chapters } from '../i18n/modes'
+import { trialChapterName, trialNumber } from '../ui/trialLabel'
 import { regionNames } from '../i18n/atlas'
 import { heroText } from '../i18n/catalog'
 import { handThumbnail } from './art'
@@ -116,8 +116,8 @@ export async function shareCard(r: Run, marks: boolean, url = gameUrl, trial?: T
   c.textAlign = 'left'
   rule(30, 110, 1020)
   type(url !== gameUrl ? tr('duelLetter') : r.daily ? tr('daily') : tr('record'), 68, 238, 28, glint)
-  type(trial ? chapters[chapter][lng] : regionNames[region][lng], 66, 337, 70, milk, 700, serif, 490)
-  const stage = trial ? tr('stageNumber').replace('{n}', String(1 + trial.id % 10)) : floor(r)
+  type(trial ? trialChapterName(trial.id) : regionNames[region][lng], 66, 337, 70, milk, 700, serif, 490)
+  const stage = trial ? tr('stageNumber').replace('{n}', String(trialNumber(trial.id))) : floor(r)
   type(stage + '   ·   ' + txt(heroText[hero]), 68, 400, 31, milk, 550, sans, 470)
   const rating = trial ? trialStars(trial, r) : r.score < r.target ? 0 : clearStars(r.score, r.target)
   for (let i = 0; i < 3; i++) star(91 + i * 65, 499, i < rating)

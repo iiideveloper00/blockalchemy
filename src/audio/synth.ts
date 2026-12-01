@@ -95,7 +95,10 @@ export class Synth {
   private beat = 0
   private theme = 9
   combo = 0
-  scene(region: number, keeper: boolean) {
+  private festival?: Score
+  scene(region: number, keeper: boolean, festival?: Score) {
+    if (festival !== this.festival) this.beat = 0
+    this.festival = festival
     const next = region === -2 ? 10 : region < 0 ? 9 : keeper ? 8 : region % 8
     if (this.theme !== next) this.beat = 0
     this.theme = next
@@ -147,7 +150,7 @@ export class Synth {
     }
   }
   private tick() {
-    const { root, pulse, voice, phrase, bass, partial } = scores[this.theme]
+    const { root, pulse, voice, phrase, bass, partial } = this.festival ?? scores[this.theme]
     const beat = this.beat % phrase.length
     const pitch = phrase[beat]
     const gain = this.music * (this.theme === 10 ? 0.045 : 0.09)

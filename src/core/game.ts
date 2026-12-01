@@ -62,6 +62,7 @@ export function newRun(
   pool = basePool,
   firstRun = false,
   mutation?: Run['mutation'],
+  festival?: Run['festival'],
 ): Run {
   if (daily) {
     seed = hash(daily)
@@ -74,6 +75,7 @@ export function newRun(
     deal: { version: RULES_VERSION, draw: 0, scores: {} },
     seed,
     rng: seed,
+    ...(festival ? { festival: { ...festival } } : {}),
     ...(mutation ? { mutation } : {}),
     hero,
     heat,
@@ -164,6 +166,7 @@ export function draw(r: Run, fillOnly = false) {
   }
   const assisted = r.firstRun && r.round < 2
   const small = assisted ? deck.filter((p) => shapes[p.shape][0].cells.length <= 3) : []
+  const held = fillOnly ? r.tray.slice() : []
   r.tray = Array.from(
     { length: 3 },
     (_, index) =>
@@ -177,6 +180,13 @@ export function draw(r: Run, fillOnly = false) {
     // A player may have removed every small shape in the shop. Lend a single cell for this draw.
     const piece = fitting.length ? pick(r, fitting) : { element: pick(r, deck).element, id: -2, shape: 0 }
     r.tray[0] = { ...piece, spin: 0 }
+  }
+  if (r.festival) {
+    const dice = { rng: hash([r.festival.id, r.seed, r.round, r.deal?.draw ?? r.turn].join('/')) }
+    r.tray.forEach((tile, i) => {
+      const marked = random(dice) * 100 < r.festival!.chance
+      if (tile && tile !== held[i] && marked) tile.marked = true
+    })
   }
   if (r.mutation === 'garden' && r.tray[0] && !r.tray[0].enchant) r.tray[0].enchant = 'seed'
 }
@@ -596,6 +606,7 @@ export function layPiece(r: Run, index: number, x: number, y: number) {
       element: t.element,
       piece: t.id,
       ...(t.enchant ? { enchant: t.enchant } : {}),
+      ...(t.marked ? { marked: true as const } : {}),
       born: r.turn,
       bar: shapes[t.shape][0].bar,
     }
@@ -608,6 +619,10 @@ export function layPiece(r: Run, index: number, x: number, y: number) {
       mult: result.mult,
       score: result.score,
     }
+  }
+  if (r.festival) {
+    result.drops = result.removed.filter(i => r.board[i]?.marked).length
+    result.dropChain = result.drops ? (r.last?.dropChain ?? 0) + 1 : 0
   }
   const shattered = new Set<number>()
   for (const i of result.removed) {

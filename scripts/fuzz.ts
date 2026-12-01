@@ -1,3 +1,5 @@
+import { eventProgram, eventSchedules, eventTrials } from './event-data'
+import { activeAt, earn, reconcile, ruleFor } from '../src/core/events/festival'
 import { mutations } from '../src/core/calendar'
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
@@ -33,6 +35,9 @@ import { grant, slots } from '../src/core/shop'
 
 const runs = Number(process.argv[2] ?? 10_000)
 assert(Number.isSafeInteger(runs) && runs > 0)
+const festival = eventSchedules[0]
+const festivalProgram = eventProgram(festival)
+const trialRules = eventSchedules.flatMap(eventTrials)
 const day = '2026-12-01'
 const heroes = new Set(),
   heats = new Set(),
@@ -54,11 +59,12 @@ class Fault extends Error {
     super(detail)
   }
 }
-function verifySave(s: Save) {
+function verifySave(s: Save, date = day) {
   const raw = encode(s)
   const journal = new SaveJournal(
     () => ({ getItem: (key) => (key === saveKey ? raw : null), setItem() {} }),
-    () => day,
+    () => date,
+    trialRules,
   )
   const loaded = journal.load()
   try {
@@ -69,12 +75,17 @@ function verifySave(s: Save) {
   return loaded
 }
 function checkpoint(r: Run, undo: Run | null) {
-  const s = fresh(day)
+  const now = Date.parse(r.festival ? festival.start : day), date = new Date(now + 28800000).toISOString().slice(0,10)
+  const s = fresh(date)
+  if (r.festival) {
+    reconcile(s.profile,festival,now)
+    if (r.last) earn(s.profile,festival,festivalProgram,r.last,now)
+  }
   s.run = r
   s.undo = undo
   if (undo) s.undoProfile = structuredClone(s.profile)
-  sync(s, day)
-  const loaded = verifySave(s)
+  sync(s, date)
+  const loaded = verifySave(s,date)
   reloads++
   return loaded.run!
 }
@@ -138,6 +149,7 @@ function fuzz(index: number) {
     relics.map((it) => it.id),
     index % 13 === 0,
     mutations[Math.floor(index / 11) % mutations.length],
+    ruleFor(activeAt(eventSchedules, Date.parse(index % 2 ? festival.start : day))),
   )
   r.relics = shuffle(dice, r.pool)
     .slice(0, index % (slots(r) + 1))
@@ -222,6 +234,7 @@ const report = `# 核心壓力測試
 | --- | ---: |
 | 輪替異變種類 | ${new Set(Array.from({length: runs}, (_, i) => mutations[Math.floor(i / 11) % mutations.length])).size} |
 | 局數 | ${runs} |
+| 活動期間開局 | ${Math.floor(runs / 2)} |
 | 狀態轉移檢查 | ${steps} |
 | 完整存檔嚴格比對 | ${reloads} |
 | 煉金師／火候／鍋主／觸媒／奇遇種類 | ${heroes.size}／${heats.size}／${keepers.size}／${catalysts.size}／${encounters.size} |

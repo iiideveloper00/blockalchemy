@@ -1,0 +1,158 @@
+{
+  "shop": [
+    {
+      "id": 100,
+      "kind": "material",
+      "cost": 12,
+      "etch": "M8 20q12-14 23-9M10 26q11-12 21-10M62 71q3-11 13-13-1 11-13 13Z M52 86q3-9 12-11-2 9-12 11Z M29 65q2-9 10-11-1 9-10 11Z"
+    },
+    {
+      "id": 101,
+      "kind": "material",
+      "cost": 18,
+      "etch": "M73 26q-13-15-14-1-16 3-5 12-2 16 11 8 12 10 15-4 16-5 3-13Z M12 82q31-4 53-47m-40 44 3-13m13 4 12-2"
+    },
+    {
+      "id": 102,
+      "kind": "board",
+      "cost": 22,
+      "etch": "M6 88q11-6 22 0t22 0M18 93q13-6 23 0M83 10v20m-9-15 18 10m-18 0 18-10",
+      "inks": [
+        "#182738",
+        "#293c52",
+        "#668393"
+      ]
+    },
+    {
+      "id": 103,
+      "kind": "pot",
+      "cost": 28
+    },
+    {
+      "id": 104,
+      "kind": "frame",
+      "cost": 24
+    },
+    {
+      "id": 105,
+      "kind": "title",
+      "cost": 16
+    }
+  ],
+  "music": {
+    "root": 220,
+    "pulse": 560,
+    "voice": "sine",
+    "partial": [
+      3.99,
+      0.74,
+      0.27
+    ],
+    "phrase": [
+      12,
+      -1,
+      16,
+      19,
+      14,
+      -1,
+      9,
+      -1,
+      7,
+      12,
+      14,
+      -1,
+      9,
+      7,
+      4,
+      -1
+    ],
+    "bass": [
+      0,
+      5
+    ]
+  },
+  "daily": [
+    {
+      "metric": "placed",
+      "goal": 10,
+      "reward": 4
+    },
+    {
+      "metric": "lines",
+      "goal": 3,
+      "reward": 5
+    },
+    {
+      "metric": "drops",
+      "goal": 4,
+      "reward": 6
+    },
+    {
+      "metric": "placed",
+      "goal": 18,
+      "reward": 6
+    },
+    {
+      "metric": "lines",
+      "goal": 6,
+      "reward": 8
+    },
+    {
+      "metric": "drops",
+      "goal": 8,
+      "reward": 8
+    }
+  ],
+  "milestones": [
+    {
+      "metric": "placed",
+      "goal": 6,
+      "reward": 3
+    },
+    {
+      "metric": "lines",
+      "goal": 4,
+      "reward": 4
+    },
+    {
+      "metric": "drops",
+      "goal": 8,
+      "reward": 6
+    },
+    {
+      "metric": "placed",
+      "goal": 40,
+      "reward": 8
+    },
+    {
+      "metric": "chains",
+      "goal": 1,
+      "reward": 8
+    },
+    {
+      "metric": "lines",
+      "goal": 20,
+      "reward": 10
+    },
+    {
+      "metric": "drops",
+      "goal": 35,
+      "reward": 12
+    },
+    {
+      "metric": "placed",
+      "goal": 100,
+      "reward": 14
+    },
+    {
+      "metric": "chains",
+      "goal": 5,
+      "reward": 16
+    },
+    {
+      "metric": "drops",
+      "goal": 100,
+      "reward": 20
+    }
+  ]
+}

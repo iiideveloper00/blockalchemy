@@ -1,10 +1,15 @@
+import { activeAt, earn, phaseAt, reconcile, redeem, ruleFor, wearPrize, type Schedule } from './core/events/festival'
+import { asset, currentFestival, loadProgram, markerFor, programFor, published, scheduleForTrial, schedules, wordsFor } from './ui/eventCatalog'
+import { countdown, fw } from './ui/eventHome'
+import { festivalView, loadFestivalView } from './screenModules'
+import type { FestivalTab } from './ui/festival'
 import { comboTier, highlights, type Highlight } from './core/replay'
 import type { Scene } from './ui/cinema'
 import { beginIntent, currentIntent, finishIntent, navigation, syncHistory } from './ui/navigation'
 import { nextTier, word } from './ui/skyBadges'
 import {
   app, screenEl, overlay, synth, save, replaceSave, journal, persist, saveError, notify,
-  install, iosSafari, showWelcome, pendingUpdate, paintHome, appearance,
+  install, iosSafari, updateFestivals, loadWornPrograms, showWelcome, pendingUpdate, paintHome, appearance,
 } from './workshop'
 import { claimStar, earnLight, equipLook, equipped, hasLook, source, starts } from './core/progression'
 import { mutations, weekly } from './core/calendar'
@@ -72,7 +77,10 @@ import { btn, fmt, set, tr, txt, lng, ib, type Screen } from './ui/common'
 import { journey, progression, collection, modes, preferences, prepareAction } from './screenModules'
 
 let welcome = false
-let chapter = Math.floor((save.modes.trial?.id ?? 0) / 10)
+let feast: Schedule | undefined
+let feastTab: FestivalTab = 'overview'
+const regularChapter = (id = 0) => id < 90 ? Math.floor(id / 10) : 0
+let chapter = regularChapter(save.modes.trial?.id)
 let trialRun: Run | null = null
 const currentTrial = () => trialAt(save.modes.trial!.id)!
 let screen: Screen = 'home',
@@ -190,7 +198,7 @@ function navigateBack() {
     settingsFromPause = false
     go(previous)
     if (reopen) pause()
-  } else if (screen === 'trial') go('trials')
+  } else if (screen === 'trial') action('trials',0)
   else if (screen === 'road') go(roadParent)
   else if (screen === 'end') endSession()
   else go('home')
@@ -298,13 +306,16 @@ function drawUI() {
   board = undefined
   const p = save.profile,
     r = getRun()
+  updateFestivals()
   if (visit(save)) persist()
   appearance()
   const onJourney =
     r && ['route', 'reward', 'camp', 'event', 'play', 'shop', 'intro', 'tutorial', 'clear'].includes(screen)
+  const live = currentFestival()
   synth.scene(
     screen === 'zen' ? -2 : screen === 'trial' ? chapter : onJourney ? Math.floor(r.round / 3) : -1,
     !!r?.boss && ['intro', 'play'].includes(screen),
+    live && (['festival','home'].includes(screen) || (onJourney && screen !== 'tutorial') || (screen === 'trial' && scheduleForTrial(save.modes.trial!.id))) ? programFor(live)?.music : undefined,
   )
   screenEl.className = 'view v-' + screen
   screenEl.dataset.keeper = screen === 'play' ? r?.boss || '' : ''
@@ -312,6 +323,9 @@ function drawUI() {
   const opponent = r && opponentOf(r)
   const duel = opponent ? decodeChallenge(opponent) : undefined
   switch (screen) {
+    case 'festival':
+      html = festivalView.festivalPage(feast!,p,feastTab,Date.now())
+      break
     case 'letter':
       html = letterView(letter!, save)
       break
@@ -326,7 +340,7 @@ function drawUI() {
       html = progression.cabinet(p, lookFocus)
       break
     case 'trials':
-      html = modes.trialAtlas(chapter, save.modes)
+      html = modes.trialAtlas(chapter, save.modes) + (live ? btn('feastMap',icon('compass') + wordsFor(live).chapter[lng],'pill',live.id) : '')
       break
     case 'trial':
     case 'zen':
@@ -385,6 +399,8 @@ function drawUI() {
       html = collection.walls(screen, save, tab, wallPage)
   }
   screenEl.innerHTML = html
+  if (live && screen === 'play') screenEl.querySelector('.panorama')?.insertAdjacentHTML('beforeend',
+    '<img class="festival-vista" alt="" src="' + asset(live,live.vista) + '">')
   if (duel && r && (screen === 'play' || (screen === 'trial' && r.phase === 'play'))) ghostHUD(screenEl, r, duel, screen === 'trial')
   if (opponent && r && (screen === 'end' || (screen === 'trial' && r.phase !== 'play'))) {
     const entry = rememberChallenge(save.challenges, opponent, false)
@@ -585,7 +601,10 @@ function begin(dailyDate = dayKey(), opening: 'map' | 'quick' | 'departure' = 'm
   const p = save.profile,
     seed = crypto.getRandomValues(new Uint32Array(1))[0]
   if (!daily) p.preferredHero = hero
-  resetRun(newRun(seed, alchemists[hero], heat, daily ? dailyDate : '', poolFor(p), p.stats.runs === 0, weekly(daily ? dailyDate : dayKey())))
+  const now = Date.now()
+  const recipe = daily && save.run?.daily === dailyDate ? save.run.festival : ruleFor(daily && dailyDate !== dayKey(now)
+    ? activeAt(schedules,Date.parse(dailyDate + 'T00:00:00+08:00')) : currentFestival(now))
+  resetRun(newRun(seed, alchemists[hero], heat, daily ? dailyDate : '', poolFor(p), p.stats.runs === 0, weekly(daily ? dailyDate : dayKey()), recipe))
   if (opening === 'departure') save.visits.awaitingFirstMap = true
   if (opening !== 'map') chooseNode(save.run!, save.run!.route.rows[0].indexOf('small'))
   track()
@@ -629,8 +648,10 @@ async function readLetter(token: string, current: () => boolean = () => true, re
   try {
     const data = decodeChallenge(token)
     if (data.trial !== undefined) {
-      await loadTrials()
-      if (!verifyTrial(data, trialAt(data.trial)!)) throw Error('replay')
+      await loadTrials(data.trial)
+      const e = scheduleForTrial(data.trial)
+      if (e) await Promise.all([loadProgram(e),loadFestivalView()])
+      if (!trialAt(data.trial) || !verifyTrial(data, trialAt(data.trial)!)) throw Error('replay')
     }
     next = { token, data }
   } catch (e) {
@@ -830,7 +851,7 @@ function tileInfo(i: number) {
   sheet(
     set('elements', t.element) + ' · ' + tr('piece'),
     '<div class="tilepreview">' +
-      journey.tileSvg(t, r.boss === 'mirror', save.profile.settings.marks, save.profile.sky.material) +
+      journey.tileSvg(t, r.boss === 'mirror', save.profile.settings.marks, save.profile.sky.material, markerFor(r.festival?.id)) +
       '</div><p>' +
       journey.views.tileDescription(t) +
       '</p>',
@@ -1026,6 +1047,11 @@ export async function dispatch(a: string, n: number, earlyIntent?: number) {
   loading = intent
   try {
     await prepareAction(a)
+    if (a === 'festival' || a === 'feastMap') {
+      const e = published().find(event => event.id === n) ?? published()[0]
+      if (e) await Promise.all([loadProgram(e),loadFestivalView()])
+    }
+    if (a === 'openTrial' || a === 'trialReset') await loadTrials(a === 'openTrial' ? n : save.modes.trial?.id)
     if (currentIntent(intent)) action(a, n)
   } catch (error) {
     notify(tr('loadFailed'))
@@ -1039,6 +1065,30 @@ function action(a: string, n: number) {
   const r = getRun(),
     p = save.profile
   switch (a) {
+    case 'festival':
+    case 'feastMap': {
+      const e = published().find(event => event.id === n) ?? published()[0]
+      if (e) { feast = e; feastTab = a === 'feastMap' ? 'map' : screen === 'looks' ? 'shop' : 'overview'; go('festival') }
+      break
+    }
+    case 'feast-overview': case 'feast-shop': case 'feast-map':
+      feastTab = a.slice(6) as FestivalTab
+      drawUI()
+      break
+    case 'feastPrize': {
+      const item = feast && programFor(feast).shop.find(it => it.id === n)
+      if (!feast || !item) break
+      if (p.festivals[feast.id]?.owned.includes(n)) {
+        wearPrize(p,feast,item)
+        if (save.undoProfile && !wearPrize(save.undoProfile,feast,item)) invalidateUndo()
+      } else if (redeem(p,feast,item,Date.now())) {
+        invalidateUndo()
+        synth.play('coin')
+      }
+      persist()
+      drawUI()
+      break
+    }
     case 'opponents':
       for (const entry of save.challenges.entries) entry.unread = false
       persist()
@@ -1098,7 +1148,7 @@ function action(a: string, n: number) {
       drawUI()
       break
     case 'lookGroup':
-      lookFocus = starts[n] + equipped(p)[n]
+      lookFocus = starts[n] + (equipped(p)[n] < 100 ? equipped(p)[n] : 0)
       drawUI()
       break
     case 'lookFocus':
@@ -1133,9 +1183,12 @@ function action(a: string, n: number) {
       close()
       drawUI()
       break
-    case 'trials':
-      go('trials')
+    case 'trials': {
+      const e = screen === 'trial' && scheduleForTrial(save.modes.trial!.id)
+      if (e && phaseAt(e,Date.now()) !== 'before') { feast = e; feastTab = 'map'; go('festival') }
+      else go('trials')
       break
+    }
     case 'chapterNext':
     case 'chapterPrev':
       chapter = (chapter + (a === 'chapterNext' ? 1 : chapters.length - 1)) % chapters.length
@@ -1144,11 +1197,13 @@ function action(a: string, n: number) {
     case 'openTrial':
     case 'trialReset': {
       const id = a === 'trialReset' ? save.modes.trial!.id : n
-      const t = trialAt(id)!
+      const t = trialAt(id)
+      const event = scheduleForTrial(id)
+      if (!t || (event && phaseAt(event,Date.now()) !== 'active' && !(save.modes.trial?.id === id && save.modes.trial.opponent))) return
       if (a === 'trialReset') save.modes.trial = { ...save.modes.trial!, moves: [] }
       else if (save.modes.trial?.id !== id) save.modes.trial = { id, moves: [] }
       if (a === 'trialReset') delete save.modes.trial!.hint
-      chapter = Math.floor(id / 10)
+      chapter = regularChapter(id)
       trialRun = save.modes.trial!.moves.length ? replayTrial(t, save.modes.trial!.moves) : openTrial(t)
       persist()
       go('trial')
@@ -1227,7 +1282,8 @@ function action(a: string, n: number) {
       }
       replaceSave(restored)
       hero = save.profile.preferredHero ?? 0
-      chapter = Math.floor((save.modes.trial?.id ?? 0) / 10)
+      chapter = regularChapter(save.modes.trial?.id)
+      void loadWornPrograms().then(drawUI)
       trialRun = null
       previous = 'home'
       go('home')
@@ -1256,7 +1312,7 @@ function action(a: string, n: number) {
       navigateBack()
       break
     case 'looks':
-      lookFocus = p.sky.material
+      lookFocus = p.sky.material < 100 ? p.sky.material : 0
       go('looks')
       break
     case 'tasks':
@@ -1826,6 +1882,15 @@ function dropAt(index: number, x: number, y: number) {
     return false
   }
   screenEl.querySelector('#estimate')!.textContent = ''
+  const moveTime = Date.now()
+  const live = screen === 'play' ? currentFestival(moveTime) : undefined
+  // A tab can stay on the board as a new festival opens. Finish loading its payouts before committing a move.
+  if (live && !programFor(live)) {
+    void loadProgram(live).then(() => {
+      if (screen === 'play' && getRun() === r && r.tray[index] === t && !modal && !anim) dropAt(index,x,y)
+    }).catch(() => notify(tr('loadFailed')))
+    return false
+  }
   const before = r.board.slice(),
     oldScore = r.score,
     oldCombo = r.combo,
@@ -1850,7 +1915,13 @@ function dropAt(index: number, x: number, y: number) {
       const attempt = save.modes.trial!
       attempt.moves.push(y * width + x)
       delete attempt.hint
-      save.modes.stars[attempt.id] = Math.max(save.modes.stars[attempt.id], trialStars(currentTrial(), r))
+      const event = scheduleForTrial(attempt.id), rating = trialStars(currentTrial(), r)
+      if (event) {
+        for (const profile of [save.profile,save.undoProfile]) {
+          const ledger = profile && reconcile(profile,event,Date.now())
+          if (ledger && rating) ledger.stars[attempt.id] = Math.max(ledger.stars[attempt.id] ?? 0,rating)
+        }
+      } else save.modes.stars[attempt.id] = Math.max(save.modes.stars[attempt.id],rating)
     }
     persist()
     selected = -1
@@ -1893,7 +1964,15 @@ function dropAt(index: number, x: number, y: number) {
   for (const i of res.drop) before[i] = { ...t, piece: t.id, born: r.turn - 1 }
   selected = -1
   aim = -1
-  if (!tut) track()
+  if (!tut) {
+    const now = moveTime, e = live
+    if (e) {
+      const matching = e.id === r.festival?.id
+      earn(save.profile,e,programFor(e),matching ? res : { ...res, drops: 0, dropChain: 0 },now)
+      if (matching && res.drops) showHarvest(e,res.drops * e.tokensPerCell,res.dropChain ?? 1)
+    }
+    track()
+  }
   const used = screenEl.querySelector<HTMLElement>('[data-tile="' + index + '"]')!
   used.replaceChildren()
   used.classList.add('empty')
@@ -1931,6 +2010,15 @@ function dropAt(index: number, x: number, y: number) {
     ghost !== undefined ? checkLead : undefined,
   )
   return true
+}
+function showHarvest(e: Schedule, count: number, chain: number) {
+  const badge = document.createElement('div')
+  badge.className = 'harvest' + (chain > 1 ? ' chain' : '')
+  badge.setAttribute('role','status')
+  badge.innerHTML = '<i></i>' + wordsFor(e).currency[lng] + ' +' + count + (chain > 1 ? ' · ' + fw('chain') + ' ×' + chain : '')
+  screenEl.querySelector('.boardframe')?.append(badge)
+  if (chain > 1) synth.play('coin')
+  setTimeout(() => badge.remove(),1300)
 }
 type Drag = {
   id: number
@@ -2245,6 +2333,7 @@ export function resumeVisit() {
   welcome ||= welcomeDue(save, Date.now())
   save.visits.lastActive = Date.now()
   persist()
+  void refreshFestival()
   if (save.profile.daily.day !== dayKey() || (screen === 'home' && welcome)) drawUI()
 }
 function rollover() {
@@ -2262,6 +2351,29 @@ function rollover() {
   )
 }
 rollover()
+let observedFestival = currentFestival()?.id, observedDay = dayKey()
+async function refreshFestival() {
+  const now = Date.now(), live = currentFestival(now), day = dayKey(now)
+  const changed = observedFestival !== live?.id || observedDay !== day
+  observedFestival = live?.id
+  observedDay = day
+  updateFestivals(now)
+  if (changed) {
+    persist()
+    if (live) await loadProgram(live)
+    if (!anim && !drag && ['home','festival','trials','play'].includes(screen)) drawUI()
+  }
+  for (const el of screenEl.querySelectorAll<HTMLElement>('time[data-end]')) {
+    const event = schedules.find(e => e.id === Number(el.dataset.end))
+    if (event) el.textContent = countdown(event,now)
+  }
+}
+function scheduleTick() {
+  const now = Date.now(), edges = schedules.flatMap(e => [Date.parse(e.start),Date.parse(e.end)]).filter(t => t > now)
+  const delay = Math.min(60000 - now % 60000, ...edges.map(t => t-now))
+  setTimeout(() => { if (!document.hidden) void refreshFestival(); scheduleTick() },delay)
+}
+scheduleTick()
 window.addEventListener('hashchange', openFragment)
 if (location.hash.startsWith('#c=')) openFragment()
 else { syncHistory(); maybeInstall() }

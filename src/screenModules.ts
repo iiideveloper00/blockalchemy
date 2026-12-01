@@ -1,5 +1,7 @@
 import { loadTrials, savedTrialNeedsData } from './ui/lazyTrials'
 
+export let festivalView: typeof import('./ui/festival')
+export async function loadFestivalView() { festivalView ??= await import('./ui/festival') }
 export let journey: typeof import('./journey')
 export let progression: typeof import('./ui/progression')
 export let collection: typeof import('./ui/collections')
@@ -12,6 +14,7 @@ const loadModes = async () => { modes ??= await import('./ui/modes') }
 
 export async function prepareAction(a: string) {
   const needs: Promise<unknown>[] = []
+  if (a === 'festival') needs.push(loadFestivalView())
   if (['new', 'daily', 'replace', 'resume', 'learn', 'zen', 'openTrial', 'trialReset','acceptDuel'].includes(a)) needs.push(loadJourney())
   if ((a === 'settings' || a === 'stats') && !preferences) needs.push(import('./ui/preferences').then(module => { preferences = module }))
   if (['road', 'looks', 'weekly', 'runWeek', 'stamp', 'titles', 'wearLook'].includes(a)) needs.push(loadProgression())

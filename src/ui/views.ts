@@ -1,3 +1,4 @@
+import { markerFor } from './eventCatalog'
 import { frameArt } from '../render/skyArt'
 import { liveBadge } from './skyBadges'
 import { alchemists, enchants, potions, type Run, type Tile, type Offer } from '../core/model'
@@ -241,7 +242,7 @@ export function game(s: Save, r: Run, step: number, targeting: string, lessonCou
           '" ' +
           (!t || !visible(r, i) ? 'disabled' : '') +
           '>' +
-          (t ? (visible(r, i) ? tileSvg(t, r.boss === 'mirror', p.settings.marks, p.sky.material) : icon('cloud', 36)) : '') +
+          (t ? (visible(r, i) ? tileSvg(t, r.boss === 'mirror', p.settings.marks, p.sky.material, markerFor(r.festival?.id)) : icon('cloud', 36)) : '') +
           '</button>',
       )
       .join('') +

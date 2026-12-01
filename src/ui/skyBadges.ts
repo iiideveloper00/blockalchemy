@@ -1,3 +1,4 @@
+import { scheduleForLook, wordsFor } from './eventCatalog'
 import { weekly } from '../core/calendar'
 import { edition, tierXP } from '../core/progression'
 import type { Profile } from '../core/profile'
@@ -8,7 +9,10 @@ import { lng } from './common'
 import { control } from './controls'
 
 export const word = (key: keyof typeof skyWords, n?: number) => skyWords[key][lng].replace('{n}', String(n))
-export const titleName = (id: number) => starTitles[id]?.[lng] ?? ''
+export const titleName = (id: number) => {
+  const e = id >= 100 && scheduleForLook(id)
+  return e ? wordsFor(e).items[id][lng] : starTitles[id]?.[lng] ?? ''
+}
 export const nextTier = (p: Profile) => {
   const i = edition(p.sky.season).rewards.findIndex((_, i) => !p.sky.claimed.includes(i))
   return i < 0 ? 39 : i

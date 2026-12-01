@@ -1,3 +1,5 @@
+import { archiveKey, eventBanner } from './eventHome'
+import { currentFestival, asset } from './eventCatalog'
 import type { Save } from '../core/profile'
 import { missionGoals, loginRewards } from '../core/profile'
 import { alchemists } from '../core/model'
@@ -10,6 +12,7 @@ import { ib, tr, txt, fmt, lng } from './common'
 import { skyLinks, titleName } from './skyBadges'
 
 export function home(s: Save, hero: number) {
+  const now = Date.now(), festival = currentFestival(now)
   const p = s.profile,
     streak = p.login.streak,
     day = (Math.max(1, streak) - 1) % 7
@@ -32,7 +35,7 @@ export function home(s: Save, hero: number) {
     .join('')
   return (
     '<header class="homebar">' +
-    skyLinks(p) +
+    skyLinks(p) + archiveKey(now) +
     control('opponents', icon('duel') + (s.challenges.entries.some(e => e.unread) ? '<i class="unread-dot"></i>' : ''), tr('duelHistory'), 'iconbtn opponents-key') +
     (s.run ? control('new', icon('flask'), tr('newRun'), 'iconbtn') : '') +
     ib('settings', 'gear', tr('settings')) +
@@ -43,7 +46,8 @@ export function home(s: Save, hero: number) {
     (lng ? '' : '<div class="wordmark">' + tr('brand') + '</div>') +
     '</div>' +
     (p.sky.title >= 0 ? '<small class="worn-title">'+titleName(p.sky.title)+'</small>' : '') +
-    labelled(workshop(sel, p.sky.pot, p.sky.frame), tr('workshop') + ' · ' + txt(heroText[sel]), 'art-panel') +
+    labelled(workshop(sel, p.sky.pot, p.sky.frame, festival && asset(festival, festival.workshop)), tr('workshop') + ' · ' + txt(heroText[sel]), 'art-panel') +
+    eventBanner(now) +
     '<div class="studio-launch">' +
     control(launch, modeMiniature('adventure') + '<strong>' + name + '</strong>', name, 'start-card') +
     control(

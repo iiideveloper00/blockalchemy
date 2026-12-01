@@ -95,7 +95,7 @@ function foliage(x: number, y: number, k: number) {
   }).join('')
   return group(`translate(${x} ${y}) scale(${k})`, path('M0 0Q7-22 9-60', 'none', goldLine, 1.2) + leaves)
 }
-export function workshop(hero: number, pot = 0, rim = 0) {
+export function workshop(hero: number, pot = 0, rim = 0, overlay?: string) {
   const frame =
     path('M0 0h360v276h-26V72Q306 31 258 16H99Q45 30 25 78v198H0Z', '#272b39', goldLine, 0.85) +
     path(
@@ -131,7 +131,7 @@ export function workshop(hero: number, pot = 0, rim = 0) {
       (rim ? placeArt(frameArt(rim), 34, 91, 140, 162) : '') +
       placeArt(specimen('potion', 0, 32), 8, 221, 25, 31) +
       stone(310, 246, 6, 1) +
-      stone(323, 244, 4, 2),
+      stone(323, 244, 4, 2) + (overlay ? '<image href="' + overlay + '" width="360" height="278"/>' : ''),
     'workshop-landscape',
   )
 }

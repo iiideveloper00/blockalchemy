@@ -13,7 +13,9 @@ import {
 import type { Profile } from '../core/profile'
 import { lookNames, seasonNames, skyEvents } from '../i18n/progression'
 import { icon, tileSvg } from '../render/art'
-import { boardInks, boardEtch } from '../render/finishes'
+import { published, wordsFor } from './eventCatalog'
+import { fw } from './eventHome'
+import { boardColors, boardPath } from '../render/finishes'
 import { eventMedal, frameArt, giftArt, lookArt, potArt, skyChart } from '../render/skyArt'
 import { figure } from '../render/alchemists'
 import { bar, fmt, ib, lng, set, tr } from './views'
@@ -171,7 +173,7 @@ function studioPreview(p: Profile, id: number) {
     group = sectionOf(id)
   wear[group] = id - starts[group]
   const [material, board, pot, frame] = wear,
-    [bg, fill, edge] = boardInks[board]
+    [bg, fill, edge] = boardColors(board)
   const squares = previewSample
     .map(
       (e, i) =>
@@ -186,7 +188,7 @@ function studioPreview(p: Profile, id: number) {
         '" stroke-width=".7"/>' +
         (e < 0
           ? '<path transform="scale(.15)" d="' +
-            boardEtch[board] +
+            boardPath(board) +
             '" fill="none" stroke="' +
             edge +
             '" stroke-width="4"/>'
@@ -276,7 +278,7 @@ export function cabinet(p: Profile, id: number) {
     '</small></div>' +
     '<div class="look-wall">' +
     cells +
-    '</div></main><footer class="cab-foot">' +
+    '</div>' + published().filter(e => p.festivals[e.id]?.owned.length).map(e => control('festival',icon('bag',18) + fw('stash') + ' · ' + wordsFor(e).name[lng],fw('stash'),'pill',e.id)).join('') + '</main><footer class="cab-foot">' +
     control('titles', icon('award', 19), word('title'), 'iconbtn') +
     control(
       'wearLook',

@@ -67,9 +67,9 @@ export const bosses = [
   'leviathan',
 ] as const
 export type Boss = (typeof bosses)[number]
-export type Gem = { element: Element | 4; piece: number; enchant?: Enchant; born: number; bar?: boolean }
+export type Gem = { element: Element | 4; piece: number; enchant?: Enchant; born: number; marked?: true; bar?: boolean }
 export type Piece = { id: number; shape: number; element: Element; enchant?: Enchant }
-export type Tile = Piece & { spin: number }
+export type Tile = Piece & { spin: number; marked?: true }
 export type Point = readonly [number, number]
 export type Relic = { id: number; charge: number; paid: number; temporary?: boolean }
 export type Offer = {
@@ -97,6 +97,8 @@ export type BestHand = {
   score: number
 }
 export type Result = {
+  drops?: number
+  dropChain?: number
   chips: number
   mult: number
   score: number
@@ -122,6 +124,7 @@ export type Route = {
   enchant: Enchant
 }
 export type Run = {
+  festival?: import('./events/festival').EventRule
   deal?: { version: number; draw: number; scores: Record<number, number>; opening?: number }
   opponent?: string
   ending?: 'first' | 'short'
@@ -190,7 +193,7 @@ export type Run = {
   last: Result | null
 }
 /** Bump whenever a change can affect a seeded game or its score. */
-export const RULES_VERSION = 1
+export const RULES_VERSION = 2
 export function seedStage(r: Run, event: string, index = 0) {
   if (r.deal && r.deal.version > 0) r.rng = hash(r.seed + '/' + r.round + '/' + event + '/' + index)
 }
