@@ -1,16 +1,16 @@
-import { alchemists, bosses, enchants, potions, type Run, type Tile, type Offer } from '../core/model'
-import { anyMove, handScore, level, movesUntilBreak, visible } from '../core/game'
+import { alchemists, enchants, potions, type Run, type Tile, type Offer } from '../core/model'
+import { anyMove, handScore, level, visible } from '../core/game'
 import { form } from '../core/shapes'
 import { heroArt, relicArt, vista } from '../render/portraits'
 import { specimen } from '../render/specimens'
-import { control, rim } from './illustrations'
+import { control, labelled, rim } from './illustrations'
 import { glyphs, palette } from '../render/art'
+import { tip, portrait, restingMood, horizon, chainLabel, instrumentFormula } from './battle'
 import { waymark } from '../render/atlas'
-import { stageName } from './atlas'
 import { relicElement, setCounts } from '../core/relics'
 import { slots } from '../core/shop'
 import { masteryLevel, masteryThresholds, type Save } from '../core/profile'
-import { bossText, enchantText, heroText, potionText, relicText, type Entry } from '../i18n/catalog'
+import { enchantText, heroText, potionText, relicText, type Entry } from '../i18n/catalog'
 import { strings, sets, statKeys, type Key } from '../i18n/ui'
 import { icon, tileSvg } from '../render/art'
 export type Screen =
@@ -152,23 +152,8 @@ export function formula(chips: number, mult: number, score = handScore(chips, mu
 }
 export const nearGoal = (r: Run, score = r.score) =>
   r.steps <= 3 && score < r.target && r.target - score < r.target * 0.2
-export function chainLabel(r: Run) {
-  const count = movesUntilBreak(r)
-  return (
-    '<span class="' +
-    (r.combo >= 2 ? 'hot ' : '') +
-    (r.combo && count === 1 ? 'fragile' : '') +
-    '">' +
-    icon('fire', 15) +
-    tr('combo') +
-    ' <b>' +
-    (r.combo >= 2 ? '×' + fmt(r.combo) : r.combo || '—') +
-    '</b>' +
-    (r.combo ? '<small> · ' + count + ' ' + tr('break') + '</small>' : '') +
-    '</span>'
-  )
-}
 export function game(s: Save, r: Run, step: number, targeting: string) {
+  const hero = alchemists.indexOf(r.hero)
   const tutorial = step >= 0
   const remaining = r.target - r.score
   const closeToGoal = nearGoal(r)
@@ -193,7 +178,7 @@ export function game(s: Save, r: Run, step: number, targeting: string) {
       ' aria-label="' +
       (it ? txt(relicText[it.id]) : tr('emptySlot')) +
       '">' +
-      (it ? relicArt(it.id, 32) : '·') +
+      (it ? relicArt(it.id, 34) : icon('gem', 21)) +
       '</button>'
     )
   }).join('')
@@ -211,30 +196,34 @@ export function game(s: Save, r: Run, step: number, targeting: string) {
           i +
           '" aria-label="' +
           tr('emptySlot') +
-          '">·</button>'
+          '">' +
+          icon('flask', 21) +
+          '</button>'
   }).join('')
   const lessonTitle = (['step1', 'step2', 'step3'] as const)[step]
   const lessonGuide = (['lesson1', 'guide2', 'guide3'] as const)[step]
+  const resonance = r.relics.length
+    ? control(
+        'setInfo',
+        setCounts(r)
+          .map((n, e) => (n ? '<span>' + glyphs[e] + Math.min(n, 3) + '/3</span>' : ''))
+          .join('') || icon('gem', 15),
+        tr('resonance'),
+        'set-track',
+      )
+    : ''
   const inventory =
-    '<div class="inventory"><div><label>' +
+    '<div class="inventory"><div class="slots" role="group" aria-label="' +
     tr('relic') +
-    (r.relics.length
-      ? '<button class="set-track" data-act="setInfo" aria-label="' +
-        tr('resonance') +
-        '">' +
-        (setCounts(r)
-          .map((n, e) => (n ? glyphs[e] + Math.min(n, 3) + '/3' : ''))
-          .filter(Boolean)
-          .join(' ') || icon('gem', 12)) +
-        '</button>'
-      : '') +
-    '</label><div class="slots">' +
+    '">' +
     relicButtons +
-    '</div></div><div><label>' +
+    tip('relic') +
+    '</div><div class="slots potions" role="group" aria-label="' +
     tr('item') +
-    '</label><div class="slots potions">' +
+    '">' +
     potButtons +
-    '</div></div></div>'
+    tip('item') +
+    '</div></div>'
   const shapes = r.tray.map((t, i) => (t && visible(r, i) ? form(t, r.boss === 'mirror') : null))
   const trayStyle =
     '--tray-rows:' +
@@ -242,27 +231,15 @@ export function game(s: Save, r: Run, step: number, targeting: string) {
     ';grid-template-columns:' +
     shapes.map((s) => 'minmax(0,' + Math.max(3, s?.w ?? 1) + 'fr)').join(' ')
   return (
-    '<header class="gamebar">' +
-    (tutorial ? ib('skip', 'back', tr('skip')) : ib('pause', 'pause', tr('pause'))) +
-    '<div><small>' +
     (tutorial
-      ? ''
-      : waymark(
-          s.profile.seals[alchemists.indexOf(r.hero)] ||
-            masteryLevel(s.profile.mastery[alchemists.indexOf(r.hero)]),
-          alchemists.indexOf(r.hero),
-          17,
-        ) + ' ') +
-    (tutorial ? tr('tutorial') : floor(r)) +
-    '</small><b>' +
-    (tutorial
-      ? step + 1 + ' / 3'
-      : stageName(r) + (r.boss ? ' · ' + txt(bossText[bosses.indexOf(r.boss)]) : '')) +
-    '</b></div>' +
-    (tutorial
-      ? '<i></i>'
-      : btn('bag', icon('bag', 18) + '<b id="wallet">' + fmt(r.gold) + '</b>' + icon('coin', 14), 'gold')) +
-    '</header>' +
+      ? '<header class="gamebar">' +
+        ib('skip', 'back', tr('skip')) +
+        '<b>' +
+        tr('tutorial') +
+        ' ' +
+        (step + 1) +
+        ' / 3</b><i></i></header>'
+      : horizon(r, resonance)) +
     (tutorial
       ? '<div class="tutnote">' +
         badge('hand', step) +
@@ -274,50 +251,58 @@ export function game(s: Save, r: Run, step: number, targeting: string) {
       : '') +
     '<section class="hud' +
     (closeToGoal ? ' near' : '') +
-    '"><div class="scorerow"><span id="score-caption">' +
-    (closeToGoal ? tr('near').replace('{n}', fmt(remaining)) : tr('score')) +
-    '</span><strong id="score">' +
+    '"><div class="pilot-setting"><div id="pilot">' +
+    portrait(r, restingMood(r)) + '</div>' +
+    (tutorial ? '' : waymark(p.seals[hero] || masteryLevel(p.mastery[hero]), hero, 17)) +
+    '</div><div class="score-dial"><div class="scorerow">' +
+    labelled(icon('target', 19) + tip('score'), tr('score') + ' / ' + tr('objective'), 'aim-mark') +
+    '<strong id="score">' +
     fmt(r.score) +
     '</strong>' +
     (tutorial ? '' : '<small>/ ' + fmt(r.target) + '</small>') +
     '</div>' +
     (tutorial ? '' : '<div class="track"><i style="width:' + progress + '%"></i></div>') +
-    '<div class="hstats"><span id="steps">' +
-    icon('clock', 15) +
+    '<span id="score-caption">' +
+    (closeToGoal ? tr('near').replace('{n}', fmt(remaining)) : '') +
+    '</span></div><div class="hstats"><span id="steps" role="group" aria-label="' +
     tr('moves') +
-    ' <b>' +
+    '">' +
+    icon('sand', 18) +
+    '<b>' +
     r.steps +
-    '</b></span><div id="chain">' +
+    '</b>' +
+    tip('moves') +
+    '</span><div id="chain">' +
     chainLabel(r) +
     '</div></div></section>' +
     (tutorial ? '' : inventory) +
     '<div class="boardspace"><div class="boardframe"><canvas id="board" aria-label="' +
     tr('board') +
     '"></canvas><div id="estimate"></div><div id="spectacle" aria-live="polite"></div></div></div>' +
-    '<div id="equation" aria-live="polite"><small id="proc">' +
+    '<div id="equation" aria-live="polite" aria-label="' +
     tr('ledger') +
-    '</small><span class="math-line"><small>' +
-    tr('power') +
-    ' × ' +
-    tr('mult') +
-    '</small><b id="math" title="' +
+    '">' +
+    '<span class="ledger-mark">' +
+    labelled(icon('journal', 16) + tip('ledger'), tr('ledger')) +
+    '<small id="proc"></small></span>' +
+    '<b id="math" title="' +
     tr('rounded') +
     '">' +
-    (r.last ? formula(r.last.chips, r.last.mult, r.last.score) : tr('emptyLedger')) +
-    '</b></span></div>' +
-    '<div class="gamebottom"><div class="sectionhead compact"><h2>' +
-    icon('grid', 14) +
-    tr('tray') +
+    instrumentFormula(r.last?.chips, r.last?.mult, r.last?.score) +
+    '</b></div><div class="gamebottom"><div class="sectionhead compact"><h2>' +
+    labelled(icon('grid', 14) + tip('tray'), tr('tray')) +
     '</h2><small id="hint">' +
-    (targeting || tr('miniTip')) +
-    '</small></div><div class="tray" style="' +
+    targeting +
+    '</small></div><div class="tray" role="group" aria-label="' +
+    tr('tray') +
+    '" style="' +
     trayStyle +
     '">' +
     r.tray
       .map(
         (t, i) =>
           '<button class="piece ' +
-          (t ? '' : 'empty') +
+          (t ? (visible(r, i) ? '' : 'veiled') : 'empty') +
           '" aria-pressed="false" data-tile="' +
           i +
           '" aria-label="' +
@@ -327,7 +312,7 @@ export function game(s: Save, r: Run, step: number, targeting: string) {
           '" ' +
           (!t || !visible(r, i) ? 'disabled' : '') +
           '>' +
-          (t ? (visible(r, i) ? tileSvg(t, r.boss === 'mirror', p.settings.marks) : icon('lock')) : '·') +
+          (t ? (visible(r, i) ? tileSvg(t, r.boss === 'mirror', p.settings.marks) : icon('cloud', 36)) : '') +
           '</button>',
       )
       .join('') +
@@ -371,6 +356,7 @@ export function settings(s: Save) {
     row(tr('lang'), btn('lang', tr('languageName'), 'pill')) +
     row(tr('speed'), btn('speed', st.speed + '×', 'pill')) +
     row(tr('haptic'), btn('haptic', tr(st.vibration ? 'on' : 'off'), 'pill')) +
+    row(tr('reducedMotion'), btn('reducedMotion', tr(st.reducedMotion ? 'on' : 'off'), 'pill')) +
     row(tr('marks'), btn('marks', tr(st.marks ? 'on' : 'off'), 'pill')) +
     range('music') +
     range('sound') +

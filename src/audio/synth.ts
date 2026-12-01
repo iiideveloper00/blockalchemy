@@ -1,22 +1,116 @@
 type Cue = 'place' | 'clear' | 'relic' | 'coin' | 'boss' | 'win' | 'lose' | 'tap' | 'rest'
+type Score = {
+  root: number
+  pulse: number
+  voice: OscillatorType
+  phrase: number[]
+  bass: number[]
+  partial?: [ratio: number, decay: number, gain: number]
+}
+const scores: Score[] = [
+  {
+    root: 196,
+    pulse: 315,
+    voice: 'sine',
+    partial: [2, 0.24, 0.2],
+    phrase: [0, 7, 12, -1, 9, 7, 2, -1, 4, 7, 14, -1, 12, 9, 7, -1],
+    bass: [0, 5],
+  },
+  {
+    root: 174.61,
+    pulse: 370,
+    voice: 'triangle',
+    partial: [1.005, 0.53, 0.19],
+    phrase: [0, -1, 3, 7, -1, 10, 7, -1, 5, 2, -1, 7],
+    bass: [0, 5],
+  },
+  {
+    root: 164.81,
+    pulse: 248,
+    voice: 'sine',
+    partial: [3, 0.095, 0.16],
+    phrase: [0, 4, -1, 7, 11, -1, 9, 7, 4, -1, 6, -1],
+    bass: [0, 2],
+  },
+  {
+    root: 146.83,
+    pulse: 286,
+    voice: 'triangle',
+    partial: [1.51, 0.12, 0.22],
+    phrase: [0, -1, 1, 7, 3, -1, 7, -1, 10, 7, -1, 3],
+    bass: [0, 1],
+  },
+  {
+    root: 220,
+    pulse: 330,
+    voice: 'sine',
+    partial: [2.98, 0.36, 0.17],
+    phrase: [2, 9, -1, 14, 11, 6, -1, 9, 4, 11, -1, 16, 13, 9, 6, -1],
+    bass: [2, 4],
+  },
+  {
+    root: 246.94,
+    pulse: 392,
+    voice: 'sine',
+    partial: [3.99, 0.64, 0.14],
+    phrase: [0, 7, -1, 14, -1, 10, 5, -1, 12, -1, 7, 3],
+    bass: [0, 5],
+  },
+  {
+    root: 130.81,
+    pulse: 348,
+    voice: 'triangle',
+    partial: [0.5, 0.38, 0.21],
+    phrase: [0, -1, 7, 10, 5, -1, 3, -1, 2, 7, -1, 5],
+    bass: [0, 3],
+  },
+  {
+    root: 207.65,
+    pulse: 268,
+    voice: 'sine',
+    partial: [2.01, 0.47, 0.24],
+    phrase: [0, 3, 7, 11, -1, 14, 11, -1, 8, 5, 2, -1, 7, 11, 14, -1],
+    bass: [0, 8],
+  },
+  {
+    root: 110,
+    pulse: 223,
+    voice: 'triangle',
+    phrase: [0, -1, 0, 1, 7, -1, 3, -1, 0, 6, -1, 1, 10, 7, 3, -1],
+    bass: [0, 6],
+  },
+  {
+    root: 164.81,
+    pulse: 430,
+    voice: 'sine',
+    phrase: [0, 7, 12, 16, 14, 7, 4, 7, 0, 9, 12, 16, 19, 14, 7, 4],
+    bass: [0, 7],
+  },
+]
 export class Synth {
   private ctx?: AudioContext
-  private timer?: ReturnType<typeof setInterval>
+  private timer?: ReturnType<typeof setTimeout>
   private beat = 0
-  game = false
+  private theme = 9
+  combo = 0
+  scene(region: number, keeper: boolean) {
+    const next = region < 0 ? 9 : keeper ? 8 : region % 8
+    if (this.theme !== next) this.beat = 0
+    this.theme = next
+  }
   music = 0.22
   sound = 0.65
   unlock() {
     try {
       this.ctx ??= new AudioContext()
       void this.ctx.resume().catch(() => {})
-      if (!this.timer) this.timer = setInterval(() => this.tick(), 430)
+      if (!this.timer) this.tick()
     } catch {
       /* Audio is optional on silent devices. */
     }
   }
   pause() {
-    clearInterval(this.timer)
+    clearTimeout(this.timer)
     this.timer = undefined
     if (this.ctx) void this.ctx.suspend().catch(() => {})
   }
@@ -41,12 +135,23 @@ export class Synth {
     }
   }
   private tick() {
-    const seq = this.game
-      ? [0, 7, 12, 10, 3, 7, 14, 7, 0, 5, 10, 7, 3, 5, 12, 5]
-      : [0, 7, 12, 16, 14, 7, 4, 7, 0, 9, 12, 16, 19, 14, 7, 4]
-    const f = (this.game ? 146.83 : 164.81) * 2 ** (seq[this.beat % 16] / 12)
-    this.note(f, 0.74, this.music * 0.105)
-    if (this.beat % 4 === 0) this.note(f / 2, 1.25, this.music * 0.07, 'triangle')
+    const { root, pulse, voice, phrase, bass, partial } = scores[this.theme]
+    const beat = this.beat % phrase.length
+    const pitch = phrase[beat]
+    const gain = this.music * 0.09
+    if (pitch >= 0) {
+      const f = root * 2 ** (pitch / 12)
+      this.note(f, pulse * 0.002, gain, voice)
+      if (partial) this.note(f * partial[0], partial[1], gain * partial[2], 'sine', 0.012)
+      if (this.combo >= 4 && beat % 2 === 0) this.note(f * 1.5, 0.4, gain * 0.38, 'sine', 0.065)
+    }
+    const half = phrase.length / 2
+    if (beat % half === 0)
+      this.note((root / 2) * 2 ** (bass[beat / half] / 12), 1.05, gain * 0.7, 'triangle')
+    if ((this.theme === 8 || this.combo >= 2) && beat % 4 === 0)
+      this.note(118, 0.14, gain * 0.9, 'sine', 0, 45)
+    if (this.combo >= 6 && beat % 2 === 1) this.note(980, 0.055, gain * 0.25, 'triangle', 0, 390)
+    this.timer = setTimeout(() => this.tick(), pulse)
     this.beat++
   }
   play(c: Cue, combo = 0) {

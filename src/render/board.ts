@@ -6,17 +6,27 @@ const themes = [
   ['#102621', '#19372e', '#305347'],
   ['#251c32', '#342741', '#50394f'],
 ]
+// Emblems use local cell coordinates and are rasterized with the resting board.
+const seal = new Path2D('M.5 .22 .74 .5 .5 .78 .26 .5Z M.39 .5 .5 .36 .61 .5 .5 .64Z M.18 .5h.08m.48 0h.08')
+const petrify = new Path2D(
+  'M-.26 -.12 0 -.23 .26 -.12 .19 .14 0 .25 -.19 .14Z M-.14 -.03l.09 .06m.1 0 .09-.06M-.06 .13l.06-.04 .06 .04',
+)
+const bevelLight = new Path2D('M-.39-.35-.32-.41 .33-.41 .2-.25-.21-.25Z M-.42-.29-.27-.19-.27 .15-.37 .32Z')
+const bevelShade = new Path2D('M.26-.18 .4-.31 .4 .29 .26 .17Z M-.34 .37-.2 .24 .22 .24 .35 .38Z')
+const shine = new Path2D('M-.32-.3-.22-.33 .02-.33 M.28 .32l.06-.05')
 const cap = (n: number) => Math.max(0, Math.min(1, n))
 export class Board {
   private ro: ResizeObserver
   private raf = 0
   private ctx: CanvasRenderingContext2D
   private ghost: { t: Tile; res: Result } | null = null
-  hint: number[] = []
   private flash: { res: Result; start: number; duration: number; gems: (Gem | null)[] } | null = null
   private anchors: number[] = []
   private cssSize = 0
+  private base = document.createElement('canvas')
+  private baseReady = false
   select(t?: Tile) {
+    this.baseReady = false
     this.anchors = t ? this.r.board.flatMap((_, i) => (legal(this.r, t, i % 8, i >> 3) ? [i] : [])) : []
     this.draw()
   }
@@ -25,6 +35,7 @@ export class Board {
     private r: Run,
     private theme: number,
     private marks: boolean,
+    private hint: readonly number[] = [],
   ) {
     this.ctx = el.getContext('2d')!
     this.ro = new ResizeObserver(() => this.draw())
@@ -40,6 +51,7 @@ export class Board {
     this.draw()
   }
   effect(res: Result, before: (Gem | null)[], duration: number) {
+    this.baseReady = false
     this.flash = { res, start: performance.now(), duration, gems: before }
     this.anchors = []
     this.hint = []
@@ -56,6 +68,7 @@ export class Board {
     }
     const px = Math.round(box.width * Math.min(2, window.devicePixelRatio || 1))
     if (canvas.width !== px || canvas.height !== px) {
+      this.baseReady = false
       canvas.width = px
       canvas.height = px
     }
@@ -87,17 +100,13 @@ export class Board {
       c.strokeStyle = col[0]
       c.lineWidth = 0.028
       c.stroke()
-      c.beginPath()
-      c.moveTo(-0.36, -0.37)
-      c.lineTo(0.34, -0.37)
-      c.lineTo(0.21, -0.23)
-      c.lineTo(-0.23, -0.23)
-      c.closePath()
-      c.fillStyle = '#ffffff39'
-      c.fill()
-      c.strokeStyle = col[2]
-      c.lineWidth = 0.022
-      c.strokeRect(-0.23, -0.23, 0.46, 0.46)
+      c.fillStyle = '#ffffff53'
+      c.fill(bevelLight)
+      c.fillStyle = '#0f263c51'
+      c.fill(bevelShade)
+      c.strokeStyle = '#f3fff1bf'
+      c.lineWidth = .018
+      c.stroke(shine)
       if (this.theme > 0) {
         c.strokeStyle = col[0]
         c.globalAlpha = a * 0.38
@@ -117,7 +126,11 @@ export class Board {
         c.stroke()
         c.globalAlpha = a
       }
-      if (this.marks) {
+      if (element === 4 && this.r.boss) {
+        c.strokeStyle = '#f2dfb9'
+        c.lineWidth = 0.035
+        c.stroke(petrify)
+      } else if (this.marks) {
         c.font = 'bold .37px system-ui'
         c.textAlign = 'center'
         c.textBaseline = 'middle'
@@ -126,45 +139,54 @@ export class Board {
       }
       c.restore()
     }
-    for (let i = 0; i < 64; i++) {
-      const x = i % 8,
-        y = i >> 3
-      c.fillStyle = active(this.r, i) ? theme[1] : '#11141e'
-      c.strokeStyle = theme[2]
-      c.lineWidth = 0.018
-      c.beginPath()
-      c.roundRect(x + 0.038, y + 0.038, 0.924, 0.924, 0.077)
-      c.fill()
-      c.stroke()
-      if (!active(this.r, i)) {
-        c.strokeStyle = '#635c59'
+    if (this.baseReady && !f) c.drawImage(this.base, 0, 0, 8, 8)
+    else {
+      for (let i = 0; i < 64; i++) {
+        const x = i % 8,
+          y = i >> 3
+        c.fillStyle = active(this.r, i) ? theme[1] : '#11141e'
+        c.strokeStyle = theme[2]
+        c.lineWidth = 0.018
         c.beginPath()
-        c.moveTo(x + 0.3, y + 0.7)
-        c.lineTo(x + 0.7, y + 0.3)
-        c.stroke()
-      }
-      if (this.anchors.includes(i)) {
-        c.fillStyle = '#8be6bf15'
-        c.fillRect(x + 0.07, y + 0.07, 0.86, 0.86)
-        c.fillStyle = '#aae6c885'
-        c.beginPath()
-        c.arc(x + 0.5, y + 0.5, 0.052, 0, Math.PI * 2)
+        c.roundRect(x + 0.038, y + 0.038, 0.924, 0.924, 0.077)
         c.fill()
+        c.stroke()
+        if (!active(this.r, i)) {
+          c.save()
+          c.translate(x, y)
+          c.strokeStyle = '#b79975'
+          c.lineWidth = 0.032
+          c.stroke(seal)
+          c.restore()
+        }
+        if (this.anchors.includes(i)) {
+          c.fillStyle = '#8be6bf15'
+          c.fillRect(x + 0.07, y + 0.07, 0.86, 0.86)
+          c.fillStyle = '#aae6c885'
+          c.beginPath()
+          c.arc(x + 0.5, y + 0.5, 0.052, 0, Math.PI * 2)
+          c.fill()
+        }
+        if (this.hint.includes(i)) {
+          c.save()
+          c.strokeStyle = '#d9c080'
+          c.lineWidth = 0.045
+          c.setLineDash([0.11, 0.07])
+          c.strokeRect(x + 0.09, y + 0.09, 0.82, 0.82)
+          c.restore()
+        }
+        const cleared = f?.res.removed.includes(i)
+        const g = f ? (cleared && frac > 0.25 ? null : (f.gems[i] ?? this.r.board[i])) : this.r.board[i]
+        if (g) {
+          const land = f && f.res.drop.includes(i) ? Math.min(1, frac * (f.res.lines.length ? 6 : 2.8)) : 1
+          const scale = land < 1 ? 1 - 0.22 * Math.exp(-4 * land) * Math.cos(10 * land) : 1
+          gem(i, g.element, 1, scale)
+        }
       }
-      if (this.hint.includes(i)) {
-        c.save()
-        c.strokeStyle = '#d9c080'
-        c.lineWidth = 0.045
-        c.setLineDash([0.11, 0.07])
-        c.strokeRect(x + 0.09, y + 0.09, 0.82, 0.82)
-        c.restore()
-      }
-      const cleared = f?.res.removed.includes(i)
-      const g = f ? (cleared && frac > 0.25 ? null : (f.gems[i] ?? this.r.board[i])) : this.r.board[i]
-      if (g) {
-        const land = f && f.res.drop.includes(i) ? Math.min(1, frac * (f.res.lines.length ? 6 : 2.8)) : 1
-        const scale = land < 1 ? 1 - 0.22 * Math.exp(-4 * land) * Math.cos(10 * land) : 1
-        gem(i, g.element, 1, scale)
+      if (!f) {
+        if (this.base.width !== px || this.base.height !== px) this.base.width = this.base.height = px
+        this.base.getContext('2d')!.drawImage(canvas, 0, 0)
+        this.baseReady = true
       }
     }
     if (this.ghost) {

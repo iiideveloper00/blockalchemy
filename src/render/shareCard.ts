@@ -1,0 +1,157 @@
+import qrcode from 'qrcode-generator'
+import { clearStars, level } from '../core/game'
+import { alchemists, dayKey, type Run } from '../core/model'
+import { regionNames } from '../i18n/atlas'
+import { heroText } from '../i18n/catalog'
+import { handThumbnail } from './art'
+import { enamelDefs } from './engraving'
+import { heroArt, plateDefs } from './portraits'
+import { biomes, landscape } from './biomes'
+import { floor, fmt, formula, lng, tr, txt } from '../ui/views'
+
+export const gameUrl = 'https://blockalchemy-six.vercel.app'
+async function raster(body: string, width: number, height: number) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${enamelDefs}${plateDefs}${body}</svg>`
+  const img = new Image()
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+  await img.decode()
+  return img
+}
+function qr(ctx: CanvasRenderingContext2D) {
+  const code = qrcode(0, 'M')
+  code.addData(gameUrl)
+  code.make()
+  const n = code.getModuleCount(),
+    unit = 5,
+    x = 835,
+    y = 1138
+  ctx.fillStyle = '#fff9e9'
+  ctx.fillRect(x, y, (n + 8) * unit, (n + 8) * unit)
+  ctx.fillStyle = '#142730'
+  for (let row = 0; row < n; row++)
+    for (let col = 0; col < n; col++)
+      if (code.isDark(row, col)) ctx.fillRect(x + (4 + col) * unit, y + (4 + row) * unit, unit, unit)
+}
+export async function shareCard(r: Run, marks: boolean) {
+  const hero = alchemists.indexOf(r.hero),
+    region = (level(r) - 1) % 8,
+    date = r.daily || dayKey()
+  const [art, figure, hand] = await Promise.all([
+    raster(landscape(region).replace('viewBox=', 'width="1080" height="580" viewBox='), 1080, 580),
+    raster(heroArt(hero, 530), 530, 530),
+    r.bestHand
+      ? raster(
+          handThumbnail(r.bestHand, marks).replace('viewBox=', 'width="346" height="346" viewBox='),
+          346,
+          346,
+        )
+      : null,
+  ])
+  const canvas = document.createElement('canvas')
+  canvas.width = 1080
+  canvas.height = 1350
+  const c = canvas.getContext('2d')!
+  const [, , glint] = biomes[region]
+  const gold = '#e4c48e',
+    milk = '#f4ead0'
+  const serif = 'Georgia, "Microsoft JhengHei", serif',
+    sans = 'system-ui, "Microsoft JhengHei", sans-serif'
+  function type(
+    text: string,
+    x: number,
+    y: number,
+    size: number,
+    color: string,
+    weight = 600,
+    family = sans,
+    max = 930,
+  ) {
+    c.fillStyle = color
+    c.font = `${weight} ${size}px ${family}`
+    c.fillText(text, x, y, max)
+  }
+  function rule(x: number, y: number, w: number, color = gold) {
+    c.fillStyle = color
+    c.fillRect(x, y, w, 2)
+  }
+  function star(x: number, y: number, lit: boolean) {
+    c.beginPath()
+    for (let i = 0; i < 10; i++) {
+      const a = (i * Math.PI) / 5 - Math.PI / 2,
+        d = i % 2 ? 12 : 27
+      const px = x + Math.cos(a) * d,
+        py = y + Math.sin(a) * d
+      if (i === 0) c.moveTo(px, py)
+      else c.lineTo(px, py)
+    }
+    c.closePath()
+    c.fillStyle = lit ? '#f3cc78' : '#31434b'
+    c.strokeStyle = lit ? milk : '#87948e'
+    c.lineWidth = 2
+    c.fill()
+    c.stroke()
+  }
+  const bg = c.createLinearGradient(0, 0, 950, 1350)
+  bg.addColorStop(0, '#25464a')
+  bg.addColorStop(0.7, '#1c303a')
+  bg.addColorStop(1, '#142730')
+  c.fillStyle = bg
+  c.fillRect(0, 0, 1080, 1350)
+  c.drawImage(art, 0, 111)
+  const veil = c.createLinearGradient(0, 0, 640, 0)
+  veil.addColorStop(0, '#122634e6')
+  veil.addColorStop(1, '#12263400')
+  c.fillStyle = veil
+  c.fillRect(0, 111, 1080, 580)
+  const dialX = 779,
+    dialY = 385
+  c.strokeStyle = '#e7d6aa91'
+  for (const radius of [193, 204, 218]) {
+    c.beginPath()
+    c.arc(dialX, dialY, radius, 0, Math.PI * 2)
+    c.stroke()
+  }
+  for (let i = 0; i < 72; i++) {
+    const a = (i * Math.PI) / 36,
+      len = i % 6 ? 5 : 11
+    c.beginPath()
+    c.moveTo(dialX + Math.cos(a) * 204, dialY + Math.sin(a) * 204)
+    c.lineTo(dialX + Math.cos(a) * (204 - len), dialY + Math.sin(a) * (204 - len))
+    c.stroke()
+  }
+  c.drawImage(figure, 516, 147)
+  type(tr('title'), 65, 81, 47, milk, 650, serif)
+  c.textAlign = 'right'
+  type(date, 1012, 79, 27, gold, 500)
+  c.textAlign = 'left'
+  rule(30, 110, 1020)
+  type(r.daily ? tr('daily') : tr('record'), 68, 238, 28, glint)
+  type(regionNames[region][lng], 66, 337, 70, milk, 700, serif, 490)
+  type(floor(r) + '   ·   ' + txt(heroText[hero]), 68, 400, 31, milk, 550, sans, 470)
+  const rating = r.score < r.target ? 0 : clearStars(r.score, r.target)
+  for (let i = 0; i < 3; i++) star(91 + i * 65, 499, i < rating)
+  type(tr('grade'), 69, 563, 23, milk, 500)
+  rule(30, 691, 1020)
+  c.fillStyle = '#14262f'
+  c.fillRect(62, 740, 370, 370)
+  c.strokeStyle = '#a79b79'
+  c.strokeRect(62, 740, 370, 370)
+  if (hand) c.drawImage(hand, 74, 752)
+  else type(tr('noSnapshot'), 93, 937, 27, gold)
+  type(tr('best'), 480, 816, 36, glint, 600, serif)
+  rule(480, 848, 101)
+  type(fmt(r.best), 476, 954, 85, milk, 700, sans, 530)
+  if (r.bestHand)
+    type(formula(r.bestHand.chips, r.bestHand.mult, r.bestHand.score), 480, 1017, 28, gold, 500, sans, 520)
+  rule(62, 1128, 956, '#839084')
+  type(tr('brand'), 62, 1227, 48, milk, 600, serif)
+  type(gameUrl, 63, 1283, 29, gold, 500)
+  qr(c)
+  c.strokeStyle = '#b8a982'
+  c.lineWidth = 2
+  c.strokeRect(19, 19, 1042, 1312)
+  const blob = await new Promise<Blob>((ok, fail) =>
+    canvas.toBlob((b) => (b ? ok(b) : fail(new Error('PNG'))), 'image/png'),
+  )
+  return new File([blob], 'blockalchemy-' + date + '.png', { type: 'image/png' })
+}

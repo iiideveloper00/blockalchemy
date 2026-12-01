@@ -175,7 +175,8 @@ const tailoring = [
   'M34 82 62 74l8 44-36 6Z',
   'M28 79l12-8 13 9 9-12 10 9-16 18-17-5-13 18Z',
 ]
-export function figure(id: number, size: number) {
+export type Mood = 'idle' | 'combo' | 'cheer' | 'tense' | 'victory'
+export function figure(id: number, size: number, mood?: Mood) {
   const [color, dark, light, skin, coat] = costumes[id]
   const hairColor = [
     '#e4d8b3',
@@ -244,7 +245,7 @@ export function figure(id: number, size: number) {
   )
   const stitches = path('M36 69q10 6 20 1m-20 2 8 4m-16 7 5-8', 'none', '#f2c297', 0.7)
   return svg(
-    '0 0 100 132',
+    mood ? '12 3 78 80' : '0 0 100 132',
     oval(50, 126, 39, 3, '#14232c') +
       silhouettes[id]() +
       path(coat, color, ink, 2) +
@@ -264,8 +265,16 @@ export function figure(id: number, size: number) {
       faceLight +
       path('m49 48-2 6 3 1m-6 4q5 1 9-2', 'none', '#774d42', 1.1) +
       group('translate(0 -2)', path(hair[id], hairColor, ink, 1.2)) +
-      eyes +
+      (mood === 'cheer' || mood === 'victory'
+        ? path('M35 49q4-8 10-1m8-2q5-7 10-1', 'none', ink, 2.3)
+        : eyes) +
       beard +
+      (mood === 'cheer' || mood === 'victory'
+        ? path('m42 56 15-2q-6 14-15 2Z', '#763f3c', ink, 1) + path('m44 56 11-1-3 3h-6Z', '#fff0d6')
+        : mood === 'tense'
+          ? path('m34 43 10 3m9-3 9-5m-17 22q4-5 9-2', 'none', ink, 1.9) +
+            path('M67 44q8 9 3 12-7 2-3-12Z', '#a6f0ef', '#376d83', 0.9)
+          : '') +
       hat +
       path('m30 67 9-5q8 7 20 4l6 3-16 10-11-2-9 11-4-6 9-11z', id === 0 ? '#bd7859' : light, ink, 1.2) +
       path('m27 83 12 11 17-2 4 8-21 6-20-13z', color, ink, 1.5) +
@@ -274,7 +283,11 @@ export function figure(id: number, size: number) {
       path('m50 94 7-4 6 2 2 4-8 5-7-2z', skin, ink) +
       tools[id]() +
       stone(46, 81, 3, 2) +
-      path('m53 93 4-2 4 1-1 2-4 1Zm-1 4 5-2 3 1-6 3Z', skin, ink, 0.8),
+      path('m53 93 4-2 4 1-1 2-4 1Zm-1 4 5-2 3 1-6 3Z', skin, ink, 0.8) +
+      (mood === 'victory'
+        ? path('m64 72 5-8 1-9q5-4 6 2v7l7-2q6 0 4 6l-4 9-11 2-8-2Z', skin, ink, 2) +
+          path('m60 72 6-3 5 11-7 3Z', color, brass, 1.2)
+        : ''),
     size,
     'figure',
   )

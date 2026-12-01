@@ -52,6 +52,8 @@ const paths: Record<string, string> = {
   rotate: 'M4 10a8 8 0 1 1 1 8M4 4v6h6',
   drop: 'M12 2S5 10 5 15a7 7 0 0 0 14 0c0-5-7-13-7-13z',
   compass: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0m-6-5-2 7-5 3 2-7z',
+  reflect: 'M12 2v3m0 3v3m0 3v3m0 3v2M3 18l6-12v12Zm18 0L15 6v12Z',
+  frost: 'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3m-6 16 3-3 3 3M3 10l4-1-1-4m12 14-1-4 4-1',
   clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0m-9-5v6l4 2',
   leaf: 'M4 19Q1 6 20 3q1 18-14 15m-3 4L16 8',
   wand: 'm4 20 12-12 3 3L7 23zM6 3v6M3 6h6m8-5v4m-2-2h4',
@@ -157,7 +159,8 @@ export function tileSvg(t: Tile, mirror = false, marks = true) {
           p[0] +
           '" opacity=".6"/><path d="m2 15 3-3h8l3 3" fill="' +
           p[2] +
-          '" opacity=".75"/>' +
+          '" opacity=".75"/><path d="m2 3 2.3 3v5L2 14Zm14 1-2.2 2v6l2.2 2Z" fill="' +
+          p[0] + '" opacity=".32"/><path d="m3 3 5-.4m4.8 12.8 1.5-.4" stroke="#fff8da" opacity=".7" stroke-width=".55"/>' +
           (marks
             ? '<text x="9" y="11.5" text-anchor="middle" font-size="7" fill="' +
               p[2] +

@@ -8,6 +8,7 @@ export type Settings = {
   music: number
   sound: number
   vibration: boolean
+  reducedMotion: boolean
   marks: boolean
 }
 export type Stats = {
@@ -26,7 +27,7 @@ export type Stats = {
   potions: number
 }
 export type Daily = { day: string; progress: number[]; claimed: boolean[]; best: number; played: boolean }
-export type Tip = 'shop' | 'boss' | 'potion'
+export type Tip = 'shop' | 'boss' | 'potion' | 'hud'
 export type Profile = {
   preferredHero?: number
   sand: number
@@ -130,7 +131,15 @@ export function fresh(day = dayKey()): Save {
       tips: [],
       login: { day: '', streak: 0 },
       stats: blankStats(),
-      settings: { language: 'zh', speed: 1, music: 0.22, sound: 0.65, vibration: true, marks: true },
+      settings: {
+        language: 'zh',
+        speed: 1,
+        music: 0.22,
+        sound: 0.65,
+        vibration: true,
+        reducedMotion: false,
+        marks: true,
+      },
       heroes: [0, 1],
       achievements: [],
       seen: [[], [], [], [0, 1]],

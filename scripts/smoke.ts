@@ -471,7 +471,10 @@ try {
   await tapBoard(1, 1)
   await page.locator('.v-end').waitFor()
   await page.evaluate(
-    "Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{document.body.dataset.share=JSON.stringify(data)}})",
+    `Object.defineProperty(navigator,'canShare',{configurable:true,value:data=>data.files?.[0]?.type==='image/png'});
+     Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{
+       document.body.dataset.share=data.files[0].name+' '+data.text
+     }})`,
   )
   await click('share')
   assert((await page.locator('body').getAttribute('data-share'))?.includes(dailyRun.daily))
@@ -479,7 +482,10 @@ try {
     "Object.defineProperty(navigator,'share',{configurable:true,value:undefined});Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{document.body.dataset.copied=text}}})",
   )
   await click('share')
-  assert((await page.locator('body').getAttribute('data-copied'))?.includes(origin))
+  await page.locator('.share-print').waitFor()
+  await click('copyScore')
+  assert((await page.locator('body').getAttribute('data-copied'))?.includes('https://blockalchemy-six.vercel.app'))
+  await click('close')
   await click('retry')
   assert.equal((await read()).run!.daily, dailyRun.daily)
   assert.deepEqual(errors, [])

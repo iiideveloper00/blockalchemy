@@ -1,4 +1,10 @@
 export const strings = {
+  reducedMotion: ['減少動態', 'Reduce motion'],
+  shareHold: ['長按圖卡儲存', 'Press and hold to save'],
+  copyResult: ['複製成績文字', 'Copy result text'],
+  noSnapshot: ['無盤面紀錄', 'No board recorded'],
+  alertFace: ['剩餘步數偏低', 'Running low on moves'],
+  cheerFace: ['多重煉成', 'Multiple lines'],
   grading: [
     '達標獲一星，達目標 125% 獲兩星，150% 獲三星。',
     'Earn a star at the target, two at 125% and three at 150%.',

@@ -3,7 +3,8 @@ import type { Gem, Result, Run, ScoreStep } from '../core/model'
 import { relicText } from '../i18n/catalog'
 import { Board } from '../render/board'
 import { particles } from '../render/particles'
-import { chainLabel, fmt, formula, nearGoal, tr, txt } from './views'
+import { chainLabel, instrumentFormula, portrait, restingMood } from './battle'
+import { fmt, nearGoal, tr, txt } from './views'
 
 function flightLabel(from: ScoreStep, to: ScoreStep) {
   const parts = []
@@ -43,6 +44,9 @@ export function brew(
   get('#hint').textContent = ''
   const lines = res.lines.length,
     win = r.phase === 'shop' || r.phase === 'won' || r.phase === 'reward'
+  get('#pilot').innerHTML = portrait(r, lines >= 2 ? 'cheer' : restingMood(r))
+  if (r.boss && (lines >= 2 || res.score >= Math.min(1000, Math.ceil(r.target * 0.25))))
+    view.querySelector('.keeper-key')?.classList.add('struck')
   const broken = oldCombo > 0 && r.combo === 0
   const length = win
     ? 1200
@@ -52,7 +56,8 @@ export function brew(
   const bonus = win ? Math.min(5, r.steps) : 0
   const scoreBeat = Math.max(lines ? 260 : 50, 70 + (res.triggers.length - 1) * 120)
   const tier = res.score < 100 ? 0 : res.score < 1000 ? 1 : res.score < 10000 ? 2 : 3
-  const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
+  const motion =
+    !view.closest('[data-reduced-motion]') && !matchMedia('(prefers-reduced-motion: reduce)').matches
   const paint = motion ? particles(view, gems, res, win, bonus) : undefined
   const haptic = (pattern: number | number[]) => {
     if (vibrate) navigator.vibrate?.(pattern)
@@ -91,7 +96,7 @@ export function brew(
       slot = view.querySelector<HTMLElement>('[data-relic="' + id + '"]')
     const from = res.trace![i],
       to = res.trace![i + 1]
-    math.textContent = formula(to.chips, to.mult)
+    math.innerHTML = instrumentFormula(to.chips, to.mult)
     proc.textContent = txt(relicText[id])
     if (slot) {
       slot.classList.add('proc')
@@ -120,8 +125,10 @@ export function brew(
     synth.play('relic', i)
   }
   const base = res.trace![0]
-  math.textContent = res.triggers.length ? formula(base.chips, base.mult) : formula(res.chips, res.mult)
-  proc.textContent = tr('scoring')
+  math.innerHTML = res.triggers.length
+    ? instrumentFormula(base.chips, base.mult)
+    : instrumentFormula(res.chips, res.mult)
+  proc.textContent = ''
   const start = performance.now()
   let frame = 0,
     fired = 0,
@@ -154,11 +161,12 @@ export function brew(
     if (track) track.style.width = Math.min(100, (100 * value) / r.target) + '%'
     const near = !!track && nearGoal(r, value)
     hud.classList.toggle('near', near)
-    caption.textContent = near ? tr('near').replace('{n}', fmt(r.target - value)) : tr('score')
+    caption.textContent = near ? tr('near').replace('{n}', fmt(r.target - value)) : ''
     if (collected > 0 && res.score) score.classList.add('collect')
     if (win && ms >= 610) {
       if (!won) {
         won = true
+        get('#pilot').innerHTML = portrait(r, 'victory')
         synth.play('win')
         haptic([24, 32, 42, 35, 74])
       }

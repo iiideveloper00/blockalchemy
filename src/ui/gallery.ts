@@ -373,10 +373,14 @@ export function clearance(r: Run, s: Save) {
     ) +
     mapStrip(r) +
     '</main>' +
-    foot(
+    '<footer class="result-actions">' +
+    btn(
       'continueClear',
-      tr(r.phase === 'shop' ? 'nextShop' : r.phase === 'reward' ? 'rewardElite' : 'record'),
-    )
+      tr(r.phase === 'shop' ? 'nextShop' : r.phase === 'reward' ? 'rewardElite' : 'record') + icon('arrow'),
+      'primary',
+    ) +
+    control('share', icon('share'), tr('share'), 'action-tile') +
+    '</footer>'
   )
 }
 function rewardCount(key: string, total: number, delta: number, label: string) {
@@ -463,7 +467,7 @@ export function result(s: Save, r: Run) {
     '</div></main><footer class="result-actions">' +
     btn('retry', icon('rotate') + tr('retry'), 'primary') +
     (won ? control('endless', icon('infinity'), tr('endless'), 'action-tile') : '') +
-    (r.daily ? control('share', icon('share'), tr('share'), 'action-tile') : '') +
+    control('share', icon('share'), tr('share'), 'action-tile') +
     (r.items.includes('sand') && s.undo && !r.boss && !won
       ? control('undo', icon('sand'), tr('undo'), 'action-tile')
       : '') +

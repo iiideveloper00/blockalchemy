@@ -1,6 +1,7 @@
 import './ui/style.css'
 import './ui/atlas.css'
 import './ui/gallery.css'
+import './ui/battle.css'
 import * as gallery from './ui/gallery'
 import { walls, wallDetail, prizeText } from './ui/collections'
 import { labelled, relicRecipe } from './ui/illustrations'
@@ -58,6 +59,7 @@ import { form } from './core/shapes'
 import { relics } from './core/relics'
 import { enchantText, potionText, relicText } from './i18n/catalog'
 import { Synth } from './audio/synth'
+import { gameUrl, shareCard } from './render/shareCard'
 import { Board } from './render/board'
 import { icon, relicIcon, tileSvg } from './render/art'
 import * as v from './ui/views'
@@ -87,6 +89,8 @@ let screen: Screen = 'home',
   training: Run | null = null,
   lessonBack = false,
   lessonStep = 0
+let cardFile: File | null = null
+let sharePreview = ''
 let wallPage = 0
 let mapFocus = -1
 let pendingGift = -1
@@ -140,10 +144,13 @@ function track() {
 }
 function close() {
   if (!modal) return
+  if (sharePreview) URL.revokeObjectURL(sharePreview)
+  sharePreview = ''
   overlay.replaceChildren()
   modal = false
   screenEl.inert = false
   returnFocus?.focus({ preventScroll: true })
+  showHudTips()
   returnFocus = null
 }
 function sheet(title: string, body: string, actions = '', key = 'flask') {
@@ -195,11 +202,15 @@ function drawUI() {
   v.language(p.settings.language)
   document.documentElement.lang = v.lng ? 'en' : 'zh-Hant-TW'
   document.title = tr('title') + ' · Blockalchemy'
-  synth.game = ['route', 'reward', 'camp', 'event', 'play', 'shop', 'intro', 'tutorial'].includes(screen)
+  const onJourney =
+    r && ['route', 'reward', 'camp', 'event', 'play', 'shop', 'intro', 'tutorial', 'clear'].includes(screen)
+  synth.scene(onJourney ? Math.floor(r.round / 3) : -1, !!r?.boss && ['intro', 'play'].includes(screen))
   synth.sound = p.settings.sound
   synth.music = p.settings.music
   screenEl.className = 'view v-' + screen
   app.dataset.theme = String(p.theme)
+  app.toggleAttribute('data-reduced-motion', p.settings.reducedMotion)
+  screenEl.dataset.keeper = screen === 'play' ? r?.boss || '' : ''
   let html = ''
   switch (screen) {
     case 'home':
@@ -250,15 +261,25 @@ function drawUI() {
       html = walls(screen, save, tab, wallPage)
   }
   screenEl.innerHTML = html
+  cardFile = null
+  const shareButton = screenEl.querySelector<HTMLButtonElement>('[data-act="share"]')
+  if (shareButton && r) {
+    // Prepare the file before the tap so native sharing retains the user activation.
+    shareButton.disabled = true
+    void shareCard(r, p.settings.marks)
+      .then((file) => {
+        if (shareButton.isConnected) cardFile = file
+      })
+      .catch(() => {})
+      .finally(() => {
+        shareButton.disabled = false
+      })
+  }
   if (screen === 'clear') countRewards(screenEl, p.settings.speed)
   heatGlow(screen === 'play' || screen === 'tutorial' ? r!.combo : 0)
   const el = document.querySelector<HTMLCanvasElement>('#board')
   if (el && r) {
-    board = new Board(el, r, p.theme, p.settings.marks)
-    if (screen === 'tutorial') {
-      board.hint = lessonDrops[lessonStep]
-      board.draw()
-    }
+    board = new Board(el, r, p.theme, p.settings.marks, screen === 'tutorial' ? lessonDrops[lessonStep] : [])
   }
   if (selected >= 0) board?.select(r?.tray[selected] ?? undefined)
   if (selected >= 0) {
@@ -268,8 +289,25 @@ function drawUI() {
   }
   document.querySelector('#update')!.innerHTML = pendingUpdate ? btn('update', tr('updated'), 'pill') : ''
   contextTip()
+  showHudTips()
+}
+let hudTipClock: ReturnType<typeof setTimeout> | undefined
+let hudTipUntil = 0
+function showHudTips() {
+  if (screen !== 'play' || modal || !screenEl.querySelector('#board')) return
+  if (!save.profile.tips.includes('hud')) {
+    save.profile.tips.push('hud')
+    persist()
+    hudTipUntil = performance.now() + 5200
+  }
+  if (performance.now() < hudTipUntil) {
+    screenEl.classList.add('hud-guide')
+    clearTimeout(hudTipClock)
+    hudTipClock = setTimeout(() => screenEl.classList.remove('hud-guide'), hudTipUntil - performance.now())
+  }
 }
 function heatGlow(combo: number) {
+  synth.combo = combo
   const intensity = Math.min(8, Math.max(0, combo - 1))
   app.style.setProperty('--aura', String(intensity ? 0.23 + intensity * 0.07 : 0))
   app.style.setProperty('--bubbling', 19 / (1 + intensity * 0.53) + 's')
@@ -515,7 +553,7 @@ function toggleTile(i: number) {
     button.setAttribute('aria-pressed', String(chosen))
   }
   board?.select(getRun()?.tray[selected] ?? undefined)
-  screenEl.querySelector('#hint')!.textContent = tr(selected >= 0 ? 'firstTap' : 'miniTip')
+  screenEl.querySelector('#hint')!.textContent = selected >= 0 ? tr('firstTap') : ''
 }
 function tileInfo(i: number) {
   const r = getRun()!,
@@ -537,7 +575,7 @@ function tileInfo(i: number) {
     'grid',
   )
 }
-async function share() {
+function shareText() {
   const r = save.run!
   const floorProgress = Array.from(
     { length: 8 },
@@ -558,10 +596,10 @@ async function share() {
         )
       ],
   ).join('')
-  const text =
-    tr('shareName') +
+  return (
+    (r.daily ? tr('shareName') : tr('title')) +
     ' ' +
-    r.daily +
+    (r.daily || dayKey()) +
     ' 🧪 ' +
     v.floor(r) +
     ' · ' +
@@ -569,25 +607,57 @@ async function share() {
     ' ' +
     fmt(r.best) +
     ' ' +
-    floorProgress
-  const url = location.origin + location.pathname
+    floorProgress +
+    ' ' +
+    gameUrl
+  )
+}
+async function copyScore() {
+  const text = shareText()
   try {
-    if (navigator.share) {
-      await navigator.share({ text, url })
-      return
-    }
-  } catch (err) {
-    if ((err as Error).name === 'AbortError') return
-  }
-  try {
-    await navigator.clipboard.writeText(text + ' ' + url)
+    await navigator.clipboard.writeText(text)
     notify(tr('copied'))
   } catch {
-    sheet(tr('copy'), '<textarea readonly id="sharetext"></textarea>')
-    const el = document.querySelector<HTMLTextAreaElement>('#sharetext')!
-    el.value = text + ' ' + url
-    el.select()
+    const field = document.createElement('textarea')
+    field.readOnly = true
+    field.id = 'sharetext'
+    field.value = text
+    field.setAttribute('aria-label', tr('copyResult'))
+    const body = overlay.querySelector('.sheetbody')
+    body?.querySelector('textarea')?.remove()
+    body?.append(field)
+    field.select()
   }
+}
+async function share() {
+  const file = cardFile
+  if (file) {
+    try {
+      if (navigator.canShare?.({ files: [file] }) && navigator.share) {
+        await navigator.share({ files: [file], title: tr('title'), text: shareText() })
+        return
+      }
+    } catch (error) {
+      if ((error as Error).name === 'AbortError') return
+    }
+  }
+  if (file !== cardFile) return
+  if (sharePreview) URL.revokeObjectURL(sharePreview)
+  sharePreview = file ? URL.createObjectURL(file) : ''
+  sheet(
+    tr('share'),
+    file
+      ? '<img class="share-print" src="' +
+          sharePreview +
+          '" alt="' +
+          tr('record') +
+          '"><p class="save-print">' +
+          tr('shareHold') +
+          '</p>'
+      : '',
+    btn('copyScore', tr('copyResult'), 'primary'),
+    'share',
+  )
 }
 function action(a: string, n: number) {
   const r = getRun(),
@@ -820,19 +890,14 @@ function action(a: string, n: number) {
       break
     case 'stopInfo': {
       const k = r!.route.rows[r!.route.path.length][n]
-      sheet(
-        txt(nodeText[k]),
-        vista(landmarkArt(k, 110), '#9dc9b6') + '<p>' + txt(nodeText[k], true) + '</p>',
-      )
+      sheet(txt(nodeText[k]), vista(landmarkArt(k, 110), '#9dc9b6') + '<p>' + txt(nodeText[k], true) + '</p>')
       break
     }
     case 'heroInfo':
       sheet(
         txt(heroText[n]),
         vista(
-          p.heroes.includes(n)
-            ? heroArt(n, 120)
-            : '<span class="silhouette">' + heroArt(n, 120) + '</span>',
+          p.heroes.includes(n) ? heroArt(n, 120) : '<span class="silhouette">' + heroArt(n, 120) + '</span>',
           '#b3cfb2',
         ) +
           '<p>' +
@@ -1077,6 +1142,9 @@ function action(a: string, n: number) {
     case 'finish':
       endSession()
       break
+    case 'copyScore':
+      void copyScore()
+      break
     case 'share':
       void share()
       break
@@ -1109,6 +1177,11 @@ function action(a: string, n: number) {
       break
     case 'haptic':
       p.settings.vibration = !p.settings.vibration
+      persist()
+      drawUI()
+      break
+    case 'reducedMotion':
+      p.settings.reducedMotion = !p.settings.reducedMotion
       persist()
       drawUI()
       break
@@ -1207,6 +1280,8 @@ function project(e: PointerEvent, d: Drag) {
     s = form(t, r.boss === 'mirror'),
     box = board!.el.getBoundingClientRect(),
     cell = box.width / 8
+  const previousX = d.x,
+    previousY = d.y
   const left = e.clientX - (s.w * cell) / 2,
     top = e.clientY - (1.5 + s.h) * cell
   d.x = Math.round((left - box.left) / cell)
@@ -1220,11 +1295,11 @@ function project(e: PointerEvent, d: Drag) {
       Math.max(d.y, Math.round(((e.clientY - box.bottom - cell) * 0.7) / cell) + 7 - s.h),
     )
   if (d.ghost) {
-    d.ghost.style.left = left + 'px'
-    d.ghost.style.top = top + 'px'
+    d.ghost.style.transform = 'translate3d(' + left + 'px,' + top + 'px,0)'
     d.ghost.style.width = cell * s.w + 'px'
     d.ghost.style.height = cell * s.h + 'px'
   }
+  if (d.x === previousX && d.y === previousY) return
   const valid = legal(r, t, d.x, d.y)
   const est = document.querySelector<HTMLElement>('#estimate')!
   if (valid) {
@@ -1310,13 +1385,17 @@ window.addEventListener('pointerup', (e) => {
     const box = d.button.getBoundingClientRect(),
       g = d.ghost
     d.ghost = null
+    const startTransform = g.style.transform
     const effect = g.animate(
       [
-        { opacity: 0.8 },
+        { opacity: 0.8, transform: startTransform },
         {
-          left: box.left + box.width / 2 + 'px',
-          top: box.top + box.height / 2 + 'px',
-          transform: 'scale(.15)',
+          transform:
+            'translate(' +
+            (box.left + (box.width - g.offsetWidth) / 2) +
+            'px,' +
+            (box.top + (box.height - g.offsetHeight) / 2) +
+            'px) scale(.15)',
           opacity: 0,
         },
       ],
