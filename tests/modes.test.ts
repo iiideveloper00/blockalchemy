@@ -26,7 +26,7 @@ import {
 } from '../src/core/game'
 import { encode, fresh, migrate } from '../src/core/profile'
 import { SaveJournal, saveKey, backupKey } from '../src/core/storage'
-import type { Run } from '../src/core/model'
+import { boardWidth, type Run } from '../src/core/model'
 import { rollShop } from '../src/core/shop'
 
 const date = '2026-12-01'
@@ -34,13 +34,14 @@ const gem = { piece: -1, element: 1, born: 0 } as const
 const dot = { id: 0, shape: 0, spin: 0, element: 0 } as const
 describe('verified trial atlas', () => {
   it('contains ten distinct boards per chapter and a fixed piece for every move', () => {
-    expect(new Set(trialCatalog.map((t) => t.pattern)).size).toBe(60)
+    expect(new Set(trialCatalog.map((t) => t.pattern)).size).toBe(90)
     for (const [i, t] of trialCatalog.entries()) {
       expect(t.id).toBe(i)
-      expect(t.pattern).toMatch(/^[.0-4+]{64}$/)
+      expect(t.pattern).toMatch(/^[.0-4+]+$/)
+      expect(t.pattern).toHaveLength(i >= 70 && i < 80 ? 81 : 64)
       expect(t.pieces).toHaveLength(t.thresholds[2])
       expect(t.thresholds).toEqual([t.optimal, t.optimal + 1, t.optimal + 2])
-      if (i >= 50) expect(t.relics).toHaveLength(2)
+      if (i >= 50 && i < 60) expect(t.relics).toHaveLength(2)
     }
   })
   it.each(trialCatalog)('re-solves trial $id, rules out a shorter path, and replays its certificate', (t) => {
@@ -65,29 +66,28 @@ describe('verified trial atlas', () => {
     expect(solveTrial(t, r)).toBeNull()
     expect(trialStars(t, r)).toBe(0)
   })
-  it('independently verifies every three-star threshold by breadth-first play', () => {
-    for (const trial of trialCatalog) {
-      let frontier = [openTrial(trial)]
-      let shortest = 0
-      for (let depth = 1; depth <= trial.optimal && !shortest; depth++) {
-        const next: Run[] = []
-        for (const r of frontier) {
-          for (let cell = 0; cell < 64; cell++) {
-            if (!legal(r, r.tray[0]!, cell % 8, cell >> 3)) continue
-            const child = structuredClone(r)
-            trialMove(trial, child, cell)
-            if (child.phase === 'won') {
-              shortest = depth
-              break
-            }
-            if (child.phase === 'play') next.push(child)
+  it.each(trialCatalog)('independently verifies trial $id by breadth-first play', (trial) => {
+    let frontier = [openTrial(trial)]
+    let shortest = 0
+    for (let depth = 1; depth <= trial.optimal && !shortest; depth++) {
+      const next: Run[] = []
+      for (const r of frontier) {
+        const width = boardWidth(r)
+        for (let cell = 0; cell < r.board.length; cell++) {
+          if (!legal(r, r.tray[0]!, cell % width, Math.floor(cell / width))) continue
+          const child = structuredClone(r)
+          trialMove(trial, child, cell)
+          if (child.phase === 'won') {
+            shortest = depth
+            break
           }
-          if (shortest) break
+          if (child.phase === 'play') next.push(child)
         }
-        frontier = next
+        if (shortest) break
       }
-      expect(shortest, 'trial ' + trial.id).toBe(trial.thresholds[0])
+      frontier = next
     }
+    expect(shortest, 'trial ' + trial.id).toBe(trial.thresholds[0])
   })
   it('charges hints only when affordable and refreshes the three free uses at the Taiwan date boundary', () => {
     const m = freshModes(),

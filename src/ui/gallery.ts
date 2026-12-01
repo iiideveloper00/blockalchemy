@@ -1,3 +1,4 @@
+import { skyLinks, titleName } from './progression'
 import { alchemists, bosses, type Run, type Offer, type NodeKind } from '../core/model'
 import { clearStars, level } from '../core/game'
 import { nodeKind } from '../core/route'
@@ -62,7 +63,7 @@ export function home(s: Save, hero: number) {
     .join('')
   return (
     '<header class="homebar">' +
-    labelled(emblem('flask', 36), tr('workshop')) +
+    skyLinks(p) +
     (s.run ? control('new', icon('flask'), tr('newRun'), 'iconbtn') : '') +
     ib('settings', 'gear', tr('settings')) +
     '</header>' +
@@ -71,7 +72,8 @@ export function home(s: Save, hero: number) {
     '</h1><div class="wordmark">' +
     tr('brand') +
     '</div></div>' +
-    artwork(workshop(sel), tr('workshop') + ' · ' + txt(heroText[sel])) +
+    (p.sky.title >= 0 ? '<small class="worn-title">'+titleName(p.sky.title)+'</small>' : '') +
+    artwork(workshop(sel, p.sky.pot, p.sky.frame), tr('workshop') + ' · ' + txt(heroText[sel])) +
     '<div class="studio-launch">' +
     control(launch, modeMiniature('adventure') + '<strong>' + name + '</strong>', name, 'start-card') +
     control(

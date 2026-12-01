@@ -1,11 +1,12 @@
 import { anyMove, draw, layPiece, legal, newRun } from './game'
-import { shuffle, type Boss, type Enchant, type Element, type Run, type Tile } from './model'
+import { boardWidth, shuffle, type Boss, type Enchant, type Element, type Run, type Tile } from './model'
 import { form } from './shapes'
 import { grant } from './shop'
 
-export type TrialGoal = 'empty' | 'burst' | 'score' | 'pure' | 'stone'
+export type TrialGoal = 'empty' | 'burst' | 'score' | 'pure' | 'stone' | 'lines' | 'duet'
 export type Trial = {
   id: number
+  gravity?: boolean
   pattern: string
   pieces: { shape: number; spin: number; element: Element; enchant?: Enchant }[]
   goal: TrialGoal
@@ -24,16 +25,20 @@ export type Modes = {
   zen: Run | null
 }
 export const freshModes = (): Modes => ({
-  stars: Array(60).fill(0),
+  stars: Array(90).fill(0),
   hints: { day: '', used: 0 },
   trial: null,
   zen: null,
 })
-export function hintCost(m: Modes, day: string) {
-  return m.hints.day === day && m.hints.used >= 3 ? 1 : 0
+export function hintCost(m: Modes, day: string, tickets = 0) {
+  return m.hints.day === day && m.hints.used >= 3 && tickets === 0 ? 1 : 0
 }
-export function spendHint(m: Modes, wallet: { sand: number }, day: string) {
+export function spendHint(m: Modes, wallet: { sand: number; sky?: { tickets: number } }, day: string) {
   const cost = hintCost(m, day)
+  if (cost && wallet.sky?.tickets) {
+    wallet.sky.tickets--
+    return true
+  }
   if (wallet.sand < cost) return false
   wallet.sand -= cost
   m.hints = { day, used: m.hints.day === day ? Math.min(3, m.hints.used + 1) : 1 }
@@ -57,6 +62,10 @@ export function openTrial(t: Trial) {
 }
 export function trialProgress(t: Trial, r: Run) {
   switch (t.goal) {
+    case 'lines':
+      return r.lines
+    case 'duet':
+      return Number(r.pure >= 1) + Number(!r.board.some((g) => g?.element === 4))
     case 'empty':
       return Number(!r.board.some(Boolean))
     case 'burst':
@@ -70,8 +79,24 @@ export function trialProgress(t: Trial, r: Run) {
   }
 }
 export function trialMove(t: Trial, r: Run, anchor: number) {
-  const res = layPiece(r, 0, anchor % 8, Math.floor(anchor / 8))
+  const width = boardWidth(r)
+  const res = layPiece(r, 0, anchor % width, Math.floor(anchor / width))
   if (!res) return null
+  if (t.gravity && res.lines.length) {
+    res.falls = []
+    for (let x = 0; x < width; x++) {
+      let dest = width - 1
+      for (let y = width - 1; y >= 0; y--) {
+        const cell = y * width + x
+        const gem = r.board[cell]
+        if (!gem) continue
+        r.board[cell] = null
+        const landing = dest-- * width + x
+        r.board[landing] = gem
+        if (landing !== cell) res.falls.push([cell, landing])
+      }
+    }
+  }
   if (trialProgress(t, r) >= t.amount) r.phase = 'won'
   else if (r.turn >= t.thresholds[2] || !t.pieces[r.turn]) r.phase = 'lost'
   else {
@@ -91,15 +116,18 @@ export const trialStars = (t: Trial, r: Run) =>
 /** Iterative deepening exhausts every shorter legal sequence before returning a witness. */
 export function solveTrial(t: Trial, initial = openTrial(t)): number[] | null {
   // Bounding-box origins need not be sockets (for example, a rotated L).
-  const emptyField = { ...initial, board: Array(64).fill(null) }
+  const width = boardWidth(initial)
+  const emptyField = { ...initial, board: Array(initial.board.length).fill(null) }
   const anchors = t.pieces.map((_, n) =>
-    Array.from({ length: 64 }, (_, i) => i).filter((i) => legal(emptyField, dealTrial(t, n), i % 8, i >> 3)),
+    Array.from({ length: initial.board.length }, (_, i) => i).filter((i) =>
+      legal(emptyField, dealTrial(t, n), i % width, Math.floor(i / width)),
+    ),
   )
   function search(r: Run, left: number): number[] | null {
     if (r.phase === 'won') return []
     if (!left || r.phase !== 'play') return null
     for (const cell of anchors[r.turn]) {
-      if (!legal(r, r.tray[0]!, cell % 8, cell >> 3)) continue
+      if (!legal(r, r.tray[0]!, cell % width, Math.floor(cell / width))) continue
       const next = {
         ...r,
         board: r.board.slice(),

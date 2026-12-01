@@ -1,3 +1,5 @@
+import { frameArt } from '../render/skyArt'
+import { liveBadge } from './progression'
 import { alchemists, enchants, potions, type Run, type Tile, type Offer } from '../core/model'
 import { anyMove, handScore, level, visible } from '../core/game'
 import { form } from '../core/shapes'
@@ -14,6 +16,7 @@ import { enchantText, heroText, potionText, relicText, type Entry } from '../i18
 import { strings, sets, statKeys, type Key } from '../i18n/ui'
 import { icon, tileSvg } from '../render/art'
 export type Screen =
+  | 'road'
   | 'trials' | 'trial' | 'zen'
   | 'clear'
   | 'home'
@@ -239,7 +242,7 @@ export function game(s: Save, r: Run, step: number, targeting: string) {
         ' ' +
         (step + 1) +
         ' / 3</b><i></i></header>'
-      : horizon(r, resonance)) +
+      : horizon(r, resonance, liveBadge(r))) +
     (tutorial
       ? '<div class="tutnote">' +
         badge('hand', step) +
@@ -252,7 +255,7 @@ export function game(s: Save, r: Run, step: number, targeting: string) {
     '<section class="hud' +
     (closeToGoal ? ' near' : '') +
     '"><div class="pilot-setting"><div id="pilot">' +
-    portrait(r, restingMood(r)) + '</div>' +
+    portrait(r, restingMood(r)) + '</div>' + (p.sky.frame ? '<span class="portrait-rim">'+frameArt(p.sky.frame,58)+'</span>' : '') +
     (tutorial ? '' : waymark(p.seals[hero] || masteryLevel(p.mastery[hero]), hero, 17)) +
     '</div><div class="score-dial"><div class="scorerow">' +
     labelled(icon('target', 19), tr('score') + ' / ' + tr('objective'), 'aim-mark') +
@@ -311,7 +314,7 @@ export function game(s: Save, r: Run, step: number, targeting: string) {
           '" ' +
           (!t || !visible(r, i) ? 'disabled' : '') +
           '>' +
-          (t ? (visible(r, i) ? tileSvg(t, r.boss === 'mirror', p.settings.marks) : icon('cloud', 36)) : '') +
+          (t ? (visible(r, i) ? tileSvg(t, r.boss === 'mirror', p.settings.marks, p.sky.material) : icon('cloud', 36)) : '') +
           '</button>',
       )
       .join('') +
@@ -376,14 +379,14 @@ export function stats(s: Save) {
     '</div></div>'
   )
 }
-export function pouch(r: Run, action = '', marks = true, exclude = -1) {
+export function pouch(r: Run, action = '', marks = true, exclude = -1, material = 0) {
   return (
     '<div class="pouch">' +
     r.deck
       .map((p) =>
         btn(
           action || 'pouchInfo',
-          tileSvg({ ...p, spin: 0 }, false, marks) +
+          tileSvg({ ...p, spin: 0 }, false, marks, material) +
             '<small>' +
             set('elements', p.element) +
             (p.enchant ? ' · ' + txt(enchantText[enchants.indexOf(p.enchant)]) : '') +

@@ -1,12 +1,11 @@
 import { active, legal } from '../core/game'
+import { boardWidth } from '../core/model'
+import { boardInks as themes, boardEtch, finishes } from './finishes'
 import type { Gem, Result, Run, Tile } from '../core/model'
 import { glyphs, palette } from './art'
 import { releaseCanvas } from './canvas'
-const themes = [
-  ['#131d2a', '#202d39', '#31434c'],
-  ['#102621', '#19372e', '#305347'],
-  ['#251c32', '#342741', '#50394f'],
-]
+const graining = finishes.map((d) => new Path2D(d))
+const inlays = boardEtch.map((d) => new Path2D(d))
 // Emblems use local cell coordinates and are rasterized with the resting board.
 const seal = new Path2D('M.5 .22 .74 .5 .5 .78 .26 .5Z M.39 .5 .5 .36 .61 .5 .5 .64Z M.18 .5h.08m.48 0h.08')
 const petrify = new Path2D(
@@ -29,7 +28,8 @@ export class Board {
   private disposed = false
   select(t?: Tile) {
     this.baseReady = false
-    this.anchors = t ? this.r.board.flatMap((_, i) => (legal(this.r, t, i % 8, i >> 3) ? [i] : [])) : []
+    const width = boardWidth(this.r)
+    this.anchors = t ? this.r.board.flatMap((_, i) => (legal(this.r, t, i % width, Math.floor(i / width)) ? [i] : [])) : []
     this.draw()
   }
   constructor(
@@ -38,6 +38,7 @@ export class Board {
     private theme: number,
     private marks: boolean,
     private hint: readonly number[] = [],
+    private material = 0,
   ) {
     this.ctx = el.getContext('2d')!
     this.ro = new ResizeObserver(() => this.draw())
@@ -65,12 +66,13 @@ export class Board {
   draw = () => {
     if (this.disposed) return
     cancelAnimationFrame(this.raf)
+    const width = boardWidth(this.r)
     const canvas = this.el,
       box = canvas.getBoundingClientRect()
     if (!box.width) return
     if (this.cssSize !== box.width) {
       this.cssSize = box.width
-      canvas.closest<HTMLElement>('.view')?.style.setProperty('--tray-unit', (box.width * 0.63) / 8 + 'px')
+      canvas.closest<HTMLElement>('.view')?.style.setProperty('--tray-unit', (box.width * 0.63) / width + 'px')
     }
     const px = Math.round(box.width * Math.min(2, window.devicePixelRatio || 1))
     if (canvas.width !== px || canvas.height !== px) {
@@ -79,17 +81,17 @@ export class Board {
       canvas.height = px
     }
     const c = this.ctx,
-      d = px / 8
+      d = px / width
     c.setTransform(d, 0, 0, d, 0, 0)
-    c.clearRect(0, 0, 8, 8)
+    c.clearRect(0, 0, width, width)
     const theme = themes[this.theme] ?? themes[0]
     c.fillStyle = theme[0]
-    c.fillRect(0, 0, 8, 8)
+    c.fillRect(0, 0, width, width)
     const f = this.flash,
       frac = f ? cap((performance.now() - f.start) / f.duration) : 1
-    const gem = (i: number, element: number, a = 1, scale = 1) => {
-      const x = (i % 8) + 0.5,
-        y = (i >> 3) + 0.5,
+    const gem = (i: number, element: number, a = 1, scale = 1, fall = 0) => {
+      const x = (i % width) + 0.5,
+        y = Math.floor(i / width) + 0.5 + fall,
         col = palette[element]
       c.save()
       c.translate(x, y)
@@ -132,11 +134,29 @@ export class Board {
         c.stroke()
         c.globalAlpha = a
       }
+      if (element !== 4 && this.material) {
+        c.save()
+        c.translate(-.43, -.43)
+        c.scale(.0086, .0086)
+        c.strokeStyle = '#23303a88'
+        c.lineWidth = 6
+        c.stroke(graining[this.material])
+        c.strokeStyle = '#fff9dae0'
+        c.lineWidth = 2.6
+        c.stroke(graining[this.material])
+        c.restore()
+      }
       if (element === 4 && this.r.boss) {
         c.strokeStyle = '#f2dfb9'
         c.lineWidth = 0.035
         c.stroke(petrify)
       } else if (this.marks) {
+        if (this.material && element !== 4) {
+          c.fillStyle = col[2]
+          c.beginPath()
+          c.arc(0, 0, .205, 0, 2 * Math.PI)
+          c.fill()
+        }
         c.font = 'bold .37px system-ui'
         c.textAlign = 'center'
         c.textBaseline = 'middle'
@@ -145,11 +165,11 @@ export class Board {
       }
       c.restore()
     }
-    if (this.baseReady && !f) c.drawImage(this.base, 0, 0, 8, 8)
+    if (this.baseReady && !f) c.drawImage(this.base, 0, 0, width, width)
     else {
-      for (let i = 0; i < 64; i++) {
-        const x = i % 8,
-          y = i >> 3
+      for (let i = 0; i < this.r.board.length; i++) {
+        const x = i % width,
+          y = Math.floor(i / width)
         const socket = this.r.sockets?.[i] === '+'
         c.fillStyle = socket ? '#34544f' : active(this.r, i) ? theme[1] : '#11141e'
         c.strokeStyle = theme[2]
@@ -158,6 +178,15 @@ export class Board {
         c.roundRect(x + 0.038, y + 0.038, 0.924, 0.924, 0.077)
         c.fill()
         c.stroke()
+        if (this.theme && !this.r.board[i] && !socket && active(this.r, i)) {
+          c.save()
+          c.translate(x, y)
+          c.scale(.01, .01)
+          c.strokeStyle = theme[2]
+          c.lineWidth = 2
+          c.stroke(inlays[this.theme])
+          c.restore()
+        }
         if (socket && !this.r.board[i]) {
           c.strokeStyle = '#bfcc9c'
           c.lineWidth = .035
@@ -195,10 +224,17 @@ export class Board {
         }
         const cleared = f?.res.removed.includes(i)
         const g = f ? (cleared && !f.fade && frac > 0.25 ? null : (f.gems[i] ?? this.r.board[i])) : this.r.board[i]
-        if (g) {
+        if (g && !(f?.res.falls?.length && (!f.gems[i] || f.res.falls.some(([from]) => from === i)))) {
           const land = f && f.res.drop.includes(i) ? Math.min(1, frac * (f.res.lines.length ? 6 : 2.8)) : 1
           const scale = land < 1 ? 1 - 0.22 * Math.exp(-4 * land) * Math.cos(10 * land) : 1
           gem(i, g.element, cleared && f?.fade ? 1 - frac : 1, scale)
+        }
+      }
+      if (f?.res.falls) {
+        const travel = cap((frac - .23) / .77) ** 2
+        for (const [from, to] of f.res.falls) {
+          const g = f.gems[from]
+          if (g) gem(from, g.element, 1, 1, ((to - from) / width) * travel)
         }
       }
       if (!f) {
@@ -212,15 +248,15 @@ export class Board {
       for (const i of res.drop) gem(i, t.element, 0.68)
       c.fillStyle = 'rgba(207,255,214,' + (0.3 + 0.14 * Math.sin(performance.now() / 135)) + ')'
       for (const line of res.lines)
-        for (const i of line) c.fillRect((i % 8) + 0.03, (i >> 3) + 0.03, 0.94, 0.94)
+        for (const i of line) c.fillRect((i % width) + 0.03, (Math.floor(i / width)) + 0.03, 0.94, 0.94)
     }
     if (f && frac < 1) {
       if (frac < 0.29) {
         const progress = frac / 0.29
         for (const line of f.res.lines) {
           const horizontal = line[1] === line[0] + 1
-          const x = line[0] % 8,
-            y = line[0] >> 3,
+          const x = line[0] % width,
+            y = Math.floor(line[0] / width),
             length = line.length
           const head = progress * (length + 4) - 1
           const grad = horizontal

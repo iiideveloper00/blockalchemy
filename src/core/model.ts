@@ -101,6 +101,7 @@ export type Result = {
   mult: number
   score: number
   lines: number[][]
+  falls?: [number, number][]
   removed: number[]
   pure: number
   perfect: boolean
@@ -123,6 +124,7 @@ export type Route = {
 export type Run = {
   /** In a trial only the engraved sockets accept new pieces. */
   sockets?: string
+  mutation?: import('./calendar').Mutation
   route: Route
   cellBonus: number
   nextSteps: number
@@ -183,6 +185,7 @@ export type Run = {
   pool: number[]
   last: Result | null
 }
+export const boardWidth = (r: Run) => r.board.length === 81 ? 9 : 8
 export function hash(s: string) {
   let n = 2166136261
   for (const c of s) n = Math.imul(n ^ c.charCodeAt(0), 16777619)

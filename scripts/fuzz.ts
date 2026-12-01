@@ -1,3 +1,4 @@
+import { mutations } from '../src/core/calendar'
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import { aiShop, aiStep, aiTravel, bestMove } from '../src/core/ai'
@@ -136,6 +137,7 @@ function fuzz(index: number) {
     '',
     relics.map((it) => it.id),
     index % 13 === 0,
+    mutations[Math.floor(index / 11) % mutations.length],
   )
   r.relics = shuffle(dice, r.pool)
     .slice(0, index % (slots(r) + 1))
@@ -218,6 +220,7 @@ const report = `# 核心壓力測試
 
 | 指標 | 結果 |
 | --- | ---: |
+| 輪替異變種類 | ${new Set(Array.from({length: runs}, (_, i) => mutations[Math.floor(i / 11) % mutations.length])).size} |
 | 局數 | ${runs} |
 | 狀態轉移檢查 | ${steps} |
 | 完整存檔嚴格比對 | ${reloads} |

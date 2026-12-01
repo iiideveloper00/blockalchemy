@@ -1,3 +1,6 @@
+import { mutations } from '../core/calendar'
+import { skyEvents, skyWords } from '../i18n/progression'
+import { eventMedal } from '../render/skyArt'
 import { achievementRules, codexTotals, missionGoals, type Save } from '../core/profile'
 import { bossText, enchantText, heroText, relicText } from '../i18n/catalog'
 import { collectionTitles } from '../i18n/atlas'
@@ -47,29 +50,6 @@ export function awardArt(i: number) {
     60,
   )
 }
-function swatch(i: number) {
-  const bg = ['#273440', '#28423d', '#463348'][i],
-    tint = [1, 0, 3][i]
-  const squares = Array.from({ length: 25 }, (_, j) => {
-    const x = 16 + (j % 5) * 11,
-      y = 14 + Math.floor(j / 5) * 11
-    return (
-      path(`M${x} ${y}h9v9h-9Z`, bg, '#a0aba077', 0.7) +
-      ([2, 7, 11, 12, 15, 16, 17, 22].includes(j) ? stone(x + 4.5, y + 4.5, 4.7, tint) : '')
-    )
-  }).join('')
-  const frames = [
-    path('M4 68V29L42 5l38 24v39L42 80Z', bg, brass) + path('m6 29 36-21 35 21', 'none', metal, 2),
-    path('M5 66V37Q8 12 41 2q34 10 38 36v29l-13 10H18Z', bg, brass) +
-      path('m9 56 6 6-4-17 6 5m51 14 6-13-5 4 3-11', 'none', brass, 1.6),
-    path(
-      'm42 1 10 13 19-4-1 19 13 12-12 12 1 20-20-3-10 13-12-14-21 3 3-20L0 41l14-12-2-19 20 4Z',
-      bg,
-      brass,
-    ),
-  ]
-  return svg('0 0 84 84', frames[i] + dial(42, 42, 34) + squares, 82)
-}
 const missionArt = (i: number) =>
   svg(
     '0 0 80 80',
@@ -95,7 +75,7 @@ export function walls(screen: Screen, s: Save, tab: number, page: number) {
     codex = screen === 'codex',
     awards = screen === 'awards',
     tasks = screen === 'tasks'
-  const count = codex ? shelves[tab].length : awards ? achievementRules.length : 3
+  const count = codex ? shelves[tab].length : awards ? achievementRules.length + mutations.length : 3
   const pages = Math.ceil(count / pageSize)
   const wallet = labelled(icon('gemdust') + ' ' + fmt(p.sand), tr('sand') + ' ' + p.sand, 'counter')
   let header = '',
@@ -135,46 +115,39 @@ export function walls(screen: Screen, s: Save, tab: number, page: number) {
   } else if (awards)
     header =
       '<div class="shelf-status">' +
-      labelled(icon('award') + ' ' + p.achievements.length + ' / ' + count, tr('progress')) +
+      labelled(icon('award') + ' ' + (p.achievements.length + p.sky.stamps.length) + ' / ' + count, tr('progress')) +
       '</div>'
   else if (tasks)
     header =
       '<div class="shelf-status">' + labelled(icon('moon') + ' ' + p.daily.day, tr('tasks')) + '</div>'
   const goals = missionGoals(p.daily.day)
   for (let i = page * pageSize; i < Math.min(count, (page + 1) * pageSize); i++) {
+    const stamp = awards ? mutations[i - achievementRules.length] : undefined
     const known = codex
       ? p.seen[tab].includes(i)
       : awards
-        ? p.achievements.includes(i)
-        : tasks || p.themes.includes(i)
-    const art = codex ? codexArt(tab, i, 66) : awards ? awardArt(i) : tasks ? missionArt(i) : swatch(i)
+        ? stamp ? p.sky.stamps.includes(i - achievementRules.length) : p.achievements.includes(i)
+        : true
+    const art = codex ? codexArt(tab, i, 66) : stamp ? eventMedal(stamp) : awards ? awardArt(i) : missionArt(i)
     const label = codex
       ? known
         ? txt(shelves[tab][i])
         : tr('unknown')
       : awards
-        ? set('achievement', i)
-        : tasks
-          ? set('mission', i).replace('{n}', fmt(goals[i]))
-          : set('theme', i)
+        ? stamp ? skyEvents[stamp][lng] : set('achievement', i)
+        : set('mission', i).replace('{n}', fmt(goals[i]))
     const status = tasks
       ? p.daily.claimed[i]
         ? 'check'
         : p.daily.progress[i] >= goals[i]
           ? 'gemdust'
           : ''
-      : screen === 'looks' && i === p.theme
-        ? 'check'
-        : !known
-          ? 'lock'
-          : ''
+      : !known ? 'lock' : ''
     const progress = tasks
       ? Math.min(goals[i], p.daily.progress[i]) + ' / ' + goals[i]
-      : screen === 'looks' && !known
-        ? icon('gemdust', 14) + ' ' + i * 10
-        : ''
+      : ''
     cells += control(
-      codex ? 'codexInfo' : awards ? 'awardInfo' : tasks ? 'missionInfo' : 'lookInfo',
+      codex ? 'codexInfo' : awards ? 'awardInfo' : 'missionInfo',
       '<span class="cabinet-art ' +
         (known ? '' : 'silhouette') +
         '">' +
@@ -189,9 +162,9 @@ export function walls(screen: Screen, s: Save, tab: number, page: number) {
   }
   return (
     bar(
-      tr(codex ? 'codex' : awards ? 'awards' : tasks ? 'tasks' : 'looks'),
+      tr(codex ? 'codex' : awards ? 'awards' : 'tasks'),
       'back',
-      tasks || screen === 'looks' ? wallet : '',
+      tasks ? wallet : '',
     ) +
     '<main class="cabinet">' +
     header +
@@ -227,6 +200,9 @@ export function wallDetail(screen: Screen, s: Save, tab: number, i: number) {
     }
   }
   if (screen === 'awards') {
+    const index = i - achievementRules.length, stamp = mutations[index]
+    if (stamp) return { title: skyEvents[stamp][lng], art: eventMedal(stamp,108),
+      known: p.sky.stamps.includes(index), body: skyWords.sealHelp[lng] + ' ' + skyEvents[stamp][lng + 2], actions: '' }
     const [k, goal] = achievementRules[i],
       bonus = [6, 11, 17, 22].indexOf(i)
     return {
@@ -243,7 +219,7 @@ export function wallDetail(screen: Screen, s: Save, tab: number, i: number) {
       actions: '',
     }
   }
-  if (screen === 'tasks') {
+  {
     const goal = missionGoals(p.daily.day)[i],
       complete = p.daily.progress[i] >= goal
     return {
@@ -264,24 +240,6 @@ export function wallDetail(screen: Screen, s: Save, tab: number, i: number) {
         !complete || p.daily.claimed[i],
       ),
     }
-  }
-  const known = p.themes.includes(i)
-  return {
-    title: set('theme', i),
-    art: swatch(i),
-    known: true,
-    body: tr('theme') + ' · ' + set('theme', i),
-    actions: btn(
-      'theme',
-      p.theme === i
-        ? tr('active')
-        : known
-          ? tr('use')
-          : tr('obtain') + ' ' + icon('gemdust') + ' ' + i * 10,
-      'primary',
-      i,
-      p.theme === i || (!known && p.sand < i * 10),
-    ),
   }
 }
 export const prizeText = (s: Save, tab: number) =>

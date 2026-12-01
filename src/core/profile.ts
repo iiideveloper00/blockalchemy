@@ -1,3 +1,4 @@
+import { freshSky, equipLook, rollSeason, earnLight, markSky, type Sky } from './progression'
 import { basePool, level } from './game'
 import { chart } from './route'
 import { freshModes, type Modes } from './modes'
@@ -30,6 +31,7 @@ export type Stats = {
 export type Daily = { day: string; progress: number[]; claimed: boolean[]; best: number; played: boolean }
 export type Tip = 'shop' | 'boss' | 'potion' | 'hud' | 'route'
 export type Profile = {
+  sky: Sky
   preferredHero?: number
   sand: number
   seals: number[]
@@ -52,7 +54,7 @@ export type Profile = {
 export type Save = {
   visits: { opens: number; lastActive: number; firstLayer: boolean; dismissedAt: number; awaitingFirstMap: boolean }
   modes: Modes
-  version: 4
+  version: 5
   recordAtStart: number
   profile: Profile
   run: Run | null
@@ -114,7 +116,7 @@ export function fresh(day = dayKey()): Save {
   return {
     visits: { opens: 0, lastActive: 0, firstLayer: false, dismissedAt: 0, awaitingFirstMap: false },
     modes: freshModes(),
-    version: 4,
+    version: 5,
     recordAtStart: 0,
     run: null,
     undo: null,
@@ -124,6 +126,7 @@ export function fresh(day = dayKey()): Save {
     sandEarned: 0,
     unlocks: [],
     profile: {
+      sky: freshSky(day),
       sand: 0,
       seals: alchemists.map(() => 0),
       mastery: alchemists.map(() => 0),
@@ -155,13 +158,13 @@ export function fresh(day = dayKey()): Save {
 export function decodeSave(raw: string, day = dayKey()): Save {
   const base = fresh(day)
   const old = JSON.parse(raw)
-  if (!old || ![1, 2, 3, 4].includes(old.version)) throw Error('Unsupported version')
+  if (!old || ![1, 2, 3, 4, 5].includes(old.version)) throw Error('Unsupported version')
   const p = old.profile ?? {}
   const save = {
     ...base,
     ...old,
     visits: { ...base.visits, ...old.visits },
-    version: 4,
+    version: 5,
     recordAtStart: old.recordAtStart ?? p.stats?.best ?? 0,
     profile: {
       ...base.profile,
@@ -170,6 +173,7 @@ export function decodeSave(raw: string, day = dayKey()): Save {
       stats: { ...base.profile.stats, ...p.stats },
     },
   } as Save
+  if (old.version < 5 && save.modes?.stars?.length === 60) save.modes.stars.push(...Array(30).fill(0))
   if (!save.profile.heroes.includes(save.profile.preferredHero ?? 0)) save.profile.preferredHero = 0
   if (!Array.isArray(save.profile.seen) || save.profile.seen.length !== 4)
     save.profile.seen = base.profile.seen
@@ -211,6 +215,7 @@ export function decodeSave(raw: string, day = dayKey()): Save {
     }
   }
   if (save.undoProfile) {
+    save.undoProfile.sky ??= freshSky(day)
     save.undoProfile.settings = { ...base.profile.settings, ...save.undoProfile.settings }
     save.undoProfile.daily.played ??=
       !!save.undoProfile.daily.best || save.undo?.daily === save.undoProfile.daily.day
@@ -236,6 +241,8 @@ export const encode = (s: Save) => JSON.stringify(s)
 export const loginRewards = [1, 2, 3, 4, 5, 6, 15]
 export function visit(s: Save, day = dayKey()) {
   const p = s.profile
+  rollSeason(p.sky, day)
+  if (s.undoProfile) rollSeason(s.undoProfile.sky, day)
   if (p.daily.day !== day) p.daily = today(day)
   if (day <= p.login.day) return 0
   const consecutive = Date.parse(day) - Date.parse(p.login.day) === 86400000
@@ -299,6 +306,8 @@ export function sync(s: Save, day = dayKey()) {
     if (['level', 'best', 'combo', 'gold', 'multi'].includes(key)) a[key] = Math.max(a[key], now[key])
     else a[key] += Math.max(0, now[key] - prev[key])
   }
+  earnLight(p.sky, Math.max(0, now.placed - prev.placed), Math.max(0, now.lines - prev.lines), r.mutation, day)
+  if (r.mutation && now.clears > prev.clears) markSky(p.sky, r.mutation)
   const d = p.daily
   d.progress[0] += Math.max(0, r.lines - prev.lines)
   d.progress[1] = Math.max(d.progress[1], r.last?.score ?? 0)
@@ -358,13 +367,5 @@ export function claim(p: Profile, i: number) {
   return true
 }
 export function selectTheme(p: Profile, i: number) {
-  if (![0, 1, 2].includes(i)) return false
-  if (!p.themes.includes(i)) {
-    const cost = i * 10
-    if (p.sand < cost) return false
-    p.sand -= cost
-    p.themes.push(i)
-  }
-  p.theme = i
-  return true
+  return Number.isInteger(i) && i >= 0 && i < 8 && equipLook(p, 12 + i)
 }

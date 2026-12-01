@@ -5,8 +5,13 @@ export const chapters = [
   ['化石礦脈', 'Fossil Veins'],
   ['鍋主之門', 'Keeper Gates'],
   ['共鳴星塔', 'Resonance Spires'],
+  ['墜星瀑布', 'Falling Stars'],
+  ['九宮天穹', 'Ninth Heaven'],
+  ['雙印天儀', 'Twin Seals'],
 ] as const
 export const goalNames = {
+  lines: ['重力消線', 'Gravity lines'],
+  duet: ['純淨線與清除全部石格', 'Pure line + clear all stones'],
   empty: ['清空棋盤', 'Clear the board'],
   burst: ['一手清線', 'Lines in one move'],
   score: ['累計得分', 'Reach the score'],

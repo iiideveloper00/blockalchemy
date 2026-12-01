@@ -13,9 +13,27 @@ import { specimen } from '../render/specimens'
 import { bar, btn, fmt, ib, lng, set, tr, txt } from './views'
 import { control, stars } from './illustrations'
 
-const chapterIcons = ['crossing', 'prism', 'wand', 'rock', 'elite', 'flask']
-const chapterColors = ['#8dd0bf', '#9ecedf', '#beca97', '#e2bf8c', '#c6b2e4', '#e8cc92']
-const goalIcons = { empty: 'grid', burst: 'crossing', score: 'target', pure: 'prism', stone: 'rock' }
+const chapterIcons = ['crossing', 'prism', 'wand', 'rock', 'elite', 'flask', 'drop', 'grid', 'chain']
+const chapterColors = [
+  '#8dd0bf',
+  '#9ecedf',
+  '#beca97',
+  '#e2bf8c',
+  '#c6b2e4',
+  '#e8cc92',
+  '#91dbc9',
+  '#aacce4',
+  '#ecacb9',
+]
+const goalIcons = {
+  lines: 'drop',
+  duet: 'chain',
+  empty: 'grid',
+  burst: 'crossing',
+  score: 'target',
+  pure: 'prism',
+  stone: 'rock',
+}
 export function modeMiniature(mode: 'adventure' | 'trials' | 'zen') {
   const ink = '#e1c596'
   const art =
@@ -66,11 +84,11 @@ export function trialAtlas(chapter: number, m: Modes) {
   }).join('')
   return (
     bar(tr('trialMap'), 'home', control('trialGuide', icon('book'), tr('details'), 'iconbtn')) +
-    `<div class="chapter-banner">${landscape(chapter)}<h1>${chapters[chapter][lng]}</h1></div>
+    `<div class="chapter-banner">${landscape(chapter % 8)}<h1>${chapters[chapter][lng]}</h1></div>
     <div class="star-atlas" style="--route-ink:${color}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
     ${grid}<g fill="none" stroke="${color}"><ellipse cx="50" cy="54" rx="43" ry="40" opacity=".19" stroke-width=".2"/><ellipse cx="50" cy="54" rx="47" ry="44" opacity=".13" stroke-width=".2"/>
     <path d="${path}" stroke-width="1.2" opacity=".15"/><path d="${path}" stroke-dasharray="1.1 1.1" stroke-width=".45"/></g></svg>${nodes}</div>
-    <div class="chapter-turn">${ib('chapterPrev', 'back', tr('prevCard'))}<span>${icon('journal', 18)} ${chapter + 1} / 6</span><b>${icon('star', 16)} ${m.stars.slice(chapter * 10, chapter * 10 + 10).reduce((a, b) => a + b, 0)} / 30</b>${ib('chapterNext', 'next', tr('nextCard'))}</div>`
+    <div class="chapter-turn">${ib('chapterPrev', 'back', tr('prevCard'))}<span>${icon('journal', 18)} ${chapter + 1} / ${chapters.length}</span><b>${icon('star', 16)} ${m.stars.slice(chapter * 10, chapter * 10 + 10).reduce((a, b) => a + b, 0)} / 30</b>${ib('chapterNext', 'next', tr('nextCard'))}</div>`
   )
 }
 export function trialRules(t: Trial) {
@@ -80,6 +98,7 @@ export function trialRules(t: Trial) {
     target +
     '</b></p><p>' +
     tr('trialHelp') +
+    (t.gravity ? ' ' + tr('gravityHelp') : '') +
     '</p>' +
     (t.boss
       ? '<p>' +
@@ -111,47 +130,55 @@ export function trialRules(t: Trial) {
   )
 }
 export function modeBoard(r: Run, t: Trial | null, s: Save) {
-  const m = s.modes, marks = s.profile.settings.marks
+  const m = s.modes,
+    marks = s.profile.settings.marks
   const chapter = t ? Math.floor(t.id / 10) : 5
   const metric = (key: string, label: string, n: string) =>
     `<span title="${label}" aria-label="${label} ${n}">${icon(key, 19)}<b>${n}</b></span>`
+  const objective =
+    t?.goal === 'duet'
+      ? metric('prism', goalNames.pure[lng], r.pure ? '✓' : '0 / 1') +
+        metric('rock', goalNames.stone[lng], String(r.board.filter((g) => g?.element === 4).length) + ' → 0')
+      : t
+        ? metric(
+            goalIcons[t.goal],
+            goalNames[t.goal][lng],
+            t.goal === 'empty'
+              ? r.board.filter(Boolean).length + ' → 0'
+              : fmt(trialProgress(t, r)) + ' / ' + fmt(t.amount),
+          )
+        : ''
   const metrics = t
-    ? metric(
-        goalIcons[t.goal],
-        goalNames[t.goal][lng],
-        t.goal === 'empty'
-          ? r.board.filter(Boolean).length + ' → 0'
-          : fmt(trialProgress(t, r)) + ' / ' + fmt(t.amount),
-      ) + metric('sand', tr('moves'), String(t.thresholds[2] - r.turn))
+    ? objective + metric('sand', tr('moves'), String(t.thresholds[2] - r.turn))
     : metric('fire', tr('peakCombo'), fmt(r.maxCombo)) + metric('lines', tr('lineTotal'), fmt(r.lines))
   const title = t ? chapters[chapter][lng] + ' · ' + ((t.id % 10) + 1) : tr('zen')
   const name = t ? goalNames[t.goal][lng] : ''
-  const banner = `<div class="mode-vista">${landscape(t ? chapter : 5)}<div><h2>${name}</h2><div class="mode-metrics">${metrics}</div></div></div>`
+  const banner = `<div class="mode-vista">${landscape(t ? chapter % 8 : 5)}<div><h2>${name}</h2><div class="mode-metrics">${metrics}</div></div></div>`
   if (t && r.phase !== 'play') {
     const rating = trialStars(t, r)
     return (
       bar(title, 'trials') +
-      `<section class="trial-verdict"><div class="award-scene">${landscape(chapter)}
+      `<section class="trial-verdict"><div class="award-scene">${landscape(chapter % 8)}
       <div class="award-face">${modeMiniature('trials')}</div></div>${stars(rating, 3, 44)}<h1>${tr(rating ? 'trialSeal' : 'trialMiss')}</h1>
       <div class="mode-metrics">${metric('sand', tr('moves'), String(r.turn))}${metric(goalIcons[t.goal], name, fmt(t.goal === 'empty' ? r.board.filter(Boolean).length : trialProgress(t, r)))}</div>
       ${goalCards(s, s.profile.preferredHero ?? 0, chapter)}</section>
-      <footer>${rating && t.id < 59 ? btn('openTrial', tr('nextTrial') + icon('next'), 'primary', t.id + 1) : ''}
+      <footer>${rating && t.id < chapters.length * 10 - 1 ? btn('openTrial', tr('nextTrial') + icon('next'), 'primary', t.id + 1) : ''}
       ${btn('trialReset', icon('rotate') + tr('retryTrial'), 'btn')}${btn('trials', icon('compass') + tr('trialMap'), 'textbtn')}</footer>`
     )
   }
   const tiles = r.tray
     .map(
       (tile, i) =>
-        `<button class="piece ${tile ? '' : 'empty'}" data-tile="${i}" aria-pressed="false" aria-label="${tr('piece')} ${i + 1}" ${tile ? '' : 'disabled'}>${tile ? tileSvg(tile, r.boss === 'mirror', marks) : ''}</button>`,
+        `<button class="piece ${tile ? '' : 'empty'}" data-tile="${i}" aria-pressed="false" aria-label="${tr('piece')} ${i + 1}" ${tile ? '' : 'disabled'}>${tile ? tileSvg(tile, r.boss === 'mirror', marks, s.profile.sky.material) : ''}</button>`,
     )
     .join('')
-  const cost = hintCost(m, dayKey())
+  const cost = hintCost(m, dayKey(), s.profile.sky.tickets)
   const counter =
     m.trial?.hint !== undefined
       ? icon('check', 14)
       : cost
         ? icon('gemdust', 14) + '1'
-        : '<small>' + (3 - (m.hints.day === dayKey() ? m.hints.used : 0)) + '</small>'
+        : '<small>' + (3 - (m.hints.day === dayKey() ? m.hints.used : 0) + s.profile.sky.tickets) + '</small>'
   const hint = t
     ? control(
         'trialHint',
@@ -163,7 +190,7 @@ export function modeBoard(r: Run, t: Trial | null, s: Save) {
   const sequence = t
     ? `<div class="trial-queue" aria-label="${tr('sequence')}">${icon('next', 15)}${t.pieces
         .slice(r.turn + 1)
-        .map((tile, i) => tileSvg({ ...tile, id: i }, r.boss === 'mirror', marks))
+        .map((tile, i) => tileSvg({ ...tile, id: i }, r.boss === 'mirror', marks, s.profile.sky.material))
         .join('')}</div>`
     : ''
   const materia = t

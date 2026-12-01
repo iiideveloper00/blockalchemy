@@ -61,7 +61,7 @@ function ruleSeal(r: Run, boss: Boss) {
     : ''
   return '<span class="rule-seal">' + strip(rules[boss]) + dots + '</span>'
 }
-export function horizon(r: Run, resonance: string) {
+export function horizon(r: Run, resonance: string, anomaly = '') {
   const layer = level(r),
     biome = (layer - 1) % 8
   const king = r.boss ? bosses.indexOf(r.boss) : -1
@@ -73,7 +73,7 @@ export function horizon(r: Run, resonance: string) {
     <div class="horizon-tools">${ib('pause', 'pause', tr('pause'))}${control('bag', icon('bag', 17) + '<b id="wallet">' + fmt(r.gold) + '</b>', tr('bag') + ' · ' + tr('gold') + ' ' + r.gold, 'gold')}</div>
     <div class="region-title"><small>${icon('compass', 13)} ${String(layer).padStart(2, '0')} <i></i> ${icon(mark, 14)} ${stage}</small><b>${regionNames[biome][lng]}</b></div>
     ${king >= 0 ? control('stageRule', '<span class="keeper-figure">' + keeperArt(king, 82) + '</span>' + ruleSeal(r, r.boss!), stage + ' · ' + txt(bossText[king], true), 'keeper-key') : ''}
-    ${resonance}</header>`
+    ${anomaly}${resonance}</header>`
 }
 export function chainLabel(r: Run) {
   const count = movesUntilBreak(r)

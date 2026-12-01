@@ -1,3 +1,5 @@
+import { mutations, type Mutation } from '../src/core/calendar'
+import { skyEvents } from '../src/i18n/progression'
 import { writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { spawn } from 'node:child_process'
@@ -26,8 +28,12 @@ if (
   !Number.isInteger(seed)
 )
   throw Error('Invalid simulation arguments')
-function simulate(index: number) {
-  const r = newRun(hash(seed + '/' + index), hero, heat)
+const selected = arg('mutation', 'all')
+if (!['all', 'none', ...mutations].includes(selected)) throw Error('Unknown mutation')
+const variants: (Mutation | undefined)[] =
+  selected === 'all' ? [undefined, ...mutations] : [selected === 'none' ? undefined : (selected as Mutation)]
+function simulate(index: number, mutation?: Mutation) {
+  const r = newRun(hash(seed + '/' + index), hero, heat, '', undefined, false, mutation)
   const offered = new Set<number>()
   const stops: NodeKind[] = []
   while (r.phase !== 'lost' && r.phase !== 'won') {
@@ -47,6 +53,7 @@ function simulate(index: number) {
     }
   }
   return {
+    mutation,
     stops,
     progress: r.phase === 'won' ? 24 : r.round,
     total: r.total,
@@ -58,7 +65,9 @@ function simulate(index: number) {
 type RecordRow = ReturnType<typeof simulate>
 const start = Number(arg('offset', '0'))
 if (process.argv.includes('--worker')) {
-  console.log(JSON.stringify(Array.from({ length: runs }, (_, i) => simulate(start + i))))
+  console.log(
+    JSON.stringify(variants.flatMap((m) => Array.from({ length: runs }, (_, i) => simulate(start + i, m)))),
+  )
 } else {
   const workers = Math.min(8, availableParallelism(), runs)
   const chunks = await Promise.all(
@@ -75,6 +84,8 @@ if (process.argv.includes('--worker')) {
               'tsx',
               process.argv[1],
               '--worker',
+              '--mutation',
+              selected,
               '--runs',
               String(hi - lo),
               '--offset',
@@ -103,7 +114,8 @@ if (process.argv.includes('--worker')) {
         }),
     ),
   )
-  const data = chunks.flat(),
+  const all = chunks.flat()
+  const data = all.filter((r) => r.mutation === variants[0]),
     wins = data.filter((r) => r.progress === 24).length
   const pct = (n: number, d = runs) => ((100 * n) / d).toFixed(1) + '%'
   const layers = Array.from({ length: 8 }, (_, i) => data.filter((r) => r.progress >= (i + 1) * 3).length)
@@ -127,6 +139,17 @@ if (process.argv.includes('--worker')) {
     '| 層 | 通過局數 | 累計通過率 |',
     '|---:|---:|---:|',
     ...layers.map((n, i) => '| ' + (i + 1) + ' | ' + n + ' | ' + pct(n) + ' |'),
+    '',
+    '## 每週異變',
+    '',
+    '各組採相同種子與 AI，各自跑完整冒險。',
+    '',
+    '| 規則 | 局數 | 通關 | 通關率 |',
+    '|---|---:|---:|---:|',
+    ...variants.map((m) => {
+      const wins = all.filter((r) => r.mutation === m && r.progress === 24).length
+      return '| ' + (m ? skyEvents[m][0] : '基準') + ' | ' + runs + ' | ' + wins + ' | ' + pct(wins) + ' |'
+    }),
     '',
     '## 路線選擇',
     '',

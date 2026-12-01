@@ -1,3 +1,4 @@
+import { surfaceSvg } from './finishes'
 import { relicArt } from './portraits'
 import { form } from '../core/shapes'
 import type { BestHand, Tile } from '../core/model'
@@ -133,7 +134,7 @@ export function handThumbnail(hand: BestHand, marks = true) {
     .join('')
   return '<svg class="hand-thumb" viewBox="0 0 80 80" aria-hidden="true">' + squares + '</svg>'
 }
-export function tileSvg(t: Tile, mirror = false, marks = true) {
+export function tileSvg(t: Tile, mirror = false, marks = true, material = 0) {
   const s = form(t, mirror),
     p = palette[t.element]
   return (
@@ -163,6 +164,8 @@ export function tileSvg(t: Tile, mirror = false, marks = true) {
           p[2] +
           '" opacity=".75"/><path d="m2 3 2.3 3v5L2 14Zm14 1-2.2 2v6l2.2 2Z" fill="' +
           p[0] + '" opacity=".32"/><path d="m3 3 5-.4m4.8 12.8 1.5-.4" stroke="#fff8da" opacity=".7" stroke-width=".55"/>' +
+          (material ? surfaceSvg(material) : '') +
+          (material && marks ? '<circle cx="9" cy="9" r="3.7" fill="'+p[0]+'"/>' : '') +
           (marks
             ? '<text x="9" y="11.5" text-anchor="middle" font-size="7" fill="' +
               p[2] +

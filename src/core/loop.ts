@@ -43,7 +43,7 @@ export function nextGoals(s: Save, hero: number, trialChapter?: number): Goal[] 
     if (!p.achievements.includes(id) && p.stats[stat] < target)
       goals.push({ kind: 'achievement', id, value: p.stats[stat], target })
   })
-  for (let id = 0; id < 6; id++) {
+  for (let id = 0; id < s.modes.stars.length / 10; id++) {
     const value = s.modes.stars.slice(id * 10, id * 10 + 10).reduce((sum, n) => sum + n, 0)
     if (value === 30) continue
     const chapter: Goal = { kind: 'chapter', id, value, target: 30 }

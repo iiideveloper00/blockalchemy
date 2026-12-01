@@ -1,9 +1,15 @@
+import { cabinet, eventDetail, nextTier, starPath, titleShelf, word } from './ui/progression'
+import { claimStar, earnLight, equipLook, equipped, hasLook, source, starts } from './core/progression'
+import { mutations, weekly } from './core/calendar'
+import { skyEvents } from './i18n/progression'
+import { chapters } from './i18n/modes'
 import './ui/style.css'
 import './ui/atlas.css'
 import './ui/gallery.css'
 import './ui/battle.css'
 import './ui/modes.css'
 import './ui/loop.css'
+import './ui/progression.css'
 import { departure, installArt } from './ui/loop'
 import { claimableDust, completedMissions, installDue, welcomeDue } from './core/loop'
 import { modeBoard, trialAtlas, trialRules } from './ui/modes'
@@ -45,12 +51,11 @@ import {
   metrics,
   poolFor,
   seen,
-  selectTheme,
   sync,
   visit,
   type Save,
 } from './core/profile'
-import { alchemists, bosses, dayKey, enchants, potions, type Run } from './core/model'
+import { alchemists, boardWidth, bosses, dayKey, enchants, potions, type Run } from './core/model'
 import {
   advance,
   anyMove,
@@ -106,6 +111,7 @@ let screen: Screen = 'home',
   lessonStep = 0
 let cardFile: File | null = null
 let sharePreview = ''
+let lookFocus = 0, starFocus = 0, displayedSeason = 0, received = false
 let wallPage = 0
 let mapFocus = -1
 let pendingGift = -1
@@ -156,10 +162,12 @@ function track() {
     if (o.kind === 'enchant') seen(p, 1, o.id)
   }
   visit(save)
+  const stamps = p.sky.stamps.length
   const awards = p.achievements.length,
     missions = completedMissions(p.daily)
   sync(save)
   if (r.round === 2 && r.clearPending) save.visits.firstLayer = true
+  for (const id of p.sky.stamps.slice(stamps)) milestone('star', skyEvents[mutations[id]][v.lng])
   for (const id of p.achievements.slice(awards)) milestone('award', set('achievement', id))
   completedMissions(p.daily).forEach((done, i) => {
     if (done && !missions[i])
@@ -269,10 +277,18 @@ function drawUI() {
   synth.music = p.settings.music
   screenEl.className = 'view v-' + screen
   app.dataset.theme = String(p.theme)
+  app.dataset.pot = String(p.sky.pot)
   app.toggleAttribute('data-reduced-motion', p.settings.reducedMotion)
   screenEl.dataset.keeper = screen === 'play' ? r?.boss || '' : ''
   let html = ''
   switch (screen) {
+    case 'road':
+      displayedSeason = p.sky.season
+      html = starPath(p, starFocus, received)
+      break
+    case 'looks':
+      html = cabinet(p, lookFocus)
+      break
     case 'trials':
       html = trialAtlas(chapter, save.modes)
       break
@@ -322,7 +338,7 @@ function drawUI() {
       html = v.settings(save, !!journal.backup())
       break
     case 'bag':
-      html = v.bar(tr('bag')) + '<div class="scroll">' + v.pouch(r!, '', p.settings.marks) + '</div>'
+      html = v.bar(tr('bag')) + '<div class="scroll">' + v.pouch(r!, '', p.settings.marks, -1, p.sky.material) + '</div>'
       break
     case 'stats':
       html = v.stats(save)
@@ -331,6 +347,11 @@ function drawUI() {
       html = walls(screen, save, tab, wallPage)
   }
   screenEl.innerHTML = html
+  if (screen === 'road') {
+    const port = screenEl.querySelector<HTMLElement>('.sky-window')!
+    const node = port.querySelector<HTMLElement>('.star-node.focus')!
+    port.scrollLeft = node.parentElement!.offsetLeft - (port.clientWidth - 80) / 2
+  }
   cardFile = null
   const shareButton = screenEl.querySelector<HTMLButtonElement>('[data-act="share"]')
   if (shareButton && r) {
@@ -350,13 +371,14 @@ function drawUI() {
   const el = document.querySelector<HTMLCanvasElement>('#board')
   if (el && r) {
     const hint = screen === 'trial' ? save.modes.trial?.hint : undefined
-    const hintCells = hint !== undefined && r.tray[0] ? evaluate(r, r.tray[0], hint % 8, hint >> 3).drop : []
+    const hintCells = hint !== undefined && r.tray[0] ? evaluate(r, r.tray[0], hint % boardWidth(r), Math.floor(hint / boardWidth(r))).drop : []
     board = new Board(
       el,
       r,
       p.theme,
       p.settings.marks,
       screen === 'tutorial' ? lessonDrops[lessonStep] : hintCells,
+      p.sky.material,
     )
     if (hintCells.length) screenEl.querySelector('#hint')!.textContent = tr('hintShown')
   }
@@ -554,7 +576,7 @@ function begin(dailyDate = dayKey(), opening: 'map' | 'quick' | 'departure' = 'm
     seed = crypto.getRandomValues(new Uint32Array(1))[0]
   if (!daily) p.preferredHero = hero
   save.recordAtStart = p.stats.best
-  save.run = newRun(seed, alchemists[hero], heat, daily ? dailyDate : '', poolFor(p), p.stats.runs === 0)
+  save.run = newRun(seed, alchemists[hero], heat, daily ? dailyDate : '', poolFor(p), p.stats.runs === 0, weekly(daily ? dailyDate : dayKey()))
   save.undo = null
   save.undoProfile = null
   save.prior = null
@@ -741,7 +763,7 @@ function tileInfo(i: number) {
   sheet(
     set('elements', t.element) + ' · ' + tr('piece'),
     '<div class="tilepreview">' +
-      tileSvg(t, r.boss === 'mirror', save.profile.settings.marks) +
+      tileSvg(t, r.boss === 'mirror', save.profile.settings.marks, save.profile.sky.material) +
       '</div><p>' +
       v.tileDescription(t) +
       '</p>',
@@ -838,12 +860,79 @@ function action(a: string, n: number) {
   const r = getRun(),
     p = save.profile
   switch (a) {
+    case 'road':
+      starFocus = nextTier(p)
+      received = false
+      go('road')
+      break
+    case 'weekly':
+    case 'runWeek':
+    case 'stamp': {
+      const m = a === 'stamp' ? mutations[n] : a === 'runWeek' ? r?.mutation : weekly()
+      if (m) sheet(skyEvents[m][v.lng], eventDetail(p, m), '', 'star')
+      break
+    }
+    case 'starHelp':
+      sheet(word('road'), '<p>' + word('earn') + '</p><p>' + word('repeat') + '</p>', '', 'star')
+      break
+    case 'starPrev':
+    case 'starNext':
+    case 'starFocus':
+      starFocus = Math.min(39, Math.max(0, a === 'starFocus' ? n : starFocus + (a === 'starNext' ? 1 : -1)))
+      received = false
+      drawUI()
+      break
+    case 'starClaim':
+      received = claimStar(p, n, displayedSeason)
+      if (received) {
+        if (save.undoProfile && !claimStar(save.undoProfile, n, displayedSeason)) invalidateUndo()
+        persist()
+        synth.play('win')
+      }
+      drawUI()
+      break
+    case 'lookGroup':
+      lookFocus = starts[n] + equipped(p)[n]
+      drawUI()
+      break
+    case 'lookFocus':
+      lookFocus = n
+      drawUI()
+      break
+    case 'wearLook': {
+      const via = source(n, p.sky.season)
+      if (!hasLook(p, n) && via.kind === 'star') {
+        starFocus = via.value - 1
+        received = false
+        go('road')
+      } else if (!hasLook(p, n) && via.kind === 'award') {
+        const d = wallDetail('awards', save, 0, via.value)
+        sheet(d.title, d.art + '<p>' + d.body + '</p>', '', 'award')
+      } else if (equipLook(p, n)) {
+        if (save.undoProfile && !equipLook(save.undoProfile, n)) invalidateUndo()
+        persist()
+        drawUI()
+      }
+      break
+    }
+    case 'titles':
+      sheet(word('title'), titleShelf(p), '', 'award')
+      break
+    case 'wearTitle':
+      if (p.sky.titles.includes(n)) {
+        p.sky.title = n
+        if (save.undoProfile) save.undoProfile.sky.title = n
+        persist()
+      }
+      close()
+      drawUI()
+      break
     case 'trials':
       go('trials')
       break
     case 'chapterNext':
     case 'chapterPrev':
-      chapter = (chapter + (a === 'chapterNext' ? 1 : 5)) % 6
+      chapter = (chapter + (a === 'chapterNext' ? 1 : chapters.length - 1)) % chapters.length
       drawUI()
       break
     case 'openTrial':
@@ -879,11 +968,13 @@ function action(a: string, n: number) {
           notify(tr('deadPath'))
           break
         }
+        const ticketsBefore = p.sky.tickets
         const sandBefore = p.sand
         if (!spendHint(save.modes, p, dayKey())) {
           notify(tr('noDust'))
           break
         }
+        if (save.undoProfile && ticketsBefore !== p.sky.tickets) save.undoProfile.sky.tickets = p.sky.tickets
         if (save.undoProfile && p.sand !== sandBefore) {
           if (save.undoProfile.sand > 0) save.undoProfile.sand--
           else invalidateUndo()
@@ -956,9 +1047,12 @@ function action(a: string, n: number) {
     case 'back':
       go(screen === 'trial' ? 'trials' : screen === 'settings' || screen === 'bag' ? previous : 'home')
       break
+    case 'looks':
+      lookFocus = p.sky.material
+      go('looks')
+      break
     case 'tasks':
     case 'codex':
-    case 'looks':
     case 'awards':
     case 'stats':
       wallPage = 0
@@ -1065,7 +1159,7 @@ function action(a: string, n: number) {
           .map((item) =>
             labelled(specimen('potion', potions.indexOf(item), 40), txt(potionText[potions.indexOf(item)])),
           )
-          .join('') + v.pouch(r!, '', p.settings.marks),
+          .join('') + v.pouch(r!, '', p.settings.marks, -1, p.sky.material),
       )
       break
     case 'resultInfo':
@@ -1113,7 +1207,6 @@ function action(a: string, n: number) {
       break
     case 'codexInfo':
     case 'awardInfo':
-    case 'lookInfo':
     case 'missionInfo': {
       const d = wallDetail(screen, save, tab, n)
       sheet(
@@ -1271,15 +1364,18 @@ function action(a: string, n: number) {
       break
     case 'campEtch': {
       const entry = enchantText[enchants.indexOf(r!.route.enchant)]
-      sheet(txt(entry), '<p>' + txt(entry, true) + '</p>' + v.pouch(r!, 'etchTarget', p.settings.marks))
+      sheet(
+        txt(entry),
+        '<p>' + txt(entry, true) + '</p>' + v.pouch(r!, 'etchTarget', p.settings.marks, -1, p.sky.material),
+      )
       break
     }
     case 'campCut':
-      sheet(tr('campCut'), v.pouch(r!, 'cutFirst', p.settings.marks))
+      sheet(tr('campCut'), v.pouch(r!, 'cutFirst', p.settings.marks, -1, p.sky.material))
       break
     case 'cutFirst':
       firstCut = n
-      sheet(tr('campSecond'), v.pouch(r!, 'cutSecond', p.settings.marks, n))
+      sheet(tr('campSecond'), v.pouch(r!, 'cutSecond', p.settings.marks, n, p.sky.material))
       break
     case 'cutSecond':
     case 'etchTarget':
@@ -1310,7 +1406,7 @@ function action(a: string, n: number) {
       sheet(
         tr('piece'),
         '<div class="tilepreview">' +
-          tileSvg({ ...piece, spin: 0 }) +
+          tileSvg({ ...piece, spin: 0 }, false, p.settings.marks, p.sky.material) +
           '</div><p>' +
           set('elements', piece.element) +
           (piece.enchant ? ' · ' + txt(enchantText[enchants.indexOf(piece.enchant)], true) : '') +
@@ -1378,7 +1474,7 @@ function action(a: string, n: number) {
     case 'buy': {
       const o = r!.shop[shopIndex]
       if (o.kind === 'enchant' || o.kind === 'remove')
-        sheet(tr('pickPiece'), v.pouch(r!, 'buyTarget', p.settings.marks))
+        sheet(tr('pickPiece'), v.pouch(r!, 'buyTarget', p.settings.marks, -1, p.sky.material))
       else purchase()
       break
     }
@@ -1431,12 +1527,6 @@ function action(a: string, n: number) {
       persist()
       drawUI()
       break
-    case 'theme':
-      close()
-      if (selectTheme(p, n)) invalidateUndo()
-      persist()
-      drawUI()
-      break
     case 'tab':
       wallPage = 0
       tab = n
@@ -1471,7 +1561,11 @@ function action(a: string, n: number) {
       const invitation = installEvent
       installEvent = undefined
       close()
-      if (invitation) void invitation.prompt().then(() => invitation.userChoice).catch(() => {})
+      if (invitation)
+        void invitation
+          .prompt()
+          .then(() => invitation.userChoice)
+          .catch(() => {})
       break
     }
     case 'update':
@@ -1493,12 +1587,15 @@ function dropAt(index: number, x: number, y: number) {
     oldCombo = r.combo,
     tut = screen === 'tutorial'
   if (screen === 'trial' || screen === 'zen') {
+    const width = boardWidth(r)
     const zen = screen === 'zen'
     const calm = zen ? zenMove(r, index, x, y) : null
-    const res = zen ? calm!.res : trialMove(currentTrial(), r, y * 8 + x)!
+    const res = zen ? calm!.res : trialMove(currentTrial(), r, y * width + x)!
+    earnLight(save.profile.sky, 1, res.lines.length)
+    if (save.undoProfile) earnLight(save.undoProfile.sky, 1, res.lines.length)
     if (!zen) {
       const attempt = save.modes.trial!
-      attempt.moves.push(y * 8 + x)
+      attempt.moves.push(y * width + x)
       delete attempt.hint
       save.modes.stars[attempt.id] = Math.max(save.modes.stars[attempt.id], trialStars(currentTrial(), r))
     }
@@ -1602,7 +1699,8 @@ function project(e: PointerEvent, d: Drag) {
     t = r.tray[d.index]!,
     s = form(t, r.boss === 'mirror'),
     box = board!.el.getBoundingClientRect(),
-    cell = box.width / 8
+    width = boardWidth(r),
+    cell = box.width / width
   const previousX = d.x,
     previousY = d.y
   const left = e.clientX - (s.w * cell) / 2,
@@ -1611,11 +1709,11 @@ function project(e: PointerEvent, d: Drag) {
   d.y = Math.round((top - box.top) / cell)
   // Clamp the grab offset at screen edges so the bottom and side cells remain reachable.
   if (e.clientX >= box.left - cell * 0.5 && e.clientX <= box.right + cell * 0.5)
-    d.x = Math.min(8 - s.w, Math.max(0, d.x))
+    d.x = Math.min(width - s.w, Math.max(0, d.x))
   if (e.clientY >= box.bottom + 0.9 * cell && e.clientY <= box.bottom + 4 * cell)
     d.y = Math.min(
-      8 - s.h,
-      Math.max(d.y, Math.round(((e.clientY - box.bottom - cell) * 0.7) / cell) + 7 - s.h),
+      width - s.h,
+      Math.max(d.y, Math.round(((e.clientY - box.bottom - cell) * 0.7) / cell) + width - 1 - s.h),
     )
   if (d.ghost) {
     d.ghost.style.transform = 'translate3d(' + left + 'px,' + top + 'px,0)'
@@ -1781,16 +1879,17 @@ app.addEventListener('click', (e) => {
     return
   }
   if (el === board?.el) {
+    const width = boardWidth(getRun()!)
     const rect = board.el.getBoundingClientRect(),
-      x = Math.floor((8 * (e.clientX - rect.left)) / rect.width),
-      y = Math.floor((8 * (e.clientY - rect.top)) / rect.height)
+      x = Math.floor((width * (e.clientX - rect.left)) / rect.width),
+      y = Math.floor((width * (e.clientY - rect.top)) / rect.height)
     if (aim >= 0) {
-      targeted(y * 8 + x)
+      targeted(y * width + x)
       return
     }
     const r = getRun(),
       piece = r?.tray[selected],
-      hit = y * 8 + x
+      hit = y * width + x
     if (r && piece) {
       if (tapPreview && (tapPreview.hit === hit || tapPreview.cells.includes(hit))) {
         const { x: left, y: top } = tapPreview
@@ -1891,7 +1990,7 @@ function rollover() {
       if (!document.hidden) {
         visit(save)
         persist()
-        if (screen === 'home' || screen === 'tasks') drawUI()
+        if (screen === 'home' || screen === 'tasks' || screen === 'road' || screen === 'looks') drawUI()
       }
       rollover()
     },

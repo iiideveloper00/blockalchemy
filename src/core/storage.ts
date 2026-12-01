@@ -1,3 +1,4 @@
+import { mutations } from './calendar'
 import { decodeSave, encode, fresh, type Profile, type Save } from './profile'
 import { alchemists, bosses, dayKey, enchants, potions, type Piece, type Run } from './model'
 import { newRun } from './game'
@@ -43,10 +44,20 @@ function profile(p: Profile) {
     [1, 2, 4].includes(p.settings.speed) &&
     [p.settings.music, p.settings.sound].every((v) => v >= 0 && v <= 1) &&
     idx(p.heat, 11) &&
-    idx(p.theme, 3) &&
+    primitives(reference.profile.sky, p.sky) &&
+    [p.sky.season, p.sky.xp, p.sky.tickets].every((n) => Number.isSafeInteger(n) && n >= 0) &&
+    ints(p.sky.claimed, 40) &&
+    ints(p.sky.owned, 34) &&
+    ints(p.sky.stamps, mutations.length) &&
+    ints(p.sky.titles, 12) &&
+    (p.sky.title === -1 || p.sky.titles.includes(p.sky.title)) &&
+    idx(p.sky.material, 12) &&
+    idx(p.sky.pot, 6) &&
+    idx(p.sky.frame, 8) &&
+    idx(p.theme, 8) &&
     ints(p.heroes, 8) &&
     p.heroes.length > 0 &&
-    ints(p.themes, 3) &&
+    ints(p.themes, 8) &&
     ints(p.achievements, 27) &&
     ints(p.titles, 4) &&
     p.seals.length === 8 &&
@@ -71,6 +82,7 @@ const nodes = ['small', 'large', 'elite', 'chest', 'event', 'camp', 'shop', 'bos
 function validRun(r: Run) {
   if (
     !primitives(model, r) ||
+    (r.mutation !== undefined && !mutations.includes(r.mutation)) ||
     !phases.includes(r.phase) ||
     !alchemists.includes(r.hero) ||
     (r.boss !== null && !bosses.includes(r.boss)) ||
@@ -154,8 +166,8 @@ function inspect(raw: string, day: string): Save {
   const obj = JSON.parse(raw)
   if (
     !obj?.profile ||
-    obj.version > 4 ||
-    (obj.version === 4 && (!obj.profile.stats || !obj.profile.settings || !Array.isArray(obj.profile.heroes)))
+    obj.version > 5 ||
+    (obj.version >= 4 && (!obj.profile.stats || !obj.profile.settings || !Array.isArray(obj.profile.heroes)))
   )
     throw Error('Invalid save')
   const s = decodeSave(raw, day),
@@ -170,7 +182,7 @@ function inspect(raw: string, day: string): Save {
     (s.prior && !primitives(reference.profile.stats, s.prior)) ||
     !list(s.unlocks, (v) => typeof v === 'string' && /^[ah]\d+$/.test(v)) ||
     !m ||
-    m.stars.length !== 60 ||
+    m.stars.length !== trialCatalog.length ||
     !ints(m.stars, 4) ||
     !idx(m.hints.used, 4) ||
     !(m.hints.day === '' || dayString(m.hints.day)) ||
@@ -180,10 +192,16 @@ function inspect(raw: string, day: string): Save {
   if (m.trial) {
     const a = m.trial,
       t = trialCatalog[a.id]
-    if (!t || !idx(a.id, 60) || a.moves.length > t.thresholds[2] || !ints(a.moves, 64))
+    if (
+      !t ||
+      !idx(a.id, trialCatalog.length) ||
+      a.moves.length > t.thresholds[2] ||
+      !ints(a.moves, t.pattern.length)
+    )
       throw Error('Invalid trial')
     const r = replayTrial(t, a.moves)
-    if (a.hint !== undefined && (!idx(a.hint, 64) || r.phase !== 'play')) throw Error('Invalid hint')
+    if (a.hint !== undefined && (!idx(a.hint, t.pattern.length) || r.phase !== 'play'))
+      throw Error('Invalid hint')
   }
   return s
 }
@@ -207,7 +225,7 @@ export class SaveJournal {
     }
     if (raw !== null) {
       try {
-        if (JSON.parse(raw)?.version > 4) {
+        if (JSON.parse(raw)?.version > 5) {
           this.protectedMain = true
           this.issue = 'newerSave'
           return this.backup() ?? fresh(day)
@@ -241,7 +259,7 @@ export class SaveJournal {
       if (current && current !== this.lastGood) {
         // Another tab may have saved or upgraded since this one opened.
         try {
-          if (JSON.parse(current)?.version > 4) {
+          if (JSON.parse(current)?.version > 5) {
             this.protectedMain = true
             this.issue = 'newerSave'
             return false

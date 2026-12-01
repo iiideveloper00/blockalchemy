@@ -1,4 +1,5 @@
 export const strings = {
+  gravityHelp: ['每次消線後，懸空的寶石會落到各直行底部。', 'After a clear, floating gems fall to the bottom of each column.'],
   depart: ['出發！', 'Set forth!'],
   holdNode: ['長按查看詳情', 'Hold for details'],
   nextGoal: ['下個目標', 'Next goal'],
@@ -14,7 +15,7 @@ export const strings = {
   trials: ['煉金試煉', 'Alchemy Trials'],
   zen: ['月夜慢煉', 'Moonlit Brew'],
   trialHelp: ['依序將方塊放入亮框，達成圖示目標。點方塊再點棋盤兩次，或直接拖曳。', 'Fit the pieces into the outlined sockets in order. Drag a piece, or select it and tap the board twice.'],
-  hintHelp: ['每天前三次提示免費，之後每次一顆星砂。同一步可重看。', 'Three hints are free each day. Further hints cost one stardust. Reopen the same hint for free.'],
+  hintHelp: ['每天前三次提示免費，用完優先扣星路提示券，再扣一顆星砂。同一步可重看。', 'Three hints are free each day. Then spend a hint ticket or one stardust. Reopen the same hint for free.'],
   trialHint: ['提示', 'Hint'],
   hintShown: ['將方塊放入發光位置', 'Place the piece on the glowing cells'],
   deadPath: ['這條路無法達標，可重來。提示次數已保留。', 'No solution from here. Retry with your hints intact.'],

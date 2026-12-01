@@ -1,5 +1,6 @@
 import {
   alchemists,
+  boardWidth,
   bosses,
   enchants,
   hash,
@@ -20,16 +21,17 @@ import { events } from './events'
 import { themesByElement } from './relics'
 import { grant, rollShop, slots } from './shop'
 
-const ringLines = (size: number) => {
-  const start = (8 - size) / 2
+const ringLines = (size: number, width = 8) => {
+  const start = (width - size) / 2
   const rows = Array.from({ length: size }, (_, y) =>
-    Array.from({ length: size }, (_, x) => (y + start) * 8 + x + start),
+    Array.from({ length: size }, (_, x) => (y + start) * width + x + start),
   )
   return [...rows, ...rows.map((_, x) => rows.map((row) => row[x]))]
 }
 const lines8 = ringLines(8),
-  lines6 = ringLines(6)
-export const roundLines = (r: Run) => (r.boss === 'narrow' ? lines6 : lines8)
+  lines6 = ringLines(6),
+  lines9 = ringLines(9, 9)
+export const roundLines = (r: Run) => (r.boss === 'narrow' ? lines6 : boardWidth(r) === 9 ? lines9 : lines8)
 export const level = (r: Run) => Math.floor(r.round / 3) + 1
 export const elements = [0, 1, 2, 3] as const
 export const basePool = relics.filter((x) => x.id < 38 || x.id >= 42).map((x) => x.id)
@@ -55,6 +57,7 @@ export function newRun(
   daily = '',
   pool = basePool,
   firstRun = false,
+  mutation?: Run['mutation'],
 ): Run {
   if (daily) {
     seed = hash(daily)
@@ -65,6 +68,7 @@ export function newRun(
   const r: Run = {
     seed,
     rng: seed,
+    ...(mutation ? { mutation } : {}),
     hero,
     heat,
     daily,
@@ -171,6 +175,7 @@ export function draw(r: Run, fillOnly = false) {
     const piece = fitting.length ? pick(r, fitting) : { element: pick(r, deck).element, id: -2, shape: 0 }
     r.tray[0] = { ...piece, spin: 0 }
   }
+  if (r.mutation === 'garden' && r.tray[0] && !r.tray[0].enchant) r.tray[0].enchant = 'seed'
 }
 export function startRound(r: Run) {
   delete r.clearPending
@@ -214,6 +219,7 @@ export function startRound(r: Run) {
     (r.heat >= 2 ? 2 : 0) -
     (r.heat >= 10 ? 2 : 0) +
     (r.rule === 0 ? 2 : 0) +
+    (r.mutation === 'frost' ? 2 : 0) +
     r.nextSteps -
     (r.hero === 'engraver' ? 4 : 0) -
     (r.boss === 'toll' || r.boss === 'leviathan' ? 3 : 0)
@@ -222,7 +228,7 @@ export function startRound(r: Run) {
   stageEffects(r, 'onRoundStart')
   stones(
     r,
-    (r.boss === 'stone' || r.boss === 'eclipse' ? 6 : 0) + (r.heat >= 6 ? 2 : 0) + (r.rule === 2 ? 2 : 0),
+    (r.boss === 'stone' || r.boss === 'eclipse' ? 6 : 0) + (r.heat >= 6 ? 2 : 0) + (r.rule === 2 ? 2 : 0) + (r.mutation === 'frost' ? 2 : 0),
   )
   draw(r)
   normalizeMist(r)
@@ -280,6 +286,7 @@ export function advance(r: Run) {
   return true
 }
 export function legal(r: Run, t: Tile, x: number, y: number) {
+  const width = boardWidth(r)
   const s = form(t, r.boss === 'mirror'),
     edge = r.boss === 'narrow' ? 1 : 0
   if (
@@ -287,25 +294,27 @@ export function legal(r: Run, t: Tile, x: number, y: number) {
     !Number.isInteger(y) ||
     x < edge ||
     y < edge ||
-    x + s.w > 8 - edge ||
-    y + s.h > 8 - edge
+    x + s.w > width - edge ||
+    y + s.h > width - edge
   )
     return false
   return s.cells.every(([cx, cy]) => {
-    const i = (y + cy) * 8 + x + cx
+    const i = (y + cy) * width + x + cx
     return !r.board[i] && (!r.sockets || r.sockets[i] === '+')
   })
 }
 function fitsSomewhere(r: Run, t: Tile) {
-  return r.board.some((_, i) => legal(r, t, i % 8, i >> 3))
+  const width = boardWidth(r)
+  return r.board.some((_, i) => legal(r, t, i % width, Math.floor(i / width)))
 }
 export function nearestPlacement(r: Run, tile: Tile, x: number, y: number) {
   const shape = form(tile, r.boss === 'mirror')
   let nearest: { x: number; y: number } | null = null,
     best = Infinity
-  for (let i = 0; i < 64; i++) {
-    const left = i % 8,
-      top = i >> 3
+  const width = boardWidth(r)
+  for (let i = 0; i < r.board.length; i++) {
+    const left = i % width,
+      top = Math.floor(i / width)
     const distance = (left + (shape.w - 1) / 2 - x) ** 2 + (top + (shape.h - 1) / 2 - y) ** 2
     if (distance < best && legal(r, tile, left, top)) {
       best = distance
@@ -330,7 +339,7 @@ export function rotate(r: Run, index: number) {
   return true
 }
 export function comboLimit(r: Run) {
-  return has(r, 68) ? 5 : r.boss === 'winter' || r.heat >= 7 ? 2 : 3
+  return has(r, 68) ? 5 : r.boss === 'winter' || r.heat >= 7 || r.mutation === 'cinder' ? 2 : 3
 }
 export function movesUntilBreak(r: Run) {
   return Math.max(1, comboLimit(r) - r.misses, has(r, 12) ? 4 - r.turn : 0)
@@ -378,11 +387,12 @@ export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], co
     r.board.forEach((g, i) => {
       if (g?.element === 4) removed.add(i)
     })
+  const width = boardWidth(r)
   for (const i of removed) {
     if (gemAt(i).enchant !== 'blast') continue
-    for (let y = Math.max(0, (i >> 3) - 1); y <= Math.min(7, (i >> 3) + 1); y++)
-      for (let x = Math.max(0, (i % 8) - 1); x <= Math.min(7, (i % 8) + 1); x++) {
-        const j = y * 8 + x
+    for (let y = Math.max(0, Math.floor(i / width) - 1); y <= Math.min(width - 1, Math.floor(i / width) + 1); y++)
+      for (let x = Math.max(0, (i % width) - 1); x <= Math.min(width - 1, (i % width) + 1); x++) {
+        const j = y * width + x
         if (r.board[j] || drop.includes(j)) removed.add(j)
       }
   }
@@ -406,16 +416,20 @@ export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], co
     combo,
     chips:
       drop.length +
+      (r.mutation === 'cinder' ? 2 * drop.length : 0) +
+      (r.mutation === 'spire' ? 12 * scored.filter((l) => l[1] !== l[0] + 1).length : 0) +
       (t.enchant === 'ember' ? 12 : 0) +
       (t.enchant === 'ingot' && r.gold > 0 ? 25 : 0) +
       cells.reduce((n, g) => n + cellValue(g, r.turn) + r.cellBonus, 0),
     mult:
       scored.length +
+      (r.mutation === 'aurora' && t.element === r.turn % 4 ? 2 : 0) +
+      (r.mutation === 'tide' && r.turn % 4 === 3 ? 2 : 0) +
       combo +
       (r.boss === 'drought' || r.boss === 'eclipse' ? 0 : pure.length * 2) +
       (r.rule === 1 && t.element === 1 ? 2 : 0) +
       (r.hero === 'weaver' && r.lastElement >= 0 && r.lastElement !== t.element ? 3 : 0),
-    scale: 1,
+    scale: r.mutation === 'comet' && r.steps <= 4 ? 1.4 : 1,
     coins:
       (t.enchant === 'dew' && scored.length ? 2 : 0) -
       Number(t.enchant === 'ingot' && r.gold > 0) +
@@ -486,7 +500,8 @@ export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], co
   }
 }
 export function evaluate(r: Run, t: Tile, x: number, y: number, commit = false) {
-  const drop = form(t, r.boss === 'mirror').cells.map(([dx, dy]) => (y + dy) * 8 + x + dx)
+  const width = boardWidth(r)
+  const drop = form(t, r.boss === 'mirror').cells.map(([dx, dy]) => (y + dy) * width + x + dx)
   const lines = roundLines(r).filter((l) => l.every((i) => r.board[i] || drop.includes(i)))
   return calculate(r, t, drop, lines, commit)
 }
@@ -549,7 +564,7 @@ export function resolveRound(r: Run) {
     )
     const kind = !r.endless && nodeKind(r)
     const bounty = kind === 'large' || kind === 'elite' ? 4 : kind === 'small' ? 3 : 3 + (r.round % 3)
-    r.reward = bounty + Math.min(5, r.steps) + interest
+    r.reward = bounty * (r.mutation === 'mint' ? 2 : 1) + Math.min(5, r.steps) + interest
     stageEffects(r, 'onRoundEnd')
     r.gold += r.reward
     r.peakGold = Math.max(r.gold, r.peakGold)

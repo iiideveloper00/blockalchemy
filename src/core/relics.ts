@@ -1,4 +1,4 @@
-import type { Run, Tile, Gem, Relic } from './model'
+import { boardWidth, type Run, type Tile, type Gem, type Relic } from './model'
 export interface ScoreContext {
   r: Run
   tile: Tile
@@ -118,8 +118,8 @@ const entries: [Hook, number, Effect?, StageEffect?][] = [
   ],
   ['onPlace', 0, addMult((c) => (c.tile.element === 1 ? 2 : 0))],
   ['onCellScored', 0, addChips((c) => count(c, 2) * 4)],
-  ['onClear', 1, addMult((c) => c.lines.filter((l) => l[0] % 8 === l[1] % 8).length * 3)],
-  ['onClear', 0, addMult((c) => c.lines.filter((l) => l[0] >> 3 === l[1] >> 3).length * 2)],
+  ['onClear', 1, addMult((c) => c.lines.filter((l) => l[1] !== l[0] + 1).length * 3)],
+  ['onClear', 0, addMult((c) => c.lines.filter((l) => l[1] === l[0] + 1).length * 2)],
   ['onPlace', 0, addChips((c) => (c.tile.element === 0 ? 12 : 0))],
   ['onClear', 1, multiply((c) => (c.lines.length >= 3 ? 2.5 : 1))],
   ['onClear', 1, addMult((c) => (c.empty >= 32 ? 3 : 0))],
@@ -308,13 +308,14 @@ export function stageEffects(r: Run, hook: StageHook) {
   }
 }
 export function activeSize(r: Run) {
-  return r.boss === 'narrow' ? 6 : 8
+  return r.boss === 'narrow' ? 6 : boardWidth(r)
 }
 function edgeCount(r: Run, i: number) {
   const edge = r.boss === 'narrow' ? 1 : 0,
-    x = i % 8,
-    y = i >> 3
-  return Number(x === edge || x === 7 - edge) + Number(y === edge || y === 7 - edge)
+    width = boardWidth(r),
+    x = i % width,
+    y = Math.floor(i / width)
+  return Number(x === edge || x === width - 1 - edge) + Number(y === edge || y === width - 1 - edge)
 }
 export const themesByElement = [
   [0, 19, 42, 46, 50, 63],

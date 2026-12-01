@@ -15,7 +15,7 @@ export function rollShop(r: Run, first = false) {
     r.rerolls++
   }
   const stock: Offer[] = []
-  const extra = r.heat >= 3 ? 2 : 0
+  const extra = (r.heat >= 3 ? 2 : 0) + (r.mutation === 'mint' ? 2 : 0)
   for (let k = 0; k < 2; k++) {
     const valid = r.pool.filter((id) => !has(r, id) && !stock.some((o) => o.id === id))
     const n = random(r)

@@ -1,0 +1,519 @@
+#app[data-pot='1'] {
+  --pot-rim: #dca76c;
+  --pot-shadow: #774c39;
+}
+#app[data-pot='2'] {
+  --pot-rim: #b2dedf;
+  --pot-shadow: #397384;
+}
+#app[data-pot='3'] {
+  --pot-rim: #acc89c;
+  --pot-shadow: #3d6657;
+}
+#app[data-pot='4'] {
+  --pot-rim: #c3b1e0;
+  --pot-shadow: #605175;
+}
+#app[data-pot='5'] {
+  --pot-rim: #f4bb88;
+  --pot-shadow: #924f56;
+}
+#app[data-pot]:not([data-pot='0']) .boardframe {
+  border-color: var(--pot-rim);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--pot-shadow) 0 6px,
+    var(--pot-rim) 7px 8px,
+    var(--pot-shadow) 10px 17px
+  );
+}
+.sky-key,
+.run-week,
+.cab-tab,
+.title-chip,
+.stamp-strip button {
+  border: 0;
+  background: transparent;
+  color: #e6d2a1;
+  cursor: pointer;
+}
+.homebar .sky-key {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  min-height: 44px;
+  position: relative;
+}
+.sky-key b {
+  font:
+    bold 14px/1.1 Georgia,
+    'PMingLiU',
+    serif;
+  letter-spacing: 0.06em;
+}
+.sky-key i {
+  width: 7px;
+  height: 7px;
+  background: #b2ffda;
+  box-shadow: 0 0 9px #97ffd4;
+  border-radius: 50%;
+}
+.homebar .sky-week {
+  margin-left: auto;
+  padding: 0 4px;
+}
+.worn-title {
+  text-align: center;
+  color: #dec58f;
+  margin: -8px 0;
+  letter-spacing: 0.18em;
+}
+.star-almanac,
+.atelier {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(10px, 2.3dvh, 21px);
+}
+.season-line,
+.star-meter,
+.specimen-label,
+.star-inspect,
+.star-inspect span,
+.season-line span,
+.specimen-label small,
+.sky-bonus,
+.omen-rule,
+.star-actions,
+.cab-foot,
+.cab-tabs,
+.star-actions .primary,
+.cab-foot .primary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.season-line,
+.specimen-label {
+  justify-content: space-between;
+}
+.season-line {
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  color: #d5bd87;
+}
+.season-chart {
+  position: relative;
+  border: 1px solid #917e5e;
+  border-radius: 64px 64px 8px 8px;
+  overflow: hidden;
+  background: #172b3a;
+  box-shadow: inset 0 0 0 4px #112431;
+}
+.season-chart .sky-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.season-chart h1 {
+  margin: 0;
+  padding: 8px 0 13px;
+  font:
+    600 clamp(23px, 6.3vw, 30px) / 1.1 Georgia,
+    'PMingLiU',
+    serif;
+  text-align: center;
+  color: #f0dcac;
+  letter-spacing: 0.12em;
+}
+.star-meter {
+  color: #b7e6d5;
+  font-size: 14px;
+}
+.star-meter progress {
+  height: 5px;
+  flex: 1;
+  appearance: none;
+  background: #35484d;
+  border: none;
+  border-radius: 4px;
+}
+.star-meter progress::-webkit-progress-bar {
+  background: #35484d;
+  border-radius: 4px;
+}
+.star-meter progress::-webkit-progress-value {
+  background: #a4d5c3;
+  border-radius: 4px;
+}
+.sky-window {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+  border-block: 1px solid #9c876247;
+  background: radial-gradient(ellipse at 40% 25%, #31465777, transparent 72%);
+  scrollbar-color: #927e5b #1b2a35;
+  scrollbar-width: thin;
+}
+.sky-track {
+  position: relative;
+  width: max-content;
+  display: flex;
+  height: 143px;
+  align-items: flex-start;
+  padding: 5px 4px;
+}
+.sky-track > svg {
+  pointer-events: none;
+  position: absolute;
+  left: 0;
+  top: 5px;
+  width: 3200px;
+  height: 125px;
+}
+.sky-stop {
+  position: relative;
+  width: 80px;
+  display: flex;
+  justify-content: center;
+  padding-top: var(--rise);
+}
+.star-node {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 65px;
+  height: 81px;
+  border: 0;
+  background: none;
+  color: #cab78c;
+}
+.star-node > svg {
+  border-radius: 50%;
+  background: radial-gradient(circle, #485966, #1a2733 75%);
+  border: 1px solid #9f947c88;
+}
+.star-node b {
+  font:
+    13px/1.4 ui-monospace,
+    monospace;
+  letter-spacing: 0.12em;
+}
+.star-node i,
+.look-tile i {
+  position: absolute;
+  right: 5px;
+  top: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 19px;
+  height: 19px;
+  background: #1d2b37;
+  border: 1px solid #897b5d;
+  color: #eee0b0;
+}
+.star-node.locked > svg {
+  filter: saturate(0.42) brightness(0.75);
+}
+.star-node.claimed > svg {
+  border-color: #a9d1c1;
+}
+.star-node.ready > svg {
+  border-color: #ffdc91;
+  box-shadow: 0 0 12px #f2bc689e;
+  animation: starPulse 1.6s ease-in-out infinite alternate;
+}
+.star-node.focus b {
+  border-bottom: 2px solid #d6c69a;
+}
+.star-inspect {
+  justify-content: center;
+  gap: 18px;
+  border-radius: 10px;
+  background: linear-gradient(110deg, #21373f, #303b44 55%, #252d3c);
+  border: 1px solid #9d92634d;
+  padding: 10px;
+}
+.star-inspect small,
+.specimen-label small {
+  font-size: 12px;
+  color: #d9c596;
+}
+.star-inspect h2,
+.specimen-label h1 {
+  font:
+    600 22px/1.25 Georgia,
+    'PMingLiU',
+    serif;
+  letter-spacing: 0.07em;
+  margin: 4px 0;
+  color: #f0dfb6;
+}
+.star-inspect span {
+  color: #b4d6cc;
+  font-size: 13px;
+}
+.gift-halo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse, #92d6c23a, transparent 70%);
+}
+.received .gift-halo {
+  animation: unseal 0.95s ease-out;
+}
+.received .gift-halo::after {
+  position: absolute;
+  content: '';
+  inset: 7%;
+  border: 2px solid #ffeab1;
+  border-radius: 50%;
+  animation: radiate 1s ease-out forwards;
+}
+@keyframes starPulse {
+  to {
+    box-shadow: 0 0 19px #eeca6ea8;
+  }
+}
+@keyframes unseal {
+  0% {
+    transform: scale(0.72) rotate(-12deg);
+  }
+  45% {
+    transform: scale(1.16) rotate(4deg);
+    filter: drop-shadow(0 0 12px #f2cd86);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes radiate {
+  from {
+    transform: scale(0.65);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+#screen > footer.star-actions,
+#screen > footer.cab-foot {
+  margin-top: auto;
+  flex-direction: row;
+  align-items: stretch;
+  flex: none;
+}
+.star-actions .iconbtn,
+.cab-foot .iconbtn {
+  min-width: 48px;
+  border: 1px solid #8f80634f;
+  border-radius: 9px;
+}
+.star-actions .primary,
+.cab-foot .primary {
+  flex: 1;
+  justify-content: center;
+}
+.cab-tabs {
+  gap: 4px;
+  justify-content: space-evenly;
+  border-block: 1px solid #a9946c55;
+}
+.cab-tab {
+  min-height: 45px;
+  min-width: 48px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+}
+.cab-tab.active {
+  color: #bce8d4;
+  border-bottom: 2px solid #bce8d4;
+}
+.fitting-room {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 16px 6px;
+  border: 1px solid #a68d67;
+  border-radius: 38px 38px 9px 9px;
+  background: radial-gradient(ellipse at 50% 26%, #405569 0%, #293c49 55%, #1e2b36 100%);
+  box-shadow:
+    inset 0 -7px 0 #4b4843,
+    inset 0 -9px 0 #a68d6799;
+}
+.fitting-room::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid #ccb48444;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.fitting-board {
+  width: 45%;
+  max-height: 123px;
+  filter: drop-shadow(0 4px 4px #172230);
+}
+.fitting-portrait {
+  width: 23%;
+  aspect-ratio: 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.fitting-portrait svg {
+  width: 90%;
+  height: auto;
+}
+.fitting-portrait svg + svg {
+  position: absolute;
+  width: 100%;
+  inset: 0;
+}
+.fitting-pot {
+  width: 24%;
+}
+.fitting-pot svg {
+  width: 100%;
+  height: auto;
+}
+.look-wall {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.look-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+  height: clamp(57px, 8dvh, 80px);
+  border: 1px solid #746e5d;
+  border-radius: 8px;
+  background: linear-gradient(150deg, #31464d, #232f39 74%);
+}
+.look-tile.active {
+  border: 2px solid #e6cc8d;
+  background: radial-gradient(circle at center, #4c5c5b, #283b42);
+}
+.look-tile i {
+  right: 3px;
+  bottom: 3px;
+  top: auto;
+  width: 17px;
+  height: 17px;
+}
+.look-sample {
+  display: grid;
+  place-items: center;
+}
+.look-sample > svg {
+  max-width: 100%;
+  max-height: clamp(47px, 7dvh, 64px);
+}
+.shadow-print {
+  filter: brightness(0) invert(0.55) sepia(0.16) hue-rotate(135deg);
+  opacity: 0.74;
+}
+.omen-print,
+.omen-rule,
+.sky-bonus {
+  text-align: center;
+  justify-content: center;
+}
+.omen-print {
+  padding: 10px;
+  background: radial-gradient(ellipse, #72654955, transparent 65%);
+}
+.stamp-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 10px 0;
+}
+.stamp-strip button,
+.title-chip {
+  min-height: 44px;
+}
+.unminted {
+  filter: grayscale(1);
+  opacity: 0.57;
+}
+.title-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.run-week {
+  position: absolute;
+  left: 46%;
+  top: 0;
+  min-height: 44px;
+  min-width: 44px;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  z-index: 2;
+  text-shadow: 0 1px 3px #000;
+}
+.portrait-rim {
+  position: absolute;
+  inset: -2px;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+.portrait-rim svg {
+  width: 100%;
+  height: 100%;
+}
+@media (max-height: 715px) {
+  .star-almanac,
+  .atelier {
+    gap: 8px;
+  }
+  .season-chart .sky-chart {
+    max-height: 107px;
+  }
+  .season-chart h1 {
+    font-size: 21px;
+    padding: 4px 0 8px;
+  }
+  .sky-track {
+    height: 130px;
+  }
+  .star-inspect {
+    padding: 4px;
+  }
+  .gift-halo > svg {
+    height: 78px;
+    width: 78px;
+  }
+  .fitting-room {
+    padding: 11px 5px;
+  }
+  .run-week {
+    left: 47%;
+    right: auto;
+    top: -1px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .star-node.ready > svg,
+  .received .gift-halo,
+  .received .gift-halo::after {
+    animation: none;
+  }
+}
+[data-reduced-motion] :is(.star-node.ready > svg, .received .gift-halo, .received .gift-halo::after) {
+  animation: none;
+}
