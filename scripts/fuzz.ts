@@ -186,7 +186,7 @@ function fuzz(index: number) {
       if (opts.length && index % 30 !== 0) {
         undo = r.items.includes('sand') ? structuredClone(r) : null
         const { i, x, y } = pick(dice, opts)
-        if (!place(r, i, x, y)) throw new Fault('stuck', 'legal move rejected')
+        if (!place(r, i, x, y, steps * 750)) throw new Fault('stuck', 'legal move rejected')
       } else if (opts.length || bestMove(r)) {
         undo = r.items.includes('sand') ? structuredClone(r) : null
         aiStep(r)

@@ -1,3 +1,4 @@
+import { gemCode, packBoard, remember } from './replay'
 import {
   alchemists,
   boardWidth,
@@ -631,13 +632,21 @@ export function layPiece(r: Run, index: number, x: number, y: number) {
   r.last = result
   return result
 }
-export function place(r: Run, index: number, x: number, y: number) {
+export function place(r: Run, index: number, x: number, y: number, at?: number) {
+  const before = at === undefined ? '' : packBoard(r.board)
+  const tile = r.tray[index]
   const result = layPiece(r, index, x, y)
   if (!result) return null
   if (result.lines.length && has(r, 67)) draw(r, true)
   else if (!r.tray.some(Boolean)) draw(r)
   normalizeMist(r)
+  // A completed stage empties the board for the shop. Keep the actual settled gems in the clip.
+  const settled = before && r.score >= r.target ? packBoard(r.board) : ''
   resolveRound(r)
+  if (at !== undefined && tile) remember(r, {
+    at, before, after: settled || packBoard(r.board), tile: gemCode(tile.element, tile.enchant),
+    drop: result.drop, removed: result.removed, score: result.score,
+  }, result)
   return result
 }
 export function normalizeMist(r: Run) {
@@ -679,9 +688,14 @@ function applyItem(r: Run, index: number, target: number) {
   normalizeMist(r)
   return true
 }
-export function useItem(r: Run, index: number, target = 0) {
+export function useItem(r: Run, index: number, target = 0, at?: number) {
+  const before = at === undefined ? '' : packBoard(r.board)
   if (!applyItem(r, index, target)) return false
   checkSpace(r, false)
+  if (at !== undefined) {
+    const after = packBoard(r.board)
+    if (before !== after) remember(r, { at, before, after, tile: 0, drop: [], removed: [], score: 0 })
+  }
   return true
 }
 export function restoreSand(current: Run, previous: Run | null) {
@@ -695,6 +709,10 @@ export function restoreSand(current: Run, previous: Run | null) {
   )
     return null
   const r = structuredClone(previous)
+  if (current.replay?.shownRound === r.round) {
+    r.replay ??= { round: r.round, recent: [] }
+    r.replay.shownRound = r.round
+  }
   const i = r.items.indexOf('sand')
   if (i < 0) return null
   r.items.splice(i, 1)

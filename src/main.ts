@@ -1,3 +1,5 @@
+import { comboTier, highlights, type Highlight } from './core/replay'
+import type { Scene } from './ui/cinema'
 import { beginIntent, currentIntent, finishIntent, navigation, syncHistory } from './ui/navigation'
 import { nextTier, word } from './ui/skyBadges'
 import {
@@ -30,6 +32,7 @@ import { camp, collect, nodeKind, ordinary } from './core/route'
 import {
   claim,
   loginRewards,
+  lastHighlight,
   missionGoals,
   masteryLevel,
   endlessFloor,
@@ -79,6 +82,11 @@ let screen: Screen = 'home',
   lessonStep = 0
 let cardFile: File | null = null
 let sharePreview = ''
+let filmJob: AbortController | undefined
+function stopFilm() {
+  filmJob?.abort()
+  filmJob = undefined
+}
 let lookFocus = 0, starFocus = 0, displayedSeason = 0, received = false
 let wallPage = 0
 let mapFocus = -1
@@ -150,6 +158,7 @@ navigation.inside = () => modal || screen !== 'home'
 navigation.back = navigateBack
 
 function backSheet() {
+  stopFilm()
   const parent = sheets.pop()
   if (!parent) return close()
   overlay.innerHTML = parent.html
@@ -163,7 +172,7 @@ function navigateBack() {
     const initial = screen
     anim.end()
     // Settling the last move may already have opened a result or the next lesson.
-    if (screen !== initial || (screen === 'trial' && trialRun?.phase !== 'play')) return
+    if (anim || screen !== initial || (screen === 'trial' && trialRun?.phase !== 'play')) return
   }
   if (modal) return
   if (screen === 'play' || screen === 'shop' || screen === 'tutorial' || screen === 'zen' ||
@@ -180,6 +189,7 @@ function navigateBack() {
 }
 function close() {
   if (!modal) return
+  stopFilm()
   if (overlay.querySelector('.install-art')) {
     save.visits.dismissedAt = Date.now()
     persist()
@@ -226,6 +236,22 @@ function go(next: Screen) {
   screen = next
   syncHistory()
   drawUI()
+}
+const reduced = () => save.profile.settings.reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches
+function cut(scene: Scene, finish: () => void) {
+  let dispose: (() => void) | undefined
+  const playback = { end() {
+    if (anim !== playback) return
+    dispose?.()
+    anim = null
+    finish()
+  } }
+  anim = playback
+  if (document.hidden) return playback.end()
+  void import('./ui/cinema').then(async module => {
+    const play = await module.prepare(scene, reduced(), synth)
+    if (anim === playback) dispose = play(screenEl, playback.end)
+  }).catch(playback.end)
 }
 function phase() {
   if (!save.run) {
@@ -435,6 +461,7 @@ function learnRoute() {
   persist()
 }
 function heatGlow(combo: number) {
+  app.dataset.comboTier = String(comboTier(combo))
   synth.combo = combo
   const intensity = Math.min(8, Math.max(0, combo - 1))
   app.style.setProperty('--aura', String(intensity ? 0.23 + intensity * 0.07 : 0))
@@ -528,6 +555,7 @@ function begin(dailyDate = dayKey(), opening: 'map' | 'quick' | 'departure' = 'm
   const p = save.profile,
     seed = crypto.getRandomValues(new Uint32Array(1))[0]
   if (!daily) p.preferredHero = hero
+  archiveReplay()
   save.recordAtStart = p.stats.best
   save.run = newRun(seed, alchemists[hero], heat, daily ? dailyDate : '', poolFor(p), p.stats.runs === 0, weekly(daily ? dailyDate : dayKey()))
   save.undo = null
@@ -642,7 +670,7 @@ function relicInfo(i: number) {
 }
 function targeted(i: number) {
   const r = getRun()!
-  if (useItem(r, aim, i)) {
+  if (useItem(r, aim, i, Date.now())) {
     journey.pulsePotion(screenEl, aim, save.profile.settings.speed)
     invalidateUndo()
     aim = -1
@@ -686,7 +714,12 @@ function offer(i: number) {
     'shop',
   )
 }
+function archiveReplay() {
+  const r = save.run
+  if (r?.phase === 'won' || r?.phase === 'lost' || r?.endless) save.lastReplay = r.replay?.best
+}
 function endSession() {
+  archiveReplay()
   save.run = null
   save.prior = null
   invalidateUndo()
@@ -781,9 +814,10 @@ async function copyScore() {
     field.select()
   }
 }
-async function share() {
+async function share(sendCard = false) {
   const file = cardFile
-  if (file) {
+  const log = save.run?.replay
+  if (file && (sendCard || !(log?.best || log?.legend))) {
     try {
       if (navigator.canShare?.({ files: [file] }) && navigator.share) {
         await navigator.share({ files: [file], title: tr('title'), text: shareText() })
@@ -807,9 +841,45 @@ async function share() {
           tr('shareHold') +
           '</p>'
       : '',
-    btn('copyScore', tr('copyResult'), 'primary'),
+    (log?.best || log?.legend ? btn('film', tr('film'), 'primary') : '') +
+      (file && navigator.canShare?.({ files: [file] }) ? btn('printCard', tr('printCard')) : '') +
+      btn('copyScore', tr('copyResult'), 'btn'),
     'share',
   )
+}
+async function makeFilm(clip: Highlight, index: number) {
+  stopFilm()
+  const job = new AbortController()
+  filmJob = job
+  sheet(tr('renderFilm'), '<div class="film-work" role="status"><progress max="100" value="0"></progress><b>0%</b></div>', '', 'share')
+  const work = overlay.querySelector<HTMLElement>('.film-work')!
+  const meter = work.querySelector('progress')!, label = work.querySelector('b')!
+  const retry = () => btn(index < 0 ? 'lastFilm' : 'recordFilm', tr('renderFilm'), 'btn', index)
+  try {
+    const media = await import('./render/replayFilm')
+    job.signal.throwIfAborted()
+    if (!media.supported()) { work.textContent = tr('filmUnsupported'); return }
+    const file = await media.record(clip, synth, n => {
+      if (n !== meter.value) { meter.value = n; label.textContent = n + '%' }
+    }, job.signal)
+    job.signal.throwIfAborted()
+    const url = URL.createObjectURL(file)
+    job.signal.addEventListener('abort', () => URL.revokeObjectURL(url), { once: true })
+    const native = !!navigator.canShare?.({ files: [file] }) && !!navigator.share
+    work.innerHTML = '<video class="film-print" controls playsinline></video>' +
+      '<div class="film-actions">' + (native ? '<button class="primary send-film">' + tr('sendFilm') + '</button>' : '') +
+      '<a class="btn download-film">' + tr('saveFilm') + '</a></div>'
+    work.querySelector('video')!.src = url
+    const download = work.querySelector<HTMLAnchorElement>('a')!
+    download.href = url; download.download = file.name
+    work.querySelector('button')?.addEventListener('click', () => {
+      void navigator.share({ files: [file], title: tr('title') }).catch(err => {
+        if (err.name !== 'AbortError') download.focus()
+      })
+    })
+  } catch {
+    if (work.isConnected) work.innerHTML = '<p>' + tr('filmFailed') + '</p>' + retry()
+  }
 }
 let loading: number | undefined
 export async function dispatch(a: string, n: number, earlyIntent?: number) {
@@ -892,7 +962,7 @@ function action(a: string, n: number) {
     case 'wearTitle':
       if (p.sky.titles.includes(n)) {
         p.sky.title = n
-        if (save.undoProfile) save.undoProfile.sky.title = n
+        if (save.undoProfile?.sky.titles.includes(n)) save.undoProfile.sky.title = n
         persist()
       }
       close()
@@ -1082,8 +1152,11 @@ function action(a: string, n: number) {
     case 'continueClear':
       if (r?.clearPending) {
         delete r.clearPending
+        const ending = r.ending
+        delete r.ending
         persist()
-        phase()
+        if (r.phase === 'won') cut({ kind: 'ending', r, first: ending === 'first' }, phase)
+        else phase()
       }
       break
     case 'ratingInfo':
@@ -1476,13 +1549,16 @@ function action(a: string, n: number) {
       undo()
       break
     case 'next':
-    case 'endless':
+    case 'endless': {
+      const from = Math.floor(r!.round / 3)
       if (a === 'endless') r!.previousEndless = { ...p.endless }
       advance(r!)
       invalidateUndo()
       track()
-      phase()
+      if (Math.floor(r!.round / 3) > from) cut({ kind: 'voyage', from: from % 8 }, phase)
+      else phase()
       break
+    }
     case 'retry':
       hero = alchemists.indexOf(r!.hero)
       heat = r!.heat
@@ -1495,8 +1571,31 @@ function action(a: string, n: number) {
     case 'copyScore':
       void copyScore()
       break
+    case 'film': {
+      const clips = r ? highlights(r) : []
+      if (clips.length === 1) void makeFilm(clips[0], 0)
+      else if (clips.length) {
+        const choices = clips.map((clip, i) => btn('recordFilm',
+          tr(clip === r?.replay?.best ? 'best' : 'legendHand') + ' · ' +
+          tr('floor').replace('{n}', String(1 + Math.floor(clip.round / 3))) + ' · +' +
+          fmt(clip.events[clip.focus].score), i ? 'btn' : 'primary', i)).join('')
+        sheet(tr('film'), '<div class="film-actions">' + choices + '</div>', '', 'share')
+      }
+      break
+    }
+    case 'recordFilm': {
+      const clip = r && highlights(r)[n]
+      if (clip) void makeFilm(clip, n)
+      break
+    }
+    case 'lastFilm': {
+      const clip = lastHighlight(save)
+      if (clip) void makeFilm(clip, -1)
+      break
+    }
     case 'share':
-      void share()
+    case 'printCard':
+      void share(a === 'printCard')
       break
     case 'claim':
       close()
@@ -1609,7 +1708,8 @@ function dropAt(index: number, x: number, y: number) {
     save.undoProfile = structuredClone(save.profile)
   }
   const feather = r.items.indexOf('phoenix')
-  const res = place(r, index, x, y)
+  const previousLegend = r.replay?.legend
+  const res = place(r, index, x, y, tut ? undefined : Date.now())
   if (!res) return false
   if (feather >= 0 && !r.items.includes('phoenix'))
     journey.pulsePotion(screenEl, feather, save.profile.settings.speed)
@@ -1622,6 +1722,22 @@ function dropAt(index: number, x: number, y: number) {
   used.classList.add('empty')
   used.classList.remove('chosen')
   heatGlow(r.combo)
+  const finishMove = () => {
+    anim = null
+    if (tut) return nextLesson()
+    if (r.phase === 'lost') synth.play('lose')
+    if (r.boss && r.clearPending) cut({ kind: 'keeper', r }, phase)
+    else phase()
+  }
+  const highlight = r.replay?.legend
+  if (!tut && highlight && highlight !== previousLegend) {
+    synth.play('place')
+    synth.play('clear', r.combo)
+    if (save.profile.settings.vibration) navigator.vibrate?.([38, 24, 65])
+    board!.effect(res, before, reduced() ? 180 : 2100)
+    cut({ kind: 'legend', clip: highlight }, finishMove)
+    return true
+  }
   anim = journey.brew(
     screenEl,
     board!,
@@ -1633,14 +1749,7 @@ function dropAt(index: number, x: number, y: number) {
     oldCombo,
     save.profile.settings.speed,
     save.profile.settings.vibration,
-    () => {
-      anim = null
-      if (tut) nextLesson()
-      else {
-        if (r.phase === 'lost') synth.play('lose')
-        phase()
-      }
-    },
+    finishMove,
   )
   return true
 }
@@ -1945,6 +2054,7 @@ document.addEventListener('visibilitychange', () => {
     save.visits.lastActive = Date.now()
     stopDrag()
     anim?.end()
+    if (overlay.querySelector('.film-work progress')) filmJob?.abort()
     synth.pause()
     persist()
     if (screen === 'play') pause()

@@ -122,6 +122,8 @@ export type Route = {
   enchant: Enchant
 }
 export type Run = {
+  ending?: 'first' | 'short'
+  replay?: import('./replay').ReplayLog
   /** In a trial only the engraved sockets accept new pieces. */
   sockets?: string
   mutation?: import('./calendar').Mutation

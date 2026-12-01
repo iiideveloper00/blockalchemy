@@ -1,3 +1,4 @@
+import { endingTitle } from './replay'
 import { freshSky, equipLook, rollSeason, earnLight, markSky, type Sky } from './progression'
 import { basePool, level } from './game'
 import { chart } from './route'
@@ -52,6 +53,7 @@ export type Profile = {
   daily: Daily
 }
 export type Save = {
+  lastReplay?: import('./replay').Highlight
   visits: { opens: number; lastActive: number; firstLayer: boolean; dismissedAt: number; awaitingFirstMap: boolean }
   modes: Modes
   version: 5
@@ -64,6 +66,10 @@ export type Save = {
   sandEarned: number
   unlocks: string[]
   prior: Stats | null
+}
+export function lastHighlight(s: Save) {
+  const r = s.run
+  return r && (r.phase === 'won' || r.phase === 'lost') ? r.replay?.best : s.lastReplay
 }
 export const achievementRules: [keyof Stats, number][] = [
   ['placed', 1],
@@ -228,6 +234,9 @@ export function decodeSave(raw: string, day = dayKey()): Save {
   }
   if (!save.profile.daily?.day || save.profile.daily.day < day) save.profile.daily = today(day)
   else save.profile.daily.played ??= !!save.profile.daily.best || save.run?.daily === day
+  for (const profile of [save.profile, save.undoProfile]) {
+    if (profile?.stats.wins && !profile.sky.titles.includes(endingTitle)) profile.sky.titles.push(endingTitle)
+  }
   return save
 }
 export function migrate(raw: string | null, day = dayKey()): Save {
@@ -345,8 +354,14 @@ export function sync(s: Save, day = dayKey()) {
       s.unlocks.push('h' + (i + 2))
     }
   })
+  if (r.phase === 'won' && !s.awarded) {
+    const first = !p.sky.titles.includes(endingTitle)
+    r.ending = first ? 'first' : 'short'
+    if (first) p.sky.titles.push(endingTitle)
+  }
   if (r.phase === 'won' && !r.daily) p.heat = Math.max(p.heat, Math.min(10, r.heat + 1))
   if (r.endless) {
+    if (!p.sky.titles.includes(endingTitle)) p.sky.titles.push(endingTitle)
     p.endless.floor = Math.max(p.endless.floor, endlessFloor(r))
     p.endless.score = Math.max(p.endless.score, endlessScore(r))
   }

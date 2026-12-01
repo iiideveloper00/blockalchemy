@@ -1,4 +1,17 @@
 export const strings = {
+  legendHand: ['傳奇一手', 'Legendary hand'],
+  sealKeeper: ['鍋主封印', 'Keeper sealed'],
+  sailing: ['星海航行', 'Star passage'],
+  ending: ['八境歸航', 'Homeward bound'],
+  film: ['影片', 'Video'],
+  lastFilm: ['上一局最高一手', 'Last run’s best hand'],
+  printCard: ['分享圖卡', 'Share card'],
+  renderFilm: ['製作回放', 'Create video'],
+  saveFilm: ['下載影片', 'Download video'],
+  sendFilm: ['分享影片', 'Share video'],
+  filmUnsupported: ['這個瀏覽器無法錄製影片，可改用分享圖卡。', 'Video recording is unavailable in this browser. Try the share card.'],
+  filmFailed: ['影片製作中斷，請再試一次。', 'Video interrupted. Please try again.'],
+
   gravityHelp: ['每次消線後，懸空的寶石會落到各直行底部。', 'After a clear, floating gems fall to the bottom of each column.'],
   depart: ['出發！', 'Set forth!'],
   holdNode: ['長按查看詳情', 'Hold for details'],

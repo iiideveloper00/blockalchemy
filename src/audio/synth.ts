@@ -1,4 +1,4 @@
-type Cue = 'place' | 'clear' | 'relic' | 'coin' | 'boss' | 'win' | 'lose' | 'tap' | 'rest'
+export type Cue = 'place' | 'clear' | 'relic' | 'coin' | 'boss' | 'win' | 'lose' | 'tap' | 'rest'
 type Score = {
   root: number
   pulse: number
@@ -90,6 +90,7 @@ const scores: Score[] = [
 ]
 export class Synth {
   private ctx?: AudioContext
+  private output?: AudioNode
   private timer?: ReturnType<typeof setTimeout>
   private beat = 0
   private theme = 9
@@ -115,6 +116,16 @@ export class Synth {
     this.timer = undefined
     if (this.ctx) void this.ctx.suspend().catch(() => {})
   }
+  filmSound() {
+    if (!this.sound || this.ctx?.state !== 'running' || !this.ctx.createMediaStreamDestination) return
+    const destination = this.ctx.createMediaStreamDestination()
+    const voice = new Synth()
+    voice.ctx = this.ctx
+    voice.output = destination
+    voice.music = 0
+    voice.sound = this.sound
+    return { track: destination.stream.getAudioTracks()[0], play: (cue: Cue, combo: number) => voice.play(cue, combo) }
+  }
   private note(f: number, d: number, g: number, w: OscillatorType = 'sine', delay = 0, slide = 0) {
     const c = this.ctx
     if (!c || c.state !== 'running' || g <= 0) return
@@ -127,7 +138,7 @@ export class Synth {
     vol.gain.setValueAtTime(0.0001, t)
     vol.gain.exponentialRampToValueAtTime(Math.max(0.0002, g), t + 0.014)
     vol.gain.exponentialRampToValueAtTime(0.0001, t + d)
-    osc.connect(vol).connect(c.destination)
+    osc.connect(vol).connect(this.output ?? c.destination)
     osc.start(t)
     osc.stop(t + d + 0.01)
     osc.onended = () => {
@@ -146,6 +157,10 @@ export class Synth {
       if (partial) this.note(f * partial[0], partial[1], gain * partial[2], 'sine', 0.012)
       if (this.combo >= 4 && beat % 2 === 0) this.note(f * 1.5, 0.4, gain * 0.38, 'sine', 0.065)
     }
+    // The high bell, answering fifth and low pedal enter on separate beats.
+    if (this.combo >= 5 && beat % 4 === 1) this.note(root * 4, 0.48, gain * 0.29)
+    if (this.combo >= 10 && beat % 4 === 3) this.note(root * 3, 0.56, gain * 0.32, 'triangle')
+    if (this.combo >= 15 && beat % 4 === 0) this.note(root * 0.75, 0.95, gain * 0.48)
     const half = phrase.length / 2
     if (beat % half === 0)
       this.note((root / 2) * 2 ** (bass[beat / half] / 12), 1.05, gain * 0.7, 'triangle')

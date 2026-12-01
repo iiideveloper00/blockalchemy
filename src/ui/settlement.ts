@@ -44,7 +44,7 @@ export function brew(
   get('#chain').innerHTML = chainLabel(r)
   get('#hint').textContent = ''
   const lines = res.lines.length,
-    win = r.phase === 'shop' || r.phase === 'won' || r.phase === 'reward'
+    win = !r.boss && (r.phase === 'shop' || r.phase === 'won' || r.phase === 'reward')
   get('#pilot').innerHTML = portrait(r, lines >= 2 ? 'cheer' : restingMood(r))
   if (r.boss && (lines >= 2 || res.score >= Math.min(1000, Math.ceil(r.target * 0.25))))
     view.querySelector('.keeper-key')?.classList.add('struck')
@@ -145,6 +145,7 @@ export function brew(
       releaseCanvas(layer)
       layer.remove()
     }
+    if (r.boss && r.clearPending) get('#pilot').innerHTML = portrait(r, 'victory')
     if (win && !won) synth.play('win')
     finish()
   }

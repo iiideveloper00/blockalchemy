@@ -177,7 +177,7 @@ try {
     await tipOff()
   }
   async function settle() {
-    await page.waitForFunction(() => !document.querySelector('#equation.visible'))
+    await page.waitForFunction(() => !document.querySelector('#equation.visible,.cinema'))
   }
   await page.goto(origin)
   await click('new')
@@ -387,6 +387,7 @@ try {
     sync(s)
   })
   await click('continueClear')
+  await page.locator('.cinema[data-scene="ending"] button').click()
   await click('endless')
   assert.deepEqual((await read()).run!.previousEndless, { floor: 1, score: 600 })
   const fin = (await read()).run!
@@ -429,9 +430,7 @@ try {
   assert((await page.locator('#estimate').innerText()).includes('57,280'))
   await shot('tap-clear-preview')
   await Promise.all([
-    page.waitForFunction(() => !!document.querySelector('.slot.proc')),
-    page.waitForFunction(() => !!document.querySelector('.brew-banner.multi')),
-    page.waitForFunction(() => !!document.querySelector('.score-float.tier-3:not([hidden])')),
+    page.locator('.cinema[data-scene="legend"]').waitFor(),
     tapBoard(0, 2),
   ])
   await settle()
@@ -480,6 +479,8 @@ try {
      }})`,
   )
   await click('share')
+  if (await b('printCard').isVisible()) await click('printCard')
+  if (await b('close').isVisible()) await click('close')
   assert((await page.locator('body').getAttribute('data-share'))?.includes(dailyRun.daily))
   await page.evaluate(
     "Object.defineProperty(navigator,'share',{configurable:true,value:undefined});Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{document.body.dataset.copied=text}}})",

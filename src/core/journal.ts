@@ -1,3 +1,4 @@
+import type { BoardEvent, Highlight, ReplayLog } from './replay'
 import { mutations } from './calendar'
 import { decodeSave, encode, fresh, type Profile, type Save } from './profile'
 import { alchemists, bosses, enchants, potions, type Piece, type Run } from './model'
@@ -51,7 +52,7 @@ function profile(p: Profile) {
     ints(p.sky.claimed, 40) &&
     ints(p.sky.owned, 34) &&
     ints(p.sky.stamps, mutations.length) &&
-    ints(p.sky.titles, 12) &&
+    ints(p.sky.titles, 13) &&
     (p.sky.title === -1 || p.sky.titles.includes(p.sky.title)) &&
     idx(p.sky.material, 12) &&
     idx(p.sky.pot, 6) &&
@@ -164,6 +165,22 @@ function validRun(r: Run) {
           list(a.trace, (v) => idx(v.id + 1, relics.length + 1) && finite(v.mult) && finite(v.chips)))))
   )
 }
+const boardCode = (s: string) => typeof s === 'string' && /^[\x30-\x71]{64}$/.test(s)
+const nat = (n: number) => Number.isSafeInteger(n) && n >= 0
+const boardEvent = (e: BoardEvent) => !!e && nat(e.at) && nat(e.score) && boardCode(e.before) && boardCode(e.after) &&
+  idx(e.tile, 66) && ints(e.drop, 64) && ints(e.removed, 64)
+function clip(c: Highlight) {
+  return !!c && nat(c.round) && nat(c.at) && typeof c.legend === 'boolean' &&
+    Array.isArray(c.events) && c.events.length <= 33 && list(c.events, boardEvent) &&
+    idx(c.focus, c.events.length) && c.events[c.focus].at === c.at && c.events[c.focus].tile > 0 &&
+    [c.chips, c.mult, c.combo].every(finite) && ints(c.triggers, relics.length)
+}
+function replay(log: ReplayLog) {
+  return !!log && nat(log.round) && (log.shownRound === undefined || nat(log.shownRound)) &&
+    Array.isArray(log.recent) && log.recent.length <= 17 && list(log.recent, boardEvent) &&
+    (!log.earlier || (Array.isArray(log.earlier) && log.earlier.length <= 23 && list(log.earlier, clip))) &&
+    (!log.best || clip(log.best)) && (!log.legend || clip(log.legend))
+}
 function inspect(raw: string, day: string, trialAt: (id: number) => Trial | undefined): Save {
   const obj = JSON.parse(raw)
   if (
@@ -191,6 +208,9 @@ function inspect(raw: string, day: string, trialAt: (id: number) => Trial | unde
     (m.zen && (!validRun(m.zen) || m.zen.phase !== 'play' || !m.zen.tray.some(Boolean)))
   )
     throw Error('Invalid save')
+  // A damaged optional film should never cost the player their adventure.
+  for (const run of [s.run, s.undo]) if (run?.replay && !replay(run.replay)) delete run.replay
+  if (s.lastReplay && !clip(s.lastReplay)) delete s.lastReplay
   if (m.trial) {
     const a = m.trial,
       t = trialAt(a.id)

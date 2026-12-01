@@ -1,4 +1,4 @@
-import type { Save } from '../core/profile'
+import { lastHighlight, type Save } from '../core/profile'
 import { statKeys } from '../i18n/ui'
 import { icon } from '../render/icons'
 import { bar, btn, fmt, row, set, tr } from './common'
@@ -39,6 +39,7 @@ export function stats(s: Save) {
     statKeys.map((k, i) => row(set('stats', i), fmt(p.stats[k]))).join('') +
     row(tr('endDepth'), fmt(p.endless.floor)) +
     row(tr('endPoints'), fmt(p.endless.score)) +
+    (lastHighlight(s) ? btn('lastFilm', icon('share', 18) + tr('lastFilm'), 'btn') : '') +
     '</div></div>'
   )
 }

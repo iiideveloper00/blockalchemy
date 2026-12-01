@@ -1,10 +1,10 @@
+import { dragFixture, measureDrag } from './drag-qa'
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright-core'
-import { chooseNode, newRun, startRound } from '../src/core/game'
+import { startRound } from '../src/core/game'
 import { fresh, type Save } from '../src/core/profile'
-import { grant } from '../src/core/shop'
 import { bosses, type Boss, type Run } from '../src/core/model'
 import { measureVisibleText } from './visible-text'
 
@@ -57,22 +57,7 @@ try {
     await page.locator('[data-act="resume"]').click()
     await page.locator('#screen:not(.v-home)').waitFor()
   }
-  const run = newRun(741)
-  chooseNode(run, run.route.rows[0].indexOf('small'))
-  run.phase = 'play'
-  run.gold = 19
-  run.steps = 14
-  run.relics = [grant(15)]
-  run.score = 86
-  run.tray[0] = { id: 0, shape: 0, spin: 0, element: 1 }
-  for (let i = 1; i < 8; i++) run.board[i] = { element: 1, piece: 1, born: 0 }
-  for (const [e, cells] of [
-    [0, [17, 18, 25]],
-    [2, [44, 45, 52, 53]],
-    [3, [39, 47, 55]],
-    [1, [56, 57]],
-  ] as const)
-    for (const i of cells) run.board[i] = { element: e, piece: 2, born: 0 }
+  const run = dragFixture()
   await load(run)
   await page.locator('#board').waitFor()
   await page.waitForTimeout(250)
@@ -241,48 +226,7 @@ try {
     await load(keeper('mist', 1))
     await fit()
     await page.setViewportSize({ width: 390, height: 844 })
-    // Compare the same drag with and without the composited background.
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
-    try {
-      for (const reduced of [false, true]) {
-        await load(run, (s) => {
-          s.profile.settings.reducedMotion = reduced
-        })
-        assert.equal((await frozen())[0] === 'none', reduced)
-        const t = (await page.locator('[data-tile="0"]').boundingBox())!
-        const b = (await page.locator('#board').boundingBox())!
-        await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2)
-        await page.mouse.down()
-        await page.mouse.move(b.x + b.width / 2, b.y + b.height * 0.8)
-        assert(await page.locator('.ghost').isVisible())
-        const samples = page.evaluate<number[]>(`new Promise(resolve=>{
-        const intervals = []
-        let last = 0
-        function tick(time) {
-          if (last) intervals.push(time-last)
-          last = time
-          if (intervals.length === 120) resolve(intervals)
-          else requestAnimationFrame(tick)
-        }
-        requestAnimationFrame(tick)
-      })`)
-        for (let i = 0; i < 6; i++)
-          await page.mouse.move(b.x + b.width * (i % 2 ? 0.1 : 0.9), b.y + b.height * (0.5 + 0.05 * i), {
-            steps: 24,
-          })
-        const times = (await samples).sort((a, b) => a - b)
-        console.log(
-          '4x CPU drag (%s), 120 frames: median=%s ms, p95=%s ms, >50ms=%d',
-          reduced ? 'static' : 'animated',
-          times[59].toFixed(1),
-          times[113].toFixed(1),
-          times.filter((n) => n > 50).length,
-        )
-        await page.mouse.up()
-      }
-    } finally {
-      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
-    }
+    await measureDrag(page, cdp, run, (r, reduced) => load(r, s => { s.profile.settings.reducedMotion = reduced }))
     await load(keeper('mist',1))
     await page.emulateMedia({ reducedMotion: 'reduce' })
     assert.deepEqual(await frozen(), ['none', 'none'])

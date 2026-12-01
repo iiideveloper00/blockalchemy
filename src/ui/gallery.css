@@ -1016,3 +1016,9 @@
 .slot.proc.rarity-3 {
   animation: catalyst-pop calc(var(--beat) * 2) ease-out;
 }
+
+.film-work, .film-actions { display: grid; justify-items: center; gap: 12px; padding-block: 8px }
+.film-work progress { width: min(220px, 90%); accent-color: #94d9bc }
+.film-print { max-width: 100%; max-height: 49dvh; background: #12202c; border-radius: 6px }
+.film-actions { width: 100% }
+.film-actions > * { width: 100%; text-align: center }
