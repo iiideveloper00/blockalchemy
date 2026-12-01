@@ -102,8 +102,8 @@ export const skyEvents = {
   frost: [
     '霜石初雪',
     'First snowfall',
-    '每關多兩顆石格，也多兩步。',
-    'Begin each stage with two extra stones and two extra moves.',
+    '每關多兩顆石格，也多一步。',
+    'Begin each stage with two extra stones and one extra move.',
   ],
   garden: [
     '流星花園',

@@ -8,7 +8,7 @@ import type { Trial } from './modes'
 import { replayTrial } from './modes'
 
 export type Store = { getItem(key: string): string | null; setItem(key: string, value: string): void }
-type Issue = 'newerSave' | 'corruptSave' | 'recovered' | 'saveFail'
+type Issue = 'staleSave' | 'newerSave' | 'corruptSave' | 'recovered' | 'saveFail'
 /** A deferred ruleset is different from an invalid replay. Retry before replacing either slot. */
 export class TrialRulesPending extends Error {}
 export const saveKey = 'blockalchemy.save'
@@ -140,7 +140,7 @@ function validRun(r: Run) {
   if (
     route.finds &&
     (!ints(route.finds.relics, relics.length) ||
-      !list(route.finds.pieces, finite) ||
+      !list(route.finds.pieces, id => r.deck.some(p => p.id === id)) ||
       (route.finds.potion && !potions.includes(route.finds.potion)))
   )
     return false
@@ -211,6 +211,7 @@ function inspect(raw: string, day: string, trialAt: (id: number) => Trial | unde
 export class Journal {
   issue?: Issue
   private protectedMain = false
+  private observed: string | null = null
   private lastGood: string | null = null
   constructor(
     private store: () => Store,
@@ -222,6 +223,10 @@ export class Journal {
     let raw: string | null
     try {
       raw = this.store().getItem(saveKey)
+      this.observed = raw
+      this.protectedMain = false
+      this.lastGood = null
+      this.issue = undefined
     } catch {
       this.issue = 'saveFail'
       return fresh(day)
@@ -260,7 +265,10 @@ export class Journal {
       const next = encode(s),
         storage = this.store(),
         current = storage.getItem(saveKey)
-      if (current === next) return true
+      if (current === next) {
+        this.observed = this.lastGood = current
+        return true
+      }
       if (current && current !== this.lastGood) {
         // Another tab may have saved or upgraded since this one opened.
         try {
@@ -270,15 +278,19 @@ export class Journal {
             return false
           }
           inspect(current, this.today(), this.trialAt)
-          this.lastGood = current
+          if (current === this.observed) this.lastGood = current
         } catch (error) {
           if (error instanceof TrialRulesPending) throw error
           this.lastGood = null
         }
       }
+      if (current !== this.observed) {
+        this.issue = 'staleSave'
+        return false
+      }
       if (current && current === this.lastGood) storage.setItem(backupKey, current)
       storage.setItem(saveKey, next)
-      this.lastGood = next
+      this.observed = this.lastGood = next
       return true
     } catch (error) {
       if (error instanceof TrialRulesPending) throw error
@@ -292,7 +304,7 @@ export class Journal {
     try {
       const raw = encode(s)
       this.store().setItem(saveKey, raw)
-      this.lastGood = raw
+      this.observed = this.lastGood = raw
       this.protectedMain = false
       this.issue = undefined
       return s

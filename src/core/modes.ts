@@ -30,8 +30,11 @@ export const freshModes = (): Modes => ({
   trial: null,
   zen: null,
 })
+export function freeHints(m: Modes, day: string) {
+  return day > m.hints.day ? 3 : 3 - m.hints.used
+}
 export function hintCost(m: Modes, day: string, tickets = 0) {
-  return m.hints.day === day && m.hints.used >= 3 && tickets === 0 ? 1 : 0
+  return freeHints(m, day) + tickets === 0 ? 1 : 0
 }
 export function spendHint(m: Modes, wallet: { sand: number; sky?: { tickets: number } }, day: string) {
   const cost = hintCost(m, day)
@@ -41,7 +44,8 @@ export function spendHint(m: Modes, wallet: { sand: number; sky?: { tickets: num
   }
   if (wallet.sand < cost) return false
   wallet.sand -= cost
-  m.hints = { day, used: m.hints.day === day ? Math.min(3, m.hints.used + 1) : 1 }
+  if (day > m.hints.day) m.hints = { day, used: 1 }
+  else m.hints.used = Math.min(3, m.hints.used + 1)
   return true
 }
 const dealTrial = (t: Trial, n: number): Tile => ({ ...t.pieces[n], id: n })

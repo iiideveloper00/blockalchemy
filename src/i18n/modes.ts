@@ -1,3 +1,7 @@
+export const trialRelicRules: Record<number, readonly [string, string]> = {
+  21: ['消除後至少空出 32 格，倍率 +3。', 'Leave at least 32 empty cells on clear for +3 multiplier.'],
+  30: ['剛好消出一條計分線時，倍率 ×1.75。', 'Score exactly one line for ×1.75.'],
+}
 export const chapters = [
   ['交叉星橋', 'Crossing Bridges'],
   ['純色泉眼', 'Prismatic Springs'],

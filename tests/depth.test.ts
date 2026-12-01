@@ -268,7 +268,7 @@ describe('新增觸媒逐件驗算', () => {
       0,
     ],
     [54, (r) => (r.deck.length = 16), 41, 8, 0],
-    [55, (r) => (r.lastElement = 1), 41, 6.4, 0],
+    [55, (r) => (r.lastElement = 1), 41, 5.8, 0],
     [56, (r) => (r.steps = 1), 161, 4, 0],
     [57, (r) => (r.bottles = 8), 41, 10, 0],
     [
@@ -304,7 +304,7 @@ describe('新增觸媒逐件驗算', () => {
     ],
     [64, () => {}, 57, 4, 2],
     [65, (r) => (r.combo = 1), 41, 9, 0],
-    [67, (r) => (r.tray[1] = null), 73, 4, 0],
+    [67, (r) => (r.tray[1] = null), 65, 4, 0],
   ]
   scored.forEach(([id, setup, chips, mult, coins]) =>
     it(relicText[id][0], () => {
@@ -357,12 +357,12 @@ describe('新增觸媒逐件驗算', () => {
     rollShop(r)
     expect(r.gold).toBe(20)
   })
-  it('萬向儀開場少兩步，可旋轉，五手才斷連', () => {
+  it('萬向儀開場少三步，可旋轉，五手才斷連', () => {
     const r = battle(68)
     startRound(r)
     r.phase = 'play'
     expect(rotate(r, 0)).toBe(true)
-    expect(r.steps).toBe(18)
+    expect(r.steps).toBe(17)
     expect(comboLimit(r)).toBe(5)
   })
   it('雙色聖杯承認兩色純淨線，保留石格限制', () => {
@@ -370,14 +370,23 @@ describe('新增觸媒逐件驗算', () => {
     fill(r)
     r.board[1] = gem(2)
     expect(evaluate(r, tile(), 0, 0).pure).toBe(1)
+    expect(evaluate(r, tile(), 0, 0).mult).toBe(5)
     r.board[2] = gem(4)
     expect(evaluate(r, tile(), 0, 0).pure).toBe(0)
   })
-  it('折時沙漏在托盤最後一塊免步', () => {
+  it('折時沙漏讓最後一塊在清線或剩三步以內時免步', () => {
     const r = battle(70)
     place(r, 0, 1, 1)
     place(r, 1, 2, 2)
-    place(r, 2, 3, 3)
+    const quiet = structuredClone(r)
+    place(quiet, 2, 3, 3)
+    expect(quiet.steps).toBe(17)
+    const late = structuredClone(r)
+    late.steps = 3
+    place(late, 2, 3, 3)
+    expect(late.steps).toBe(3)
+    fill(r)
+    place(r, 2, 0, 0)
     expect(r.steps).toBe(18)
   })
   it('碎星羅盤補炸藥，清線粉碎遠處石格', () => {
@@ -388,7 +397,18 @@ describe('新增觸媒逐件驗算', () => {
     r.tray[0] = tile()
     fill(r)
     r.board[63] = gem(4)
-    expect(place(r, 0, 0, 0)!.removed).toContain(63)
+    const without = structuredClone(r)
+    without.relics = []
+    const base = evaluate(without, tile(), 0, 0).chips
+    expect(evaluate(r, tile(), 0, 0).chips).toBe(base + 18)
+    r.board[61] = r.board[62] = gem(4)
+    expect(evaluate(r, tile(), 0, 0).chips).toBe(base + 48)
+    r.boss = 'picky'
+    r.picky = 2
+    const rejected = place(r, 0, 0, 0)!
+    expect(rejected.score).toBe(0)
+    expect(rejected.triggers).not.toContain(71)
+    expect(rejected.removed).toContain(63)
   })
   it('三件同元素才有共鳴，放置其他元素不加成', () => {
     const r = battle()
@@ -504,7 +524,7 @@ describe('新鍋主、附魔、藥劑與角色', () => {
     const r = newRun(19, 'engraver')
     startRound(r)
     expect(r.deck.every((p) => p.enchant)).toBe(true)
-    expect(r.steps).toBe(16)
+    expect(r.steps).toBe(17)
     const w = battle()
     w.hero = 'weaver'
     place(w, 0, 0, 0)

@@ -583,7 +583,7 @@ function pause() {
   const destination = screen === 'trial' ? 'trials' : tutorial && lessonBack ? 'settings' : 'home'
   sheet(
     tr('paused'),
-    tutorial ? '' : '<p>' + tr(saveError ? 'saveFail' : 'saved') + '</p>',
+    tutorial ? '' : '<p>' + tr(saveError ? (journal.issue ?? 'saveFail') : 'saved') + '</p>',
     btn('close', tr('continue'), 'primary') +
       (tutorial ? btn('skip', tr('skip'), 'btn') : btn('settings', tr('settings'), 'btn')) +
       btn(destination === 'settings' ? 'exitLesson' : destination, tr(destination === 'trials' ? 'trialMap' : destination), 'textbtn'),
@@ -1058,7 +1058,7 @@ function action(a: string, n: number) {
         persist()
       }
       drawUI()
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (!p.settings.reducedMotion && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         screenEl.querySelector('.portrait-landscape .figure')?.animate(
           [
             { transform: 'translateX(' + direction * 16 + '%)', opacity: 0.28 },

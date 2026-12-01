@@ -41,7 +41,7 @@ const startingRecipes = [
   'coin +5',
   'cell → rotate',
   'dice → gem',
-  'cell +8 sand',
+  'cell +5 sand',
   'bag → wand',
   'grid +3 mult',
 ]

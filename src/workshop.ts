@@ -34,6 +34,15 @@ window.addEventListener('appinstalled', () => {
   install.changed()
 })
 
+// Observe replacements even when another tab activates the update before our idle preload.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  let controlled = !!navigator.serviceWorker.controller
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (controlled) location.reload()
+    controlled = !!navigator.serviceWorker.controller
+  })
+}
+
 export const journal = new Journal(() => localStorage, dayKey, trialAt)
 async function openJournal() {
   try { return journal.load() }
@@ -47,7 +56,6 @@ export let save = await openJournal()
 export function replaceSave(restored: Save) { save = restored }
 export let saveError = false
 export let pendingUpdate: ServiceWorker | null = null
-let updated = false
 let toastClock: ReturnType<typeof setTimeout> | undefined
 export const app = document.querySelector<HTMLElement>('#app')!
 export const synth = new Synth()
@@ -127,16 +135,12 @@ window.addEventListener('pagehide', () => {
 
 export function cacheOffline() {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (updated) location.reload()
-  })
   navigator.serviceWorker
     .register('/sw.js')
     .then((reg) => {
       function ready() {
         if (reg.waiting && navigator.serviceWorker.controller) {
           pendingUpdate = reg.waiting
-          updated = true
           document.querySelector('#update')!.innerHTML = btn('update', tr('updated'), 'pill')
         }
       }

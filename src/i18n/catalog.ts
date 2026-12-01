@@ -25,7 +25,7 @@ export const relicText: Entry[] = [
     '同時消出至少四條計分線，倍率 ×4。',
     'Quadruple the multiplier on four or more scored lines.',
   ],
-  ['吝嗇鬼', 'Hoarder', '每持有 10 金幣，增加 1 倍率。', 'Gain 1 multiplier per 10 coins held.'],
+  ['吝嗇鬼', 'Hoarder', '每持有 10 金幣，增加 1 倍率，上限 +3。', 'Gain 1 multiplier per 10 coins held, up to +3.'],
   [
     '空鍋法則',
     'Vacuum Seal',
@@ -79,8 +79,8 @@ export const relicText: Entry[] = [
   [
     '透氣石',
     'Breathing Stone',
-    '消除後至少空出 32 格，倍率 +3。',
-    'Leave 32 or more empty cells on clear for +3 multiplier.',
+    '消除後至少空出 32 格，倍率 +2。',
+    'Leave 32 or more empty cells on clear for +2 multiplier.',
   ],
   ['破錢包', 'Frayed Purse', '持有不到 6 金幣時，倍率 +4。', 'Gain 4 multiplier below 6 coins.'],
   ['蒸餾器', 'Distiller', '消除純淨線時，倍率 ×2.5。', 'A pure clear multiplies the multiplier by 2.5.'],
@@ -88,9 +88,9 @@ export const relicText: Entry[] = [
   ['琺瑯釉', 'Glaze', '計分線上每個附魔格，藥力 +8。', 'Each enchanted cell on a scored line adds 8 power.'],
   ['報時鳥', 'Clockwork Bird', '連擊為三的倍數時消除，獲得 3 金幣。', 'Earn 3 coins on every third combo.'],
   ['符文筆', 'Rune Pen', '放置附魔方塊，倍率 +4。', 'Enchanted placements add 4 multiplier.'],
-  ['獸牙', 'Fang', '鍋主關卡消除時，倍率 ×1.8。', 'Boss clears multiply the multiplier by 1.8.'],
+  ['獸牙', 'Fang', '鍋主關卡消除時，倍率 ×1.5。', 'Boss clears multiply the multiplier by 1.5.'],
   ['黃金砝碼', 'Brass Weight', '每持有 3 金幣，放置時藥力 +1。', 'Placements add 1 power per 3 coins held.'],
-  ['單線透鏡', 'Monocle', '剛好消出一條計分線時，倍率 ×1.75。', 'Score exactly one line for ×1.75.'],
+  ['單線透鏡', 'Monocle', '剛好消出一條計分線時，倍率 ×1.35。', 'Score exactly one line for ×1.35.'],
   ['三葉草', 'Clover', '放置三格方塊時，倍率 +3。', 'Three-cell pieces add 3 multiplier.'],
   ['節拍器', 'Metronome', '每連擊，消除時藥力 +8，最多 +64。', 'Gain 8 power per combo on clear, up to 64.'],
   [
@@ -113,7 +113,7 @@ export const relicText: Entry[] = [
     '計分線上每個可玩邊界格，藥力 +5。',
     'Each cell on a scored line at the playable edge adds 5 power.',
   ],
-  ['星辰冠', 'Astral Crown', '持有至少四個觸媒，倍率 ×2.2。', 'Hold at least four catalysts for ×2.2.'],
+  ['星辰冠', 'Astral Crown', '持有至少四個觸媒，倍率 ×1.3。', 'Hold at least four catalysts for ×1.3.'],
   [
     '壓軸煙火',
     'Finale',
@@ -123,8 +123,8 @@ export const relicText: Entry[] = [
   [
     '深井繩',
     'Well Rope',
-    '每層第 1、2、3 關，每條計分線分別增加 2、3、4 倍率。',
-    'Each scored line adds 2, 3 or 4 multiplier in stages 1, 2 or 3 of a floor.',
+    '每層第 1、2、3 關，每條計分線分別增加 1、2、2 倍率。',
+    'Each scored line adds 1, 2 or 2 multiplier in stages 1, 2 or 3 of a floor.',
   ],
   [
     '銅杵',
@@ -195,8 +195,8 @@ relicText.push(
   [
     '換色輪',
     'Chromatic Wheel',
-    '接續不同元素消除計分線，倍率 ×1.6。',
-    'Change element and score a line for ×1.6.',
+    '接續不同元素消除計分線，倍率 ×1.45。',
+    'Change element and score a line for ×1.45.',
   ],
   [
     '逆時針',
@@ -252,32 +252,32 @@ relicText.push(
   [
     '永動星盤',
     'Orrery',
-    '每次清線後補滿托盤，保留未出的方塊。每個補位為計分消除增加 16 藥力。',
-    'Refill empty tray slots after a clear. Each slot refilled adds 16 power to scoring clears.',
+    '每次清線後補滿托盤，保留未出的方塊。每個補位為計分消除增加 12 藥力。',
+    'Refill empty tray slots after a clear. Each slot refilled adds 12 power to scoring clears.',
   ],
   [
     '萬向儀',
     'Gimbal',
-    '所有方塊皆可旋轉，連續五手未清線才斷連。每關開場少兩步。',
-    'Rotate all pieces. Combos break after five quiet moves. Start two moves short.',
+    '所有方塊皆可旋轉，連續五手未清線才斷連。每關開場少三步。',
+    'Rotate all pieces. Combos break after five quiet moves. Start three moves short.',
   ],
   [
     '雙色聖杯',
     'Twin Grail',
-    '至多兩種元素、沒有石格的線算純淨線，以數量最多的元素為主，平手採線上先出現者。',
-    'Lines with at most two colors and no stones count as pure. Majority wins, ties favor the first color.',
+    '至多兩種元素、沒有石格的線算純淨線，以數量最多的元素為主，平手採線上先出現者。每條計分純淨線另加 1 倍率。',
+    'Lines with at most two colors and no stones count as pure. Majority wins, ties favor the first color. Add 1 multiplier per scoring pure line.',
   ],
   [
     '折時沙漏',
     'Folded Hour',
-    '放置托盤最後一塊永遠不消耗步數。',
-    'The last piece in each tray costs no move.',
+    '用托盤最後一塊清線，或剩三步以內打出最後一塊，這一手免步。',
+    'The last piece in the tray costs no move when it clears a line or you have three moves or fewer.',
   ],
   [
     '碎星羅盤',
     'Starbreaker',
-    '每關開場有空位就獲得炸藥包。每次清線一併移除盤上所有石格。',
-    'Gain a blast pack at stage start if space allows. Clearing a line removes every stone.',
+    '每關開場有空位就獲得炸藥包。清線會移除全盤石格。該手有計分消除時，每個石格加 18 藥力，上限 48。',
+    'Gain a blast pack at stage start if space allows. Clears remove all stones. A scoring clear gains 18 power per stone, up to 48.',
   ],
 )
 export const enchantText: Entry[] = [

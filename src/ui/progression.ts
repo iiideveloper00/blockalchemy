@@ -37,7 +37,7 @@ export function eventDetail(p: Profile, m: Mutation) {
       [
         'fire drop leaf metal → +2 mult',
         'coin ×2 shop +2',
-        'rock +2 sand +2',
+        'rock +2 sand +1',
         'cell → leaf',
         'cell +2 chain 2',
         'column +12 flask',

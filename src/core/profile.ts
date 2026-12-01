@@ -226,7 +226,7 @@ export function decodeSave(raw: string, day = dayKey()): Save {
     save.undoProfile.tips ??= []
     save.undoProfile.login ??= { day: '', streak: 0 }
   }
-  if (save.profile.daily?.day !== day) save.profile.daily = today(day)
+  if (!save.profile.daily?.day || save.profile.daily.day < day) save.profile.daily = today(day)
   else save.profile.daily.played ??= !!save.profile.daily.best || save.run?.daily === day
   return save
 }
@@ -243,7 +243,7 @@ export function visit(s: Save, day = dayKey()) {
   const p = s.profile
   rollSeason(p.sky, day)
   if (s.undoProfile) rollSeason(s.undoProfile.sky, day)
-  if (p.daily.day !== day) p.daily = today(day)
+  if (p.daily.day < day) p.daily = today(day)
   if (day <= p.login.day) return 0
   const consecutive = Date.parse(day) - Date.parse(p.login.day) === 86400000
   p.login = { day, streak: consecutive ? p.login.streak + 1 : 1 }
@@ -298,7 +298,7 @@ export function sync(s: Save, day = dayKey()) {
   const r = s.run,
     p = s.profile
   if (!r) return
-  if (p.daily.day !== day) p.daily = today(day)
+  if (p.daily.day < day) p.daily = today(day)
   const prev = s.prior ?? blankStats(),
     a = p.stats,
     now = metrics(r)
@@ -309,10 +309,12 @@ export function sync(s: Save, day = dayKey()) {
   earnLight(p.sky, Math.max(0, now.placed - prev.placed), Math.max(0, now.lines - prev.lines), r.mutation, day)
   if (r.mutation && now.clears > prev.clears) markSky(p.sky, r.mutation)
   const d = p.daily
-  d.progress[0] += Math.max(0, r.lines - prev.lines)
-  d.progress[1] = Math.max(d.progress[1], r.last?.score ?? 0)
-  if (r.hero === 'smith' || r.daily) d.progress[2] = Math.max(d.progress[2], level(r))
-  if (r.daily === day) {
+  if (d.day === day) {
+    d.progress[0] += Math.max(0, r.lines - prev.lines)
+    if (r.placements > prev.placed) d.progress[1] = Math.max(d.progress[1], r.last?.score ?? 0)
+    if (r.hero === 'smith' || r.daily) d.progress[2] = Math.max(d.progress[2], level(r))
+  }
+  if (r.daily === day && d.day === day) {
     d.played = true
     d.best = Math.max(d.best, r.total)
   }
@@ -359,9 +361,9 @@ export function sync(s: Save, day = dayKey()) {
     s.awarded = true
   }
 }
-export function claim(p: Profile, i: number) {
+export function claim(p: Profile, i: number, day = dayKey()) {
   const d = p.daily
-  if (i < 0 || i > 2 || d.claimed[i] || d.progress[i] < missionGoals(d.day)[i]) return false
+  if (d.day !== day || !Number.isInteger(i) || i < 0 || i > 2 || d.claimed[i] || d.progress[i] < missionGoals(d.day)[i]) return false
   d.claimed[i] = true
   p.sand += 5
   return true

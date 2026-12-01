@@ -37,14 +37,15 @@ export const elements = [0, 1, 2, 3] as const
 export const basePool = relics.filter((x) => x.id < 38 || x.id >= 42).map((x) => x.id)
 export function targetFor(round: number, heat: number, hero: Alchemist) {
   const base =
-    300 * Math.pow(1.48, Math.min(7, Math.floor(round / 3))) * [1, 1.2, 1.42][Math.min(round, 23) % 3]
+    300 * Math.pow(1.39, Math.min(7, Math.floor(round / 3))) * [1, 1.2, 1.42][Math.min(round, 23) % 3]
   return Math.min(
     Number.MAX_SAFE_INTEGER,
     Math.round(
       (base *
         (round >= 24 ? 1.5 ** (round - 23) : 1) *
-        (heat >= 1 ? 1.15 : 1) *
-        (heat >= 8 ? 1.2 : 1) *
+        (heat >= 1 ? 1.05 : 1) *
+        (heat >= 6 ? 1.09 : heat >= 4 ? 1.02 : 1) *
+        (heat >= 10 ? 1.1 : heat >= 8 ? 1.07 : 1) *
         (hero === 'witch' ? 1.25 : 1)) /
         5,
     ) * 5,
@@ -65,6 +66,7 @@ export function newRun(
     heat = 0
     pool = relics.map((x) => x.id)
   }
+  const startingGold = (hero === 'merchant' ? 6 : 4) - (heat >= 9 ? 2 : 0)
   const r: Run = {
     seed,
     rng: seed,
@@ -96,7 +98,7 @@ export function newRun(
     order: [],
     boss: null,
     picky: 0,
-    gold: 4,
+    gold: startingGold,
     target: 0,
     score: 0,
     steps: 20,
@@ -111,7 +113,7 @@ export function newRun(
     pure: 0,
     placements: 0,
     total: 0,
-    peakGold: 4,
+    peakGold: startingGold,
     clears: 0,
     spent: 0,
     maxLines: 0,
@@ -131,17 +133,13 @@ export function newRun(
       id: r.nextId++,
       shape,
       ...(hero === 'engraver' ? { enchant: pick(r, enchants) } : {}),
-      element: hero === 'smith' && random(r) < 0.55 ? 0 : pick(r, elements),
+      element: hero === 'smith' && random(r) < 0.64 ? 0 : pick(r, elements),
     })
   }
   if (hero === 'apprentice') r.items.push('hammer')
   if (hero === 'smith') {
     r.relics.push(grant(0, relics[0].price))
     r.owned.push(0)
-  }
-  if (heat >= 9) {
-    r.gold = 2
-    r.peakGold = 2
   }
   r.order = [...shuffle(r, bosses.slice(0, -2)).slice(0, 7), pick(r, bosses.slice(-2))]
   return r
@@ -215,13 +213,13 @@ export function startRound(r: Run) {
       : Math.round(targetFor(difficulty, r.heat, r.hero) * (kind === 'elite' ? 1.4 : 1))
   r.steps =
     20 +
-    (r.hero === 'minimalist' ? 8 : 0) -
-    (r.heat >= 2 ? 2 : 0) -
-    (r.heat >= 10 ? 2 : 0) +
-    (r.rule === 0 ? 2 : 0) +
-    (r.mutation === 'frost' ? 2 : 0) +
+    (r.hero === 'minimalist' ? 5 : 0) -
+    (r.heat >= 2 ? 1 : 0) -
+    (r.heat >= 10 ? 1 : 0) +
+    (r.rule === 0 ? 1 : 0) +
+    (r.mutation === 'frost' ? 1 : 0) +
     r.nextSteps -
-    (r.hero === 'engraver' ? 4 : 0) -
+    (r.hero === 'engraver' ? 3 : 0) -
     (r.boss === 'toll' || r.boss === 'leviathan' ? 3 : 0)
   r.steps = Math.max(1, r.steps)
   r.nextSteps = 0
@@ -427,7 +425,7 @@ export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], co
       (r.mutation === 'tide' && r.turn % 4 === 3 ? 2 : 0) +
       combo +
       (r.boss === 'drought' || r.boss === 'eclipse' ? 0 : pure.length * 2) +
-      (r.rule === 1 && t.element === 1 ? 2 : 0) +
+      (r.rule === 1 && t.element === 1 ? 1 : 0) +
       (r.hero === 'weaver' && r.lastElement >= 0 && r.lastElement !== t.element ? 3 : 0),
     scale: r.mutation === 'comet' && r.steps <= 4 ? 1.4 : 1,
     coins:
@@ -506,7 +504,7 @@ export function evaluate(r: Run, t: Tile, x: number, y: number, commit = false) 
   return calculate(r, t, drop, lines, commit)
 }
 export function checkSpace(r: Run, mayUndo = true) {
-  if (anyMove(r)) return
+  if (anyMove(r) || canRecoverByTurning(r)) return
   if (r.items.includes('phoenix') && !r.phoenix) {
     r.items.splice(r.items.indexOf('phoenix'), 1)
     r.phoenix = true
@@ -520,17 +518,11 @@ export function checkSpace(r: Run, mayUndo = true) {
     r.endReason = 'full'
   }
 }
+function fitsAfterTurn(r: Run, t: Tile) {
+  return canTurn(r, t) && [1, 2, 3].some(turn => fitsSomewhere(r, { ...t, spin: (t.spin + turn) % 4 }))
+}
 function canRecoverByTurning(r: Run) {
-  return r.tray.some(
-    (t, index) =>
-      t &&
-      visible(r, index) &&
-      canTurn(r, t) &&
-      [1, 2, 3].some((turns) => {
-        const turned = { ...t, spin: (t.spin + turns) % 4 }
-        return fitsSomewhere(r, turned)
-      }),
-  )
+  return r.tray.some((t, index) => t && visible(r, index) && fitsAfterTurn(r, t))
 }
 // At most two bottles. Try board-changing effects on copies, including a two-bottle rescue.
 function hasRescue(r: Run, mayUndo: boolean): boolean {
@@ -555,6 +547,7 @@ export function clearStars(score: number, target: number) {
   return score >= target * 1.25 ? 2 : 1
 }
 export function resolveRound(r: Run) {
+  if (r.phase !== 'play' && r.phase !== 'intro') return
   if (r.score >= r.target) {
     r.clears++
     r.clearPending = true
@@ -616,7 +609,8 @@ export function layPiece(r: Run, index: number, x: number, y: number) {
     }
   }
   if (t.enchant === 'lead') stones(r, 1)
-  const free = t.enchant === 'feather' || (has(r, 70) && r.tray.filter(Boolean).length === 1)
+  const lastPiece = r.tray.filter(Boolean).length === 1
+  const free = t.enchant === 'feather' || (has(r, 70) && lastPiece && (result.lines.length > 0 || r.steps <= 3))
   r.tray[index] = null
   r.turn++
   r.placements++
@@ -648,7 +642,8 @@ export function place(r: Run, index: number, x: number, y: number) {
 }
 export function normalizeMist(r: Run) {
   if (r.boss !== 'mist') return
-  const movable = r.tray.findIndex((t) => t && fitsSomewhere(r, t))
+  let movable = r.tray.findIndex((t) => t && fitsSomewhere(r, t))
+  if (movable < 0) movable = r.tray.findIndex(t => t && fitsAfterTurn(r, t))
   const first = r.tray.findIndex(Boolean)
   if (movable > first && first >= 0) [r.tray[first], r.tray[movable]] = [r.tray[movable], r.tray[first]]
 }

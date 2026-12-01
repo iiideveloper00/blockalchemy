@@ -40,6 +40,7 @@ describe('illustrated stage settlement', () => {
     sync(s)
     expect(s.profile.sand).toBe(0)
     r.round = 23
+    r.phase = 'play'
     r.score = r.target = 300
     resolveRound(r)
     sync(s)
@@ -57,6 +58,7 @@ describe('illustrated stage settlement', () => {
     s.awarded = true
     s.sandEarned = 22
     sync(s)
+    r.phase = 'play'
     r.score = r.target = 300
     resolveRound(r)
     sync(s)

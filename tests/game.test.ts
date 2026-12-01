@@ -161,7 +161,7 @@ describe('資料驅動觸媒', () => {
       [-1, 41, 4],
       [7, 71, 4],
       [0, 71, 8],
-      [30, 71, 14],
+      [30, 71, 10.8],
     ])
   })
   const scenarios: [number, (r: Run) => void, number, number][] = [
@@ -233,7 +233,7 @@ describe('資料驅動觸媒', () => {
       123,
       25,
     ],
-    [21, () => {}, 41, 7],
+    [21, () => {}, 41, 6],
     [22, (r) => (r.gold = 2), 41, 8],
     [23, () => {}, 41, 10],
     [
@@ -260,9 +260,9 @@ describe('資料驅動觸媒', () => {
       41,
       8,
     ],
-    [28, (r) => (r.boss = 'stone'), 41, 7.2],
+    [28, (r) => (r.boss = 'stone'), 41, 6],
     [29, (r) => (r.gold = 30), 51, 4],
-    [30, () => {}, 41, 7],
+    [30, () => {}, 41, 5.4],
     [
       31,
       (r) => {
@@ -287,7 +287,7 @@ describe('資料驅動觸媒', () => {
         r.relics.push(grant(34), grant(35), grant(36))
       },
       41,
-      8.8,
+      5.2,
     ],
     [
       39,
@@ -303,7 +303,7 @@ describe('資料驅動觸媒', () => {
         r.round = 2
       },
       41,
-      8,
+      6,
     ],
     [
       41,
@@ -372,7 +372,7 @@ describe('資料驅動觸媒', () => {
     r.relics = [grant(30), grant(0), grant(7)]
     const k = place(r, 0, 0, 0)!
     expect(k.triggers).toEqual([30, 0, 7])
-    expect(k.score).toBe(71 * 8 * 1.75)
+    expect(k.score).toBe(Math.floor(71 * 8 * 1.35))
   })
   it('蓄力瓶會在消除後歸零，黃金比例遵守上限', () => {
     const r = run()
@@ -573,6 +573,7 @@ describe('商店、角色與每日', () => {
     expect(newRun(1).items).toEqual(['hammer'])
     expect(newRun(1, 'smith').relics[0].id).toBe(0)
     const m = newRun(1, 'merchant')
+    startRound(m)
     m.gold = 50
     finish(m)
     expect(m.reward).toBe(18)
@@ -587,13 +588,13 @@ describe('商店、角色與每日', () => {
     expect(s.relics).toHaveLength(1)
     const tiny = newRun(1, 'minimalist')
     startRound(tiny)
-    expect(tiny.steps).toBe(28)
+    expect(tiny.steps).toBe(25)
     expect(tiny.deck.every((p) => form({ ...p, spin: 0 }).cells.length <= 3)).toBe(true)
   })
   it('火候規則累加至 10，UTC+8 日界正確，相同日期局面一致', () => {
     const r = newRun(1, 'apprentice', 10)
     startRound(r)
-    expect(r.steps).toBe(16)
+    expect(r.steps).toBe(18)
     expect(r.gold).toBe(2)
     expect(r.board.filter(Boolean)).toHaveLength(2)
     expect(comboLimit(r)).toBe(2)
@@ -687,7 +688,7 @@ describe('R02 首局、計分回放與回訪', () => {
     const a = evaluate(r, tile, 0, 0)
     expect(a.lines).toHaveLength(2)
     expect(a.triggers).toEqual([30])
-    expect(a).toMatchObject({ chips: 42, mult: 3.5, score: 147 })
+    expect(a).toMatchObject({ chips: 42, mult: 2.7, score: 113 })
   })
   it('空鍋法則同時發五金，若留一格便不觸發', () => {
     const r = run()
@@ -715,14 +716,14 @@ describe('R02 首局、計分回放與回訪', () => {
     for (let y = 1; y < 8; y++) r.board[y * 8] = gem()
     expect(evaluate(r, dot(3), 0, 0)).toMatchObject({ chips: 87, coins: 1 })
   })
-  it('深井繩與銅杵三個關序分別採 2、3、4', () => {
+  it('深井繩與銅杵依三個關序分別加成', () => {
     const r = run()
     row(r)
     r.relics = [grant(40), grant(41)]
     for (const round of [0, 1, 2, 7]) {
       r.round = round
       const n = 2 + (round % 3)
-      expect(evaluate(r, dot(), 0, 0)).toMatchObject({ chips: 41 + n, mult: 4 + n })
+      expect(evaluate(r, dot(), 0, 0)).toMatchObject({ chips: 41 + n, mult: 4 + [1, 2, 2][round % 3] })
     }
   })
   it('舊版局中存檔及時砂快照保留棋盤、最高分及亂數', () => {

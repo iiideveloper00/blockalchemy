@@ -1,9 +1,9 @@
 import type { Run } from '../core/model'
 import { dayKey } from '../core/model'
-import { hintCost, trialProgress, trialStars, type Modes, type Trial } from '../core/modes'
+import { freeHints, hintCost, trialProgress, trialStars, type Modes, type Trial } from '../core/modes'
 import type { Save } from '../core/profile'
 import { goalCards } from './loop'
-import { chapters, goalNames } from '../i18n/modes'
+import { chapters, goalNames, trialRelicRules } from '../i18n/modes'
 import { bossText, enchantText, relicText } from '../i18n/catalog'
 import { landscape } from '../render/biomes'
 import { icon, tileSvg } from '../render/art'
@@ -91,7 +91,10 @@ export function trialRules(t: Trial) {
         (t.boss === 'picky' ? ' · ' + set('elements', t.pieces[0].element) : '') +
         '</p>'
       : '') +
-    t.relics.map((id) => '<p>' + relicArt(id, 30) + ' ' + txt(relicText[id], true) + '</p>').join('') +
+    t.relics.map((id) => {
+      const description = trialRelicRules[id]?.[lng] ?? txt(relicText[id], true)
+      return '<p>' + relicArt(id, 30) + ' ' + description + '</p>'
+    }).join('') +
     [...new Set(t.pieces.flatMap((p) => (p.enchant ? [enchants.indexOf(p.enchant)] : [])))]
       .map(
         (id) =>
@@ -155,13 +158,14 @@ export function modeBoard(r: Run, t: Trial | null, s: Save) {
         `<button class="piece ${tile ? '' : 'empty'}" data-tile="${i}" aria-pressed="false" aria-label="${tr('piece')} ${i + 1}" ${tile ? '' : 'disabled'}>${tile ? tileSvg(tile, r.boss === 'mirror', marks, s.profile.sky.material) : ''}</button>`,
     )
     .join('')
-  const cost = hintCost(m, dayKey(), s.profile.sky.tickets)
+  const today = dayKey()
+  const cost = hintCost(m, today, s.profile.sky.tickets)
   const counter =
     m.trial?.hint !== undefined
       ? icon('check', 14)
       : cost
         ? icon('gemdust', 14) + '1'
-        : '<small>' + (3 - (m.hints.day === dayKey() ? m.hints.used : 0) + s.profile.sky.tickets) + '</small>'
+        : '<small>' + (freeHints(m, today) + s.profile.sky.tickets) + '</small>'
   const hint = t
     ? control(
         'trialHint',

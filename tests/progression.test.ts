@@ -145,7 +145,7 @@ describe('active anomalies', () => {
         resolveRound(normal)
         expect(r.reward - normal.reward).toBeGreaterThan(0)
       } else if (mutation === 'frost') {
-        expect(r.steps).toBe(22)
+        expect(r.steps).toBe(21)
         expect(r.board.filter(Boolean)).toHaveLength(2)
       } else if (mutation === 'garden') {
         draw(r)

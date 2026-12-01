@@ -1,13 +1,12 @@
+import { matrixHeading } from './balance-report'
+import { simulate } from './simulate'
 import { mutations, type Mutation } from '../src/core/calendar'
 import { skyEvents } from '../src/i18n/progression'
-import { writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { spawn } from 'node:child_process'
-import { advance, newRun } from '../src/core/game'
-import { aiShop, aiStep, aiTravel } from '../src/core/ai'
-import { nodeKind } from '../src/core/route'
 import { nodeText } from '../src/i18n/atlas'
-import { alchemists, hash, type NodeKind, type Alchemist } from '../src/core/model'
+import { alchemists, type Alchemist } from '../src/core/model'
 import { relics } from '../src/core/relics'
 import { relicText } from '../src/i18n/catalog'
 const arg = (name: string, fallback: string) => {
@@ -32,41 +31,11 @@ const selected = arg('mutation', 'all')
 if (!['all', 'none', ...mutations].includes(selected)) throw Error('Unknown mutation')
 const variants: (Mutation | undefined)[] =
   selected === 'all' ? [undefined, ...mutations] : [selected === 'none' ? undefined : (selected as Mutation)]
-function simulate(index: number, mutation?: Mutation) {
-  const r = newRun(hash(seed + '/' + index), hero, heat, '', undefined, false, mutation)
-  const offered = new Set<number>()
-  const stops: NodeKind[] = []
-  while (r.phase !== 'lost' && r.phase !== 'won') {
-    if (r.phase === 'intro') r.phase = 'play'
-    else if (r.phase === 'shop') {
-      aiShop(r, (s) =>
-        s.shop.forEach((o) => {
-          if (o.kind === 'relic') offered.add(o.id)
-        }),
-      )
-      advance(r)
-    } else if (r.phase === 'play') aiStep(r)
-    else {
-      const selecting = r.phase === 'route'
-      aiTravel(r, offered)
-      if (selecting) stops.push(nodeKind(r))
-    }
-  }
-  return {
-    mutation,
-    stops,
-    progress: r.phase === 'won' ? 24 : r.round,
-    total: r.total,
-    owned: r.owned,
-    offered: [...offered],
-    best: r.best,
-  }
-}
 type RecordRow = ReturnType<typeof simulate>
 const start = Number(arg('offset', '0'))
 if (process.argv.includes('--worker')) {
   console.log(
-    JSON.stringify(variants.flatMap((m) => Array.from({ length: runs }, (_, i) => simulate(start + i, m)))),
+    JSON.stringify(variants.flatMap((m) => Array.from({ length: runs }, (_, i) => simulate(start + i, seed, hero, heat, m)))),
   )
 } else {
   const workers = Math.min(8, availableParallelism(), runs)
@@ -173,9 +142,9 @@ if (process.argv.includes('--worker')) {
       .slice(0, 5)
       .map(({ i, n }) => '| ' + (1 + Math.floor(i / 3)) + '／' + ((i % 3) + 1) + ' | ' + n + ' |'),
     '',
-    '## R03 校準',
+    '## R03 校準紀錄',
     '',
-    '沿用 1.63 層成長係數時，最初 500 局通關率為 9.2%。試調至 1.45 後達 45.8%。該批永動星盤持有組低於全體 22.3 個百分點，萬向儀高出 17.6 個百分點。據此為永動星盤的計分消除加入每補位 16 藥力，萬向儀開場減兩步，最終層成長係數採 1.48。下表為這次執行的結果。',
+    '沿用 1.63 層成長係數時，最初 500 局通關率為 9.2%。試調至 1.45 後達 45.8%。該批永動星盤持有組低於全體 22.3 個百分點，萬向儀高出 17.6 個百分點。據此為永動星盤的計分消除加入每補位 16 藥力，萬向儀開場減兩步，R03 當時採用 1.48 層成長係數。本輪調整見文末全角色矩陣，下表為本次單角色與火候的抽樣。',
     '',
     '## 觸媒與通關率',
     '',
@@ -202,7 +171,10 @@ if (process.argv.includes('--worker')) {
     }),
     '',
   ].join('\n')
-  writeFileSync(arg('out', 'sim-report.md'), report)
+  const file = arg('out', 'sim-report.md')
+  const previous = existsSync(file) ? readFileSync(file, 'utf8') : ''
+  const matrix = previous.indexOf(matrixHeading)
+  writeFileSync(file, matrix < 0 ? report : report.trimEnd() + '\n\n' + previous.slice(matrix))
   console.log(layers.map((n) => pct(n)).join(' / '))
   console.log('Wins ' + wins + '/' + runs)
 }

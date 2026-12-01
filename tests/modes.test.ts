@@ -237,8 +237,11 @@ describe('save journal', () => {
     expect(disk.data.get(saveKey)).toBe(encode(external))
     expect(disk.data.has(backupKey)).toBe(false)
     ready = true
-    expect(journal.write(local)).toBe(true)
-    expect(journal.backup()).toEqual(external)
+    expect(journal.write(local)).toBe(false)
+    expect(journal.load()).toEqual(external)
+    external.profile.sand++
+    expect(journal.write(external)).toBe(true)
+    expect(journal.backup()?.modes.trial).toEqual({ id: 0, moves: [] })
   })
   it('rotates only distinct successful states, restores explicitly, and retains mode and adventure progress', () => {
     const disk = storage(),

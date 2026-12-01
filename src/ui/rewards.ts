@@ -2,8 +2,11 @@ import type { Offer } from '../core/model'
 import { offerArt } from './illustrations'
 import { fmt } from './views'
 
+const reducedMotion = (view: HTMLElement) =>
+  !!view.closest('[data-reduced-motion]') || matchMedia('(prefers-reduced-motion: reduce)').matches
+
 export function countRewards(view: HTMLElement, speed: number) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (reducedMotion(view)) return
   for (const el of view.querySelectorAll<HTMLElement>('[data-balance]')) {
     const total = Number(el.dataset.balance),
       gain = Number(el.dataset.gain)
@@ -43,7 +46,7 @@ export function animatePurchase(view: HTMLElement, source: DOMRect, o: Offer, la
   const dest = view.querySelector<HTMLElement>(
     o.kind === 'relic' ? '.held [data-act="relic"][data-n="' + lastSlot + '"]' : '.bag-target',
   )
-  if (!dest || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (!dest || reducedMotion(view)) return
   const target = dest.getBoundingClientRect()
   const flying = document.createElement('div')
   flying.className = 'bought-flight'
@@ -71,7 +74,7 @@ export function animatePurchase(view: HTMLElement, source: DOMRect, o: Offer, la
 export function pulsePotion(view: HTMLElement, index: number, speed: number) {
   const slot = view.querySelector<HTMLElement>('.potions [data-n="' + index + '"]')
   const art = slot?.querySelector('svg')
-  if (!slot || !art || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (!slot || !art || reducedMotion(view)) return
   const box = slot.getBoundingClientRect(),
     chip = document.createElement('span')
   chip.className = 'potion-pulse'

@@ -5,8 +5,8 @@ export const heroText: Entry[] = [
   [
     '守財商人',
     'Merchant',
-    '利息上限增加 5 金，觸媒欄位減為四格。',
-    'Interest cap increases by 5. Four catalyst slots.',
+    '起始 6 金，利息上限增加 5 金，觸媒欄位減為四格。',
+    'Start with 6 coins. Interest cap increases by 5. Four catalyst slots.',
   ],
   [
     '鏡之魔女',
@@ -23,16 +23,16 @@ export const heroText: Entry[] = [
   [
     '極簡主義者',
     'Minimalist',
-    '起始袋只有一至三格方塊，每關額外八步。',
-    'Small starting pieces and eight extra moves per stage.',
+    '起始袋只有一至三格方塊，每關額外五步。',
+    'Small starting pieces and five extra moves per stage.',
   ],
 ]
 heroText.push(
   [
     '刻印師',
     'Engraver',
-    '起始袋每塊都有附魔，開場少四步。',
-    'Every starting piece is enchanted. Start stages four moves short.',
+    '起始袋每塊都有附魔，開場少三步。',
+    'Every starting piece is enchanted. Start stages three moves short.',
   ],
   [
     '織色師',

@@ -81,6 +81,7 @@ export function bestMove(r: Run) {
         const value =
           fit +
           shape.cells.length * 3 +
+          (r.hero === 'weaver' && tile.element !== r.lastElement ? 8 : 0) +
           Math.log2(1 + score) * 3 +
           Math.min(r.target - r.score, score) * 0.055 +
           (clears?.length || 0) * 58
@@ -98,6 +99,16 @@ const ranks = [
   6, 5, 4, 8, 15, 11, 10, 6, 5, 6, 5, 6, 8, 8, 6, 6, 3, 6, 8, 5, 7, 9, 6, 7, 8, 5, 7, 5, 4, 7, 7, 9, 5, 12,
   13, 12, 12, 11,
 ]
+// The placement search already prices enchantments, pure lines and free rotation.
+function rank(r: Run, id: number) {
+  const synergy =
+    (r.hero === 'minimalist' && [7, 31, 60].includes(id)) ||
+    (r.hero === 'engraver' && [25, 27, 44, 48].includes(id)) ||
+    (r.hero === 'weaver' && [43, 55].includes(id)) ||
+    (r.hero === 'smith' && [19, 42, 63].includes(id)) ||
+    (r.hero === 'merchant' && [5, 29].includes(id))
+  return ranks[id] + (synergy ? 4 : 0)
+}
 export function aiTravel(r: Run, offered: Set<number>) {
   if (r.phase === 'route') {
     const choices = r.route.rows[r.route.path.length]
@@ -117,9 +128,9 @@ export function aiTravel(r: Run, offered: Set<number>) {
     chooseNode(r, next.i)
   } else if (r.phase === 'reward') {
     r.route.gifts.forEach((id) => offered.add(id))
-    const id = [...r.route.gifts].sort((a, b) => ranks[b] - ranks[a])[0]
-    const worst = r.relics.map((it, i) => ({ i, rank: ranks[it.id] })).sort((a, b) => a.rank - b.rank)[0]
-    const coins = r.relics.length >= slots(r) && nodeKind(r) === 'chest' && worst.rank >= ranks[id]
+    const id = [...r.route.gifts].sort((a, b) => rank(r, b) - rank(r, a))[0]
+    const worst = r.relics.map((it, i) => ({ i, rank: rank(r, it.id) })).sort((a, b) => a.rank - b.rank)[0]
+    const coins = r.relics.length >= slots(r) && nodeKind(r) === 'chest' && worst.rank >= rank(r, id)
     collect(r, coins ? -1 : id, worst?.i)
   } else if (r.phase === 'event') {
     if (r.route.outcome !== undefined) advance(r)
@@ -141,13 +152,13 @@ export function aiShop(r: Run, visit?: (r: Run) => void) {
   do {
     visit?.(r)
     for (const o of r.shop.filter((o) => o.kind === 'relic').sort((a, b) => ranks[b.id] - ranks[a.id])) {
-      if (r.gold < o.cost) continue
+      if (r.gold < o.cost || (r.hero === 'scholar' && r.relics.length === slots(r) - 1 && rank(r, o.id) < 7)) continue
       if (r.relics.length >= slots(r)) {
         let worst = -1
         for (let i = 0; i < r.relics.length; i++)
-          if (!r.relics[i].temporary && (worst < 0 || ranks[r.relics[i].id] < ranks[r.relics[worst].id]))
+          if (!r.relics[i].temporary && (worst < 0 || rank(r, r.relics[i].id) < rank(r, r.relics[worst].id)))
             worst = i
-        if (worst < 0 || ranks[r.relics[worst].id] >= ranks[o.id]) continue
+        if (worst < 0 || rank(r, r.relics[worst].id) >= rank(r, o.id)) continue
         sell(r, worst)
       }
       buy(r, r.shop.indexOf(o))
@@ -163,7 +174,7 @@ export function aiShop(r: Run, visit?: (r: Run) => void) {
       }
       if (o.kind === 'potion' && r.gold > 15 && [1, 2, 3, 5].includes(o.id)) buy(r, r.shop.indexOf(o))
     }
-  } while (++rolls < 3 && r.gold > 18 && rollShop(r))
+  } while (++rolls < 3 && r.gold > (r.hero === 'merchant' ? 35 : 18) && rollShop(r))
 }
 export function aiStep(r: Run) {
   const m = bestMove(r)

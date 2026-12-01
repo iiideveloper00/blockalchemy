@@ -53,6 +53,7 @@ const multiply =
   (c) => {
     c.scale *= factor(c)
   }
+// Published trials have fixed score certificates and replay using their original two scoring constants.
 const entries: [Hook, number, Effect?, StageEffect?][] = [
   ['onLineScored', 1, addMult((c) => 4 * c.pure.filter((e) => e === 0).length)],
   [
@@ -76,7 +77,7 @@ const entries: [Hook, number, Effect?, StageEffect?][] = [
   ],
   ['onClear', 1, multiply((c) => (c.lines.length === 2 ? 2 : 1))],
   ['onClear', 3, multiply((c) => (c.lines.length >= 4 ? 4 : 1))],
-  ['onPlace', 1, addMult((c) => Math.floor(c.r.gold / 10))],
+  ['onPlace', 1, addMult((c) => Math.min(3, Math.floor(c.r.gold / 10)))],
   [
     'onClear',
     2,
@@ -122,7 +123,7 @@ const entries: [Hook, number, Effect?, StageEffect?][] = [
   ['onClear', 0, addMult((c) => c.lines.filter((l) => l[1] === l[0] + 1).length * 2)],
   ['onPlace', 0, addChips((c) => (c.tile.element === 0 ? 12 : 0))],
   ['onClear', 1, multiply((c) => (c.lines.length >= 3 ? 2.5 : 1))],
-  ['onClear', 1, addMult((c) => (c.empty >= 32 ? 3 : 0))],
+  ['onClear', 1, addMult((c) => (c.empty >= 32 ? (c.r.sockets ? 3 : 2) : 0))],
   ['onPlace', 1, addMult((c) => (c.r.gold < 6 ? 4 : 0))],
   ['onClear', 2, multiply((c) => (c.pure.length ? 2.5 : 1))],
   ['onPlace', 0, addChips((c) => (c.placed >= 4 ? 15 : 0))],
@@ -135,9 +136,9 @@ const entries: [Hook, number, Effect?, StageEffect?][] = [
     },
   ],
   ['onPlace', 1, addMult((c) => (c.tile.enchant ? 4 : 0))],
-  ['onClear', 2, multiply((c) => (c.r.boss ? 1.8 : 1))],
+  ['onClear', 2, multiply((c) => (c.r.boss ? 1.5 : 1))],
   ['onPlace', 1, addChips((c) => Math.floor(c.r.gold / 3))],
-  ['onClear', 2, multiply((c) => (c.lines.length === 1 ? 1.75 : 1))],
+  ['onClear', 2, multiply((c) => (c.lines.length === 1 ? (c.r.sockets ? 1.75 : 1.35) : 1))],
   ['onPlace', 0, addMult((c) => (c.placed === 3 ? 3 : 0))],
   ['onClear', 1, addChips((c) => Math.min(8, c.combo) * 8)],
   ['onPlace', 2, multiply((c) => (c.r.turn % 4 === 3 ? 2.5 : 1))],
@@ -166,9 +167,9 @@ const entries: [Hook, number, Effect?, StageEffect?][] = [
     },
   ],
   ['onCellScored', 1, addChips((c) => c.indices.filter((i) => edgeCount(c.r, i) > 0).length * 5)],
-  ['onPlace', 3, multiply((c) => (c.r.relics.length >= 4 ? 2.2 : 1))],
+  ['onPlace', 3, multiply((c) => (c.r.relics.length >= 4 ? 1.3 : 1))],
   ['onClear', 3, multiply((c) => (c.r.tray.filter(Boolean).length === 1 ? 3 : 1))],
-  ['onClear', 2, addMult((c) => c.lines.length * ((c.r.round % 3) + 2))],
+  ['onClear', 2, addMult((c) => c.lines.length * (c.r.round % 3 === 0 ? 1 : 2))],
   ['onPlace', 2, addChips((c) => c.placed * ((c.r.round % 3) + 2))],
   [
     'onPlace',
@@ -222,7 +223,7 @@ const entries: [Hook, number, Effect?, StageEffect?][] = [
     },
   ],
   ['onPlace', 1, addMult((c) => (c.r.deck.length <= 16 ? 4 : 0))],
-  ['onClear', 2, multiply((c) => (c.r.lastElement >= 0 && c.tile.element !== c.r.lastElement ? 1.6 : 1))],
+  ['onClear', 2, multiply((c) => (c.r.lastElement >= 0 && c.tile.element !== c.r.lastElement ? 1.45 : 1))],
   ['onPlace', 0, addChips((c) => (c.r.turn === 0 ? 40 : 0) + (c.r.steps === 1 ? 80 : 0))],
   ['onClear', 2, addMult((c) => Math.min(6, c.r.bottles))],
   ['onClear', 2, addChips((c) => (c.indices.length - new Set(c.indices).size) * 50)],
@@ -273,21 +274,21 @@ const entries: [Hook, number, Effect?, StageEffect?][] = [
       r.peakGold = Math.max(r.gold, r.peakGold)
     },
   ],
-  ['onClear', 3, addChips((c) => 16 * (4 - c.r.tray.filter(Boolean).length))],
+  ['onClear', 3, addChips((c) => 12 * (4 - c.r.tray.filter(Boolean).length))],
   [
     'onRoundStart',
     3,
     undefined,
     (r) => {
-      r.steps = Math.max(1, r.steps - 2)
+      r.steps = Math.max(1, r.steps - 3)
     },
   ],
-  ['passive', 3],
+  ['onClear', 3, addMult(c => c.pure.length)],
   ['passive', 3],
   [
     'onRoundStart',
     3,
-    undefined,
+    addChips(c => Math.min(48, 18 * c.r.board.filter(g => g?.element === 4).length)),
     (r) => {
       if (r.items.length < 2) r.items.push('bomb')
     },

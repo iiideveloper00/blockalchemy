@@ -12,6 +12,8 @@
     "qa:loop": "tsx scripts/loop-qa.ts",
     "test": "vitest run",
     "sim": "tsx scripts/sim.ts",
+    "sim:matrix": "tsx scripts/balance.ts",
+    "qa:bugbash": "tsx scripts/bugbash-qa.ts",
     "fuzz": "tsx scripts/fuzz.ts",
     "trials": "tsx scripts/trials.ts",
     "monkey": "tsx scripts/monkey.ts",
