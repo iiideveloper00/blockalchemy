@@ -46,3 +46,11 @@ npm.cmd run dev -- --host 127.0.0.1
 ```
 
 `npm.cmd run qa:leaderboard` 會自行產生啟用與停用兩份本機建置，使用專案固定 Chrome profile 驗證排行與停用版的網路請求。重啟本機測試伺服器會清空記憶體排行。
+
+## 函式原始碼與打包
+
+排行函式的 TypeScript 入口在 `src/server/leaderboardEntry.ts`。Vercel 從 `api/leaderboard.js` 載入由 esbuild 產生的單檔 Node ESM 函式。它在執行時讀取 Redis 環境變數。修改排行函式或共同核心後，執行 `npm.cmd run api`，將產物與來源一併納入版本控制。
+
+- `npm.cmd run build` 會重新產生函式。
+- `npm.cmd test` 會逐位元組比對現有函式與重新打包結果，並掃描啟用及停用版前端產物中的測試憑證。
+- `npm.cmd run qa:api` 由純 Node 直接匯入 `api/leaderboard.js`，驗證停用回傳 503 JSON 及啟用時使用本機假 Redis 完成一次有效提交與查詢，也檢查打包時的測試憑證是否出現在產物。

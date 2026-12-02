@@ -255,3 +255,15 @@ runtime: nodejs26.x
 - [ ] 不 commit／push／部署，不執行 `vercel` 指令。
 
 ### R22c 完成回報（由 Codex 填寫）
+
+- 將 TypeScript 入口移到 `src/server/leaderboardEntry.ts`。使用專案鎖定的 esbuild 0.28.2 打包為 Node ESM，部署目錄只有 `api/leaderboard.js`（66,369 bytes），唯一的 import 是 Node 內建的 `node:crypto`。原本的同名 TypeScript 入口已移出部署目錄。
+- `npm.cmd run api` 和 `npm.cmd run build` 會產生同一份 JS。產物在工作區，供監督者與來源一併納入版本控制。`npm.cmd test` 開始前逐位元組比對重新打包結果。實測刻意修改產物會失敗並提示重跑 `npm.cmd run api`，還原後通過。
+- `npm.cmd run qa:api` 以純 Node v24.19.0 直接匯入部署產物。停用 GET 回 503 JSON。啟用時，本機假 Upstash REST 處理限流、儲存和讀取，POST 與 GET 均回 200，查得 147 分、第 1 名。
+- 函式於執行時讀取 `process.env`。以兩組假 Redis URL 和 token 重新打包後，位元組完全相同，產物沒有假 URL、主機名或 token。前端兩種建置也由既有測試重新掃描。
+- 本輪驗證範圍為本機 Node 與固定持久 Chrome profile。正式站的 Node 26 啟動驗收交由監督者在重新部署後執行。遊戲規則版本維持 3。
+
+| 驗收項目 | 結果 |
+| --- | --- |
+| `npm.cmd run typecheck`、`npm.cmd test`、`npm.cmd run build` | 通過。20 個測試檔、637 個測試 |
+| 初始 JS gzip | 停用版 67,586 bytes，啟用版 67,744 bytes，均低於 70 KB |
+| `npm.cmd run qa:leaderboard` | 通過。每日 147 分、週榜 2,986 分，離線補送一次。12 組窄版檢查結果為 0。停用版 API 請求、排行分包請求與主控台錯誤均為 0。Chrome 使用 worker-1 並以 `context.close()` 關閉 |

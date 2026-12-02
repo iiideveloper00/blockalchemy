@@ -181,6 +181,8 @@ npm.cmd run dev
 | `npm.cmd run qa:navigation` | 用瀏覽器返回鍵逐層操作，清除分頁後斷網重開，驗證四種模式實際落子 |
 | `npm.cmd run qa:alchemists` | 建置後以固定 Chrome profile 實走新角色第 1 層，驗證續玩、匯出圖卡與影片及雙語 360×640 版面 |
 | `npm.cmd run dev:leaderboard` | 在本機 4388 埠啟動記憶體版 Redis REST 與排行 API |
+| `npm.cmd run api` | 重新產生 Vercel 排行函式的單檔 Node ESM 產物 `api/leaderboard.js` |
+| `npm.cmd run qa:api` | 用純 Node 匯入函式，驗證停用的 503、啟用的提交與查詢及打包憑證掃描 |
 | `npm.cmd run qa:leaderboard` | 自行產生啟用與停用建置，實玩每日與每週挑戰，驗證角標、離線補送、窄版及停用版零 API 請求 |
 | `npm.cmd run qa:workshop` | 建置後用固定 worker-2 驗證使魔、佈置、明信片與雙語窄版，重拍 R18 截圖 |
 | `node --import tsx scripts/workshop-visual-qa.ts` | 建置後用固定 worker-2 查驗 R18b 的使魔尺寸、30 件剪影、雙語排版並重拍截圖。用 `--before` 可讀取 `.qa/r18b-before` 中的前版正式建置 |

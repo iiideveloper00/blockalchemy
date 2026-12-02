@@ -1,4 +1,4 @@
-import { fromEnv } from '../src/server/leaderboard'
+import { fromEnv } from './leaderboard'
 
 const handle = fromEnv(process.env)
 
