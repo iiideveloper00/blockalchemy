@@ -7,7 +7,7 @@ import { relics } from './relics'
 import { shapes } from './shapes'
 import type { Trial } from './modes'
 import { replayTrial } from './modes'
-import { cleanName, decodeChallenge } from './challenge'
+import { cleanName, decodeChallenge, maxRankActions } from './challenge'
 import { validWorkshop } from './workshop'
 
 export type Store = { getItem(key: string): string | null; setItem(key: string, value: string): void }
@@ -240,6 +240,10 @@ function inspect(raw: string, day: string, trialAt: (id: number) => Trial | unde
   }
   for (const r of [s.run, s.undo]) {
     if (r?.opponent && !validLink(r.opponent)) delete r.opponent
+    if (r?.ranking && (!['daily', 'weekly'].includes(r.ranking.board) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(r.ranking.key) || !Array.isArray(r.ranking.actions) ||
+      r.ranking.actions.length > maxRankActions + 1 || r.ranking.actions.some(action => !nat(action) || action > 0xfffffff)))
+      delete r.ranking
     if (r?.deal && (!nat(r.deal.version) || !nat(r.deal.draw) || !r.deal.scores ||
       !Object.entries(r.deal.scores).every(([k,v]) => String(Number(k)) === k && nat(Number(k)) && nat(v)))) delete r.deal
   }

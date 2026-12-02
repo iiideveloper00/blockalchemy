@@ -17,7 +17,7 @@ export async function prepareAction(a: string) {
   const needs: Promise<unknown>[] = []
   if (['new', 'replace', 'codex', 'decorateWorkshop', 'opponents', 'restoreBackup'].includes(a)) needs.push(loadNewAlchemists())
   if (a === 'festival') needs.push(loadFestivalView())
-  if (['new', 'daily', 'replace', 'resume', 'learn', 'zen', 'openTrial', 'trialReset','acceptDuel'].includes(a)) needs.push(loadJourney())
+  if (['new', 'daily', 'replace', 'resume', 'learn', 'zen', 'openTrial', 'trialReset', 'acceptDuel', 'rankWeekPlay', 'rankWeekConfirm'].includes(a)) needs.push(loadJourney())
   if ((a === 'settings' || a === 'stats') && !preferences) needs.push(import('./ui/preferences').then(module => { preferences = module }))
   if (['road', 'looks', 'weekly', 'runWeek', 'stamp', 'titles', 'wearLook'].includes(a)) needs.push(loadProgression())
   if (['codex', 'awards', 'tasks', 'wearLook'].includes(a)) needs.push(loadCollection())

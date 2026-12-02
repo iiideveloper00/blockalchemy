@@ -18,6 +18,7 @@ import {
 import { earnBond, equipFurnishing } from './core/workshop'
 import { claimStar, earnLight, equipLook, equipped, hasLook, source, starts } from './core/progression'
 import { mutations, weekly } from './core/calendar'
+import { recordRank, RankOp, type BoardKind } from './core/ranking'
 import { skyEvents } from './i18n/progression'
 import { chapters } from './i18n/modes'
 import { installArt } from './ui/installArt'
@@ -82,6 +83,41 @@ import { btn, fmt, set, tr, txt, lng, ib, type Screen } from './ui/common'
 import { journey, progression, collection, modes, preferences, prepareAction } from './screenModules'
 
 let welcome = false
+let ranks: typeof import('./ui/leaderboard') | undefined
+let rankParent: Screen = 'home'
+function refreshRanks() {
+  if (!ranks) return
+  if (screen === 'home') {
+    ranks.mountHome(screenEl)
+  } else if (screen === 'end' && save.run) {
+    ranks.mountResult(screenEl, save.run, reduced())
+  } else if (screen === 'leaderboard') {
+    const html = ranks.boardView()
+    if (!html) return go(rankParent)
+    const scroll = screenEl.querySelector('.rank-board')?.scrollTop ?? 0
+    const focus = (document.activeElement as HTMLElement)?.dataset.act
+    screenEl.innerHTML = html
+    screenEl.querySelector('.rank-board')!.scrollTop = scroll
+    if (focus) screenEl.querySelector<HTMLElement>('[data-act="' + focus + '"]')?.focus({ preventScroll: true })
+  }
+  const week = overlay.querySelector('[data-weekly-entry] .sheetbody')
+  const actions = ranks.weekActions()
+  week?.querySelector('.rank-week-actions')?.remove()
+  if (actions) week?.insertAdjacentHTML('beforeend', '<div class="rank-week-actions">' + actions + '</div>')
+}
+async function loadRanks(kind?: BoardKind) {
+  if (!__RANK_ENABLED__) return
+  try {
+    const module = await import('./ui/leaderboard')
+    if (!ranks) {
+      ranks = module
+      ranks.watch(refreshRanks)
+    }
+    if (kind) void ranks.probe(kind)
+    return ranks
+  } catch { return }
+}
+
 let feast: Schedule | undefined
 let feastTab: FestivalTab = 'overview'
 const regularChapter = (id = 0) => id < 90 ? Math.floor(id / 10) : 0
@@ -213,6 +249,7 @@ function navigateBack() {
   } else if (screen === 'familiars') go('workshop')
   else if (screen === 'trial') action('trials',0)
   else if (screen === 'road') go(roadParent)
+  else if (screen === 'leaderboard') go(rankParent)
   else if (screen === 'end') endSession()
   else go('home')
 }
@@ -388,6 +425,9 @@ function drawUI() {
     case 'opponents':
       html = historyView(save)
       break
+    case 'leaderboard':
+      html = ranks?.boardView() ?? ''
+      break
     case 'road':
       displayedSeason = p.sky.season
       html = progression.starPath(p, starFocus, received, roadParent === 'looks' ? 'back' : 'home')
@@ -463,6 +503,11 @@ function drawUI() {
   }
   const focusedOption = screen === 'settings' && document.activeElement?.closest<HTMLButtonElement>('button.pref')?.dataset.act
   screenEl.innerHTML = html
+  if (screen === 'home') ranks?.mountHome(screenEl)
+  if (__RANK_ENABLED__ && screen === 'end' && r?.ranking && !r.endless) {
+    ranks?.mountResult(screenEl, r, reduced())
+    void loadRanks().then(module => module?.finish(r))
+  }
   const surface = ['play', 'tutorial', 'zen'].includes(screen) || (screen === 'trial' && r?.phase === 'play') ? 'board'
     : ['clear', 'end', 'trial'].includes(screen) ? 'outcome' : 'other'
   companions?.mountFamiliar(screenEl, save, surface)
@@ -679,13 +724,25 @@ function begin(dailyDate = dayKey(), opening: 'map' | 'quick' | 'departure' = 'm
     ? activeAt(schedules,Date.parse(dailyDate + 'T00:00:00+08:00')) : currentFestival(now))
   resetRun(newRun(seed, alchemists[hero], heat, daily ? dailyDate : '', poolFor(p), p.stats.runs === 0, weekly(daily ? dailyDate : dayKey()), recipe))
   if (opening === 'departure') save.visits.awaitingFirstMap = true
-  if (opening !== 'map') chooseNode(save.run!, save.run!.route.rows[0].indexOf('small'))
+  if (__RANK_ENABLED__ && daily) save.run!.ranking = { board: 'daily', key: dailyDate, actions: [] }
+  if (opening !== 'map') {
+    const col = save.run!.route.rows[0].indexOf('small')
+    if (chooseNode(save.run!, col)) recordRank(save.run!, RankOp.Node, col)
+  }
   track()
   if (opening === 'departure') {
     synth.play('win')
     go('departure')
     setTimeout(() => { if (screen === 'departure') phase() }, 1500)
   } else phase()
+}
+function beginRankWeek(retryKey?: string) {
+  const run = ranks?.startWeek(retryKey)
+  if (!run) return
+  daily = false
+  resetRun(run)
+  track()
+  phase()
 }
 function resetRun(r: Run) {
   archiveReplay()
@@ -768,6 +825,10 @@ function undo() {
   save.profile.workshop.owned = current.workshop.owned
   if (r.endless) save.sandEarned -= Math.max(0, (r.paidStageDust ?? 0) - (old.paidStageDust ?? 0))
   save.run = old
+  if (r.ranking) {
+    old.ranking = r.ranking
+    recordRank(old, RankOp.Undo)
+  }
   save.prior = metrics(old)
   save.awarded = old.endless
   if (!save.awarded) save.sandEarned = 0
@@ -870,6 +931,7 @@ function relicInfo(i: number) {
 function targeted(i: number) {
   const r = getRun()!
   if (useItem(r, aim, i, Date.now())) {
+    recordRank(r, RankOp.Potion, aim, i)
     journey.pulsePotion(screenEl, aim, save.profile.settings.speed)
     invalidateUndo()
     aim = -1
@@ -888,6 +950,7 @@ function purchase(target?: number) {
     notify(tr('unavailable'))
     return
   }
+  recordRank(r, RankOp.Buy, shopIndex, target)
   invalidateUndo()
   synth.play('coin')
   track()
@@ -1325,6 +1388,36 @@ function action(a: string, n: number) {
     case 'stamp': {
       const m = a === 'stamp' ? mutations[n] : a === 'runWeek' ? r?.mutation : weekly()
       if (m) sheet(skyEvents[m][lng], progression.eventDetail(p, m), '', 'star')
+      if (__RANK_ENABLED__ && a === 'weekly') {
+        overlay.querySelector('.sheet')?.setAttribute('data-weekly-entry', '')
+        refreshRanks()
+        void loadRanks('weekly').then(refreshRanks)
+      }
+      break
+    }
+    case 'rankDaily':
+    case 'rankWeekly':
+      if (ranks?.open(a === 'rankDaily' ? 'daily' : 'weekly', screen === 'end' ? r ?? undefined : undefined)) {
+        rankParent = screen
+        go('leaderboard')
+      }
+      break
+    case 'rankWeekPlay':
+      if (!ranks?.weekActions()) break
+      if (save.run) sheet(tr('newRun'), '<p>' + tr('discard') + '</p>',
+        btn('rankWeekConfirm', tr('confirm'), 'primary') + btn('close', tr('cancel'), 'textbtn'))
+      else beginRankWeek()
+      break
+    case 'rankWeekConfirm':
+      beginRankWeek()
+      break
+    case 'rankShuffle':
+      ranks?.shuffle(rankParent === 'end' ? save.run ?? undefined : undefined)
+      break
+    case 'rankMe': {
+      const row = screenEl.querySelector<HTMLElement>('.rank-own')
+      row?.scrollIntoView({ block: 'center', behavior: reduced() ? 'instant' : 'smooth' })
+      row?.focus({ preventScroll: true })
       break
     }
     case 'starHelp':
@@ -1497,7 +1590,20 @@ function action(a: string, n: number) {
     case 'new':
       launch(false)
       break
-    case 'daily':
+    case 'daily': {
+      if (__RANK_ENABLED__) {
+        void loadRanks('daily')
+        const actions = ranks?.dailyActions()
+        if (screen === 'home' && actions) {
+          sheet(tr('daily'), '', actions, 'calendar')
+          break
+        }
+      }
+      launch(true)
+      break
+    }
+    case 'rankDailyPlay':
+      close()
       launch(true)
       break
     case 'replace':
@@ -1815,6 +1921,7 @@ function action(a: string, n: number) {
       break
     case 'travel':
       if (r && chooseNode(r, n)) {
+        recordRank(r, RankOp.Node, n)
         invalidateUndo()
         track()
         phase()
@@ -1831,6 +1938,7 @@ function action(a: string, n: number) {
             .join(''),
         )
       } else if (collect(r, n)) {
+        recordRank(r, RankOp.Gift, n + 1)
         synth.play('coin')
         track()
         phase()
@@ -1838,6 +1946,7 @@ function action(a: string, n: number) {
       break
     case 'swapGift':
       if (r && collect(r, pendingGift, n)) {
+        recordRank(r, RankOp.Gift, pendingGift + 1, n)
         synth.play('coin')
         track()
         phase()
@@ -1845,6 +1954,7 @@ function action(a: string, n: number) {
       break
     case 'bargain':
       if (r && journey.eventChoice(r, n)) {
+        recordRank(r, RankOp.Event, n)
         track()
         phase()
       }
@@ -1867,6 +1977,7 @@ function action(a: string, n: number) {
     case 'cutSecond':
     case 'etchTarget':
       if (r && camp(r, a === 'cutSecond' ? [firstCut, n] : [n])) {
+        recordRank(r, RankOp.Camp, a === 'cutSecond' ? firstCut : n, a === 'cutSecond' ? n : undefined)
         synth.play('clear')
         track()
         phase()
@@ -1938,7 +2049,7 @@ function action(a: string, n: number) {
       drawUI()
       break
     case 'rotate':
-      rotate(r!, n)
+      if (rotate(r!, n)) recordRank(r!, RankOp.Rotate, n)
       normalizeMist(r!)
       if (screen !== 'tutorial') track()
       close()
@@ -1954,6 +2065,7 @@ function action(a: string, n: number) {
       break
     case 'giveUp':
       if (r && !anyMove(r)) {
+        recordRank(r, RankOp.GiveUp)
         r.phase = 'lost'
         r.endReason = 'full'
         track()
@@ -1965,6 +2077,7 @@ function action(a: string, n: number) {
       break
     case 'reroll':
       if (rollShop(r!)) {
+        recordRank(r!, RankOp.Reroll)
         invalidateUndo()
         track()
         drawUI()
@@ -1988,7 +2101,7 @@ function action(a: string, n: number) {
       )
       break
     case 'confirmSell':
-      sell(r!, n)
+      if (sell(r!, n)) recordRank(r!, RankOp.Sell, n)
       invalidateUndo()
       track()
       close()
@@ -2001,7 +2114,8 @@ function action(a: string, n: number) {
     case 'endless': {
       const from = Math.floor(r!.round / 3)
       if (a === 'endless') r!.previousEndless = { ...p.endless }
-      advance(r!)
+      if (advance(r!) && a !== 'endless') recordRank(r!, RankOp.Next)
+      if (a === 'endless') delete r!.ranking
       invalidateUndo()
       track()
       if (Math.floor(r!.round / 3) > from) cut({ kind: 'voyage', from: from % 8 }, phase)
@@ -2009,6 +2123,20 @@ function action(a: string, n: number) {
       break
     }
     case 'retry':
+      if (r?.ranking?.board === 'weekly') {
+        if (!__RANK_ENABLED__) {
+          const run = newRun(r.seed, r.hero, r.heat, '', r.pool, false, r.mutation, r.festival)
+          run.ranking = { ...r.ranking, actions: [] }
+          resetRun(run)
+          track()
+          phase()
+          break
+        }
+        void loadRanks().then(module => {
+          if (module && screen === 'end' && save.run === r) beginRankWeek(r.ranking!.key)
+        })
+        break
+      }
       hero = alchemists.indexOf(r!.hero)
       heat = r!.heat
       daily = !!r!.daily
@@ -2196,8 +2324,13 @@ function dropAt(index: number, x: number, y: number) {
   const previousLegend = r.replay?.legend
   const res = place(r, index, x, y, tut ? undefined : Date.now())
   if (!res) return false
+  if (!tut) recordRank(r, RankOp.Place, index * 64 + y * 8 + x)
   const grew = !tut && earnBond(save.profile.workshop, res.removed.length, moveTime)
-  companions?.playReaction(x, y, boardWidth(r), res.lines.length, r.combo, grew)
+  companions?.playReaction(x, y, boardWidth(r), res.lines.length, r.combo, grew, {
+    bloom: !!res.blooms?.length,
+    blast: res.blast !== undefined,
+    armed: r.hero === 'sapper' && oldFuse < fuseLength && r.fuse === fuseLength,
+  })
   if (feather >= 0 && !r.items.includes('phoenix'))
     journey.pulsePotion(screenEl, feather, save.profile.settings.speed)
   for (const i of res.drop) before[i] = { ...t, piece: t.id, born: r.turn - 1 }
@@ -2627,6 +2760,7 @@ function rollover() {
         visit(save)
         persist()
         if (screen === 'home' || screen === 'tasks' || screen === 'road' || screen === 'looks') drawUI()
+        if (ranks) void ranks.probe()
       }
       rollover()
     },
@@ -2669,3 +2803,8 @@ scheduleTick()
 window.addEventListener('hashchange', openFragment)
 if (location.hash.startsWith('#c=')) openFragment()
 else { syncHistory(); if (!showHeroReveal()) maybeInstall() }
+if (__RANK_ENABLED__) {
+  try {
+    if (localStorage.getItem('blockalchemy-rank')) void loadRanks()
+  } catch { /* private storage may be unavailable */ }
+}

@@ -7,6 +7,8 @@
     "dev": "vite --host 0.0.0.0",
     "fonts": "tsx scripts/fonts.ts",
     "qa:fonts": "tsx scripts/fonts-qa.ts",
+    "qa:leaderboard": "tsx scripts/leaderboard-qa.ts",
+    "dev:leaderboard": "tsx scripts/leaderboard-server.ts",
     "build": "node scripts/icons.mjs && tsx scripts/social-card.ts && tsc --noEmit && vite build && node scripts/precache.mjs && tsx scripts/verify-social.ts",
     "qa:social": "tsx scripts/verify-social.ts",
     "qa:store": "tsx scripts/store-qa.ts",

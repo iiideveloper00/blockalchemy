@@ -139,6 +139,7 @@ export type Run = {
   blastHands?: number
   festival?: import('./events/festival').EventRule
   deal?: { version: number; draw: number; scores: Record<number, number>; opening?: number }
+  ranking?: { board: 'daily' | 'weekly'; key: string; actions: number[] }
   opponent?: string
   ending?: 'first' | 'short'
   replay?: import('./replay').ReplayLog

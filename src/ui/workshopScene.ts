@@ -168,10 +168,15 @@ export function pet() {
   lastClick = (lastClick + 1 + Math.floor(Math.random() * (clicks.length - 1))) % clicks.length
   react(clicks[lastClick])
 }
-export function playReaction(x: number, y: number, width: number, lines: number, combo: number, grew: boolean) {
+export function playReaction(x: number, y: number, width: number, lines: number, combo: number, grew: boolean,
+  hero?: { bloom: boolean; blast: boolean; armed: boolean }) {
   clearTimeout(reactionTimer)
   activity()
   pendingGrowth ||= grew
+  const familiar = activeSave?.profile.workshop.familiar
+  const special = familiar === 0 && hero?.bloom ? 'sniff' : familiar === 1 && hero?.blast ? 'bristle'
+    : familiar === 2 && hero?.armed ? 'kindle' : undefined
+  if (special) return react(special, 1650)
   show('place', [Math.sign(x - (width - 1) / 2) * 1.6, Math.sign(y - (width - 1) / 2)])
   reactionTimer = setTimeout(() => {
     if (lines) react(combo >= 3 ? 'combo' : 'cheer', pendingGrowth ? 420 : 1650)

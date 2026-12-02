@@ -9,11 +9,11 @@ const reading = new Set(['modeInfo', 'weekly', 'feastMilestone', 'feastDaily', '
 const home = new Set(['home', 'welcome', 'festival-home', 'festival-resume', 'festival-preview'])
 const exclusion = (id: string) => home.has(id) ? 'Core navigation' : reading.has(id) || id === 'stats' ? 'Optional reading' : ''
 
-export function textReport(after: ScreenText[]) {
+export function textReport(after: ScreenText[], round = 'r20') {
   const before: ScreenText[] = JSON.parse(readFileSync('docs/audit/r20-text-before.json','utf8'))
   const screenshots = new Set([...home, 'stats', 'pause'])
   const misses: string[] = []
-  const lines = ['# R20b — Visible text at 390 × 844', '',
+  const lines = ['# ' + (round === 'r20' ? 'R20b' : round.toUpperCase()) + ' — Visible text at 390 × 844', '',
     'An asterisk marks an R20 reduction target that still has a 40% requirement. R20b exempts core home navigation and records without adding new targets.']
   for (const lang of ['zh', 'en']) {
     const original = before.filter(row=>row.lang===lang)
@@ -36,8 +36,8 @@ export function textReport(after: ScreenText[]) {
     }
   }
   lines.push('')
-  writeFileSync('docs/audit/r20-text-ranking.md',lines.join('\n'))
-  for (const id of screenshots) {
+  writeFileSync('docs/audit/'+round+'-text-ranking.md',lines.join('\n'))
+  for (const id of round === 'r20' ? screenshots : []) {
     for (const stage of ['before','after']) {
       const from = '.qa/r20-text/text-' + stage + '/' + id + '.png'
       const to = 'docs/screenshots/r20-' + stage + '-' + id + '.png'

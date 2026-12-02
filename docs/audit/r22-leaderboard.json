@@ -1,0 +1,25 @@
+{
+  "dailyScore": 147,
+  "weeklyScore": 2986,
+  "firstRank": "#1",
+  "offlineScore": 147,
+  "offlineRetries": 1,
+  "replayMs": 0.53,
+  "layouts": [
+    "zh-home",
+    "zh-result",
+    "zh-daily-board",
+    "zh-weekly-entry",
+    "zh-weekly-board",
+    "en-home",
+    "en-result",
+    "en-daily-board",
+    "en-weekly-entry",
+    "en-weekly-board"
+  ],
+  "findings": 0,
+  "appConsoleErrors": 0,
+  "expected503": 1,
+  "cachedFiles": 115,
+  "cachedApi": 0
+}

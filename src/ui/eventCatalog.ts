@@ -1,11 +1,11 @@
 import { activeAt, phaseAt, type Lexicon, type Program, type Schedule } from '../core/events/festival'
 import type { Attempt, Trial } from '../core/modes'
+import { schedules } from '../core/eventSchedules'
+export { schedules } from '../core/eventSchedules'
 
-const manifests = import.meta.glob<Schedule>('../core/events/*/schedule.json', { eager: true, import: 'default' })
 const lexicons = import.meta.glob<Lexicon>('../i18n/events/*.json', { eager: true, import: 'default' })
 const programs = import.meta.glob<Program>('../core/events/*/program.json', { import: 'default' })
 const puzzles = import.meta.glob<Trial[]>('../core/events/*/trials.json', { import: 'default' })
-export const schedules = Object.values(manifests).sort((a,b) => Date.parse(b.start) - Date.parse(a.start))
 export const wordsFor = (e: Schedule) => lexicons['../i18n/events/' + e.slug + '.json']
 export const asset = (e: Schedule, name: string | number) => '/events/' + e.slug + '/' + name + '.svg'
 export const scheduleForTrial = (id: number) => schedules.find(e => id >= e.firstTrial && id < e.firstTrial + e.trialCount)

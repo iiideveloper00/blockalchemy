@@ -1,0 +1,80 @@
+.daily-card:has(.rank-home-badge) { position: relative; }
+.rank-home-badge {
+  position: absolute;
+  inset: 2px 3px auto auto;
+  padding: 0 4px;
+  border-radius: 8px;
+  border: 1px solid #b89050;
+  color: #382819;
+  background: #f2d18b;
+  font: 700 calc(10px * var(--text-scale, 1))/calc(15px * var(--text-scale, 1)) var(--digits);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.rank-result-link {
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffdf99;
+  background: #223945;
+  border: 1px solid #957e52;
+  border-radius: 12px;
+}
+.rank-result, .rank-week-actions { display: flex; align-items: center; gap: 8px; }
+.rank-result { margin: 0; }
+.rank-result-link { flex: 1; gap: 8px; padding: 3px 10px; }
+.rank-number { font-size: 1.55rem; font-variant-numeric: tabular-nums; }
+.rank-ring {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: .71rem;
+  font-weight: 700;
+  background: conic-gradient(#e5be70 0 var(--percent), #64717a var(--percent));
+}
+.rank-ring::before { content: ''; position: absolute; inset: 3px; border-radius: inherit; background: #172a35; z-index: -1; }
+.rank-cloud { display: grid; place-items: center; color: #d3bf91; }
+.rank-medal { display: inline-flex; color: #ffcf75; }
+.rank-medal-2 { color: #d5e6ef; }
+.rank-medal-3 { color: #efae82; }
+.rank-week-actions { margin-top: 8px; }
+.rank-week-play { flex: 1; min-width: 44px; }
+.rank-week-link { flex-shrink: 0; }
+.rank-header { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; text-align: center; }
+.rank-header h2 { margin: 0; font-size: 1.2rem; }
+.rank-board {
+  min-height: 0;
+  overflow: auto;
+  flex: 1;
+  padding: 8px 4px 18px;
+}
+.rank-caption, .rank-identity { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 10px; }
+.rank-caption { color: #e5c88e; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.rank-caption > span { display: flex; align-items: center; gap: 5px; }
+.rank-identity { background: #263646; border-radius: 13px; margin-bottom: 8px; }
+.rank-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.rank-entry {
+  display: grid;
+  grid-template-columns: minmax(40px, auto) 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 4px 8px;
+  border-radius: 11px;
+  background: #1b2b36;
+  border: 1px solid #52636a;
+}
+.rank-entry.rank-own { background: #3d412e; border-color: #e3bd73; }
+.rank-place { display: flex; align-items: center; gap: 2px; font-size: .84rem; }
+.rank-place .rank-medal svg { width: 16px; }
+.rank-avatar { display: grid; place-items: center; }
+.rank-avatar svg { max-width: 38px; max-height: 38px; }
+.rank-name { overflow-wrap: anywhere; font-size: .9rem; }
+.rank-score { font-size: .87rem; font-variant-numeric: tabular-nums; text-align: right; }
+.rank-empty { display: grid; justify-items: center; gap: 10px; padding: 24px; color: #e5c88e; }

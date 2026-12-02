@@ -10,6 +10,10 @@ export function weekly(day = dayKey()): Mutation {
   const week = Math.floor((ordinal(day) - firstMonday) / 7)
   return mutations[((week % mutations.length) + mutations.length) % mutations.length]
 }
+export function weekKey(day = dayKey()) {
+  const elapsed = ordinal(day) - firstMonday
+  return new Date((firstMonday + 7 * Math.floor(elapsed / 7)) * dayMs).toISOString().slice(0, 10)
+}
 export function seasonDate(day = dayKey()) {
   const elapsed = Math.max(0, ordinal(day) - launch)
   return { season: Math.floor(elapsed / 30), daysLeft: 30 - (elapsed % 30) }

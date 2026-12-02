@@ -16,7 +16,7 @@ import { trialCatalog } from '../src/core/trialCatalog'
 
 const preset = process.argv.slice(2).at(-1)
 const before = preset === 'before'
-const fontAudit = preset === 'r19' || preset === 'r20-layout' || preset === 'r20b-layout'
+const fontAudit = preset === 'r19' || preset === 'r20-layout' || preset === 'r20b-layout' || preset === 'r22-layout'
 const access = ({
   'left-large': {leftHand:true,largeText:true},
   contrast: {highContrast:true},
@@ -389,8 +389,9 @@ try {
     assert.deepEqual(errors,[])
     if (textAudit) {
       const ranked = density.sort((a,b) => a.lang.localeCompare(b.lang) || b.count - a.count || a.id.localeCompare(b.id))
-      writeFileSync(folder+'/r20-'+preset+'.json', JSON.stringify(ranked, null, 2)+'\n')
-      if (!textBefore) textReport(ranked)
+      const round = process.env.QA_ROUND ?? 'r20'
+      writeFileSync(folder+'/'+round+'-'+preset+'.json', JSON.stringify(ranked, null, 2)+'\n')
+      if (!textBefore) textReport(ranked, round)
       console.log(ranked.length + ' screen states, zero console errors.')
     } else {
       writeFileSync(folder+'/'+stage+'.json',JSON.stringify(entries)+'\n')

@@ -50,6 +50,9 @@
 [data-mood="pounce"] .familiar-motion { animation: familiar-jump 520ms ease-out; }
 [data-mood="flutter"] .familiar-motion { animation: familiar-flutter 560ms ease-in-out; }
 [data-mood="flare"] .familiar-motion { animation: familiar-flare 520ms ease-out; }
+[data-mood="sniff"] .familiar-motion { animation: familiar-sniff 510ms ease-in-out 2; }
+[data-mood="bristle"] .familiar-motion { animation: familiar-bristle 480ms ease-out; }
+[data-mood="kindle"] .familiar-motion { animation: familiar-kindle 620ms ease-out; }
 [data-mood="idle"] .familiar-tail { animation: familiar-tail 2.3s ease-in-out infinite alternate; transform-origin: left bottom; }
 [data-mood="cheer"] .familiar-motion { animation: familiar-hop calc(420ms / var(--familiar-speed)) ease-out 2; }
 [data-mood="win"] .familiar-motion { animation: familiar-hop calc(580ms / var(--familiar-speed)) ease-out 2; }
@@ -68,6 +71,9 @@
 @keyframes familiar-jump { 38% { transform: translateY(-13px) rotate(-20deg); } }
 @keyframes familiar-flutter { 30%, 70% { transform: translateY(-13px) rotate(10deg) scaleX(1.07); } 50% { transform: translateY(-16px) rotate(-9deg); } }
 @keyframes familiar-flare { 40% { transform: translateY(-14px) scale(.9, 1.2); filter: brightness(1.5); } }
+@keyframes familiar-sniff { 45% { transform: translateX(-7px) rotate(-7deg); } }
+@keyframes familiar-bristle { 25% { transform: translateY(-8px) scale(1.14) rotate(-7deg); } 50% { transform: rotate(5deg); } }
+@keyframes familiar-kindle { from { transform: scale(.88); } 55% { transform: scale(1.15); filter: brightness(1.35); } }
 [data-reduced-motion] :is(.workshop-panel *, [data-mood] *) { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   :is(.workshop-panel *, [data-mood] *) { animation: none !important; transition: none !important; }

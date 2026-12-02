@@ -561,7 +561,7 @@ export function evaluate(r: Run, t: Tile, x: number, y: number, commit = false) 
   const lines = roundLines(r).filter((l) => l.every((i) => r.board[i] || drop.includes(i)))
   return calculate(r, t, drop, lines, commit, blastCenter(r, t, x, y))
 }
-export function checkSpace(r: Run, mayUndo = true) {
+export function checkSpace(r: Run, mayUndo = true, checkpoint?: () => void) {
   if (anyMove(r) || canRecoverByTurning(r)) return
   if (r.items.includes('phoenix') && !r.phoenix) {
     r.items.splice(r.items.indexOf('phoenix'), 1)
@@ -571,7 +571,7 @@ export function checkSpace(r: Run, mayUndo = true) {
     normalizeMist(r)
     if (anyMove(r)) return
   }
-  if (!hasRescue(r, mayUndo)) {
+  if (!hasRescue(r, mayUndo, checkpoint)) {
     r.phase = 'lost'
     r.endReason = 'full'
   }
@@ -583,12 +583,13 @@ function canRecoverByTurning(r: Run) {
   return r.tray.some((t, index) => t && visible(r, index) && fitsAfterTurn(r, t))
 }
 // At most two bottles. Try board-changing effects on copies, including a two-bottle rescue.
-function hasRescue(r: Run, mayUndo: boolean): boolean {
+function hasRescue(r: Run, mayUndo: boolean, checkpoint?: () => void): boolean {
   if (canRecoverByTurning(r) || (mayUndo && r.items.includes('sand'))) return true
   for (const [index, item] of r.items.entries()) {
     if (!['redraw', 'pebble', 'hammer', 'bomb', 'chisel', 'turn'].includes(item)) continue
     const targets = item === 'redraw' ? 1 : item === 'pebble' || item === 'turn' ? r.tray.length : 64
     for (let target = 0; target < targets; target++) {
+      checkpoint?.()
       const copy = {
         ...r,
         ...(r.deal ? { deal: { ...r.deal } } : {}),
@@ -596,7 +597,7 @@ function hasRescue(r: Run, mayUndo: boolean): boolean {
         items: [...r.items],
         tray: r.tray.map((t) => t && { ...t }),
       }
-      if (applyItem(copy, index, target) && (anyMove(copy) || hasRescue(copy, false))) return true
+      if (applyItem(copy, index, target) && (anyMove(copy) || hasRescue(copy, false, checkpoint))) return true
     }
   }
   return false
@@ -605,7 +606,7 @@ export function clearStars(score: number, target: number) {
   if (score >= target * 1.5) return 3
   return score >= target * 1.25 ? 2 : 1
 }
-export function resolveRound(r: Run) {
+export function resolveRound(r: Run, checkpoint?: () => void) {
   if (r.phase !== 'play' && r.phase !== 'intro') return
   if (r.score >= r.target) {
     r.clears++
@@ -630,7 +631,7 @@ export function resolveRound(r: Run) {
   } else if (r.steps <= 0) {
     r.phase = 'lost'
     r.endReason = 'steps'
-  } else checkSpace(r)
+  } else checkSpace(r, true, checkpoint)
 }
 /** Commit the shared board, scoring and enchantment rules before the mode deals its next piece. */
 export function layPiece(r: Run, index: number, x: number, y: number) {
@@ -712,7 +713,7 @@ export function layPiece(r: Run, index: number, x: number, y: number) {
   r.last = result
   return result
 }
-export function place(r: Run, index: number, x: number, y: number, at?: number) {
+export function place(r: Run, index: number, x: number, y: number, at?: number, checkpoint?: () => void) {
   const before = at === undefined ? '' : packBoard(r.board, r.hero === 'gardener' ? r.turn : undefined)
   const tile = r.tray[index]
   const result = layPiece(r, index, x, y)
@@ -724,7 +725,7 @@ export function place(r: Run, index: number, x: number, y: number, at?: number) 
   // A completed stage empties the board for the shop. Keep the actual settled gems in the clip.
   const growthTurn = r.hero === 'gardener' ? r.turn : undefined
   const settled = before && r.score >= r.target ? packBoard(r.board, growthTurn) : ''
-  resolveRound(r)
+  resolveRound(r, checkpoint)
   if (at !== undefined && tile) remember(r, {
     at, before, after: settled || packBoard(r.board, growthTurn), tile: gemCode(tile.element, tile.enchant),
     ...(result.blast === undefined ? {} : { blast: result.blast }),
@@ -771,11 +772,11 @@ function applyItem(r: Run, index: number, target: number) {
   normalizeMist(r)
   return true
 }
-export function useItem(r: Run, index: number, target = 0, at?: number) {
+export function useItem(r: Run, index: number, target = 0, at?: number, checkpoint?: () => void) {
   const growthTurn = r.hero === 'gardener' ? r.turn : undefined
   const before = at === undefined ? '' : packBoard(r.board, growthTurn)
   if (!applyItem(r, index, target)) return false
-  checkSpace(r, false)
+  checkSpace(r, false, checkpoint)
   if (at !== undefined) {
     const after = packBoard(r.board, growthTurn)
     if (before !== after) remember(r, { at, before, after, tile: 0, drop: [], removed: [], score: 0 })

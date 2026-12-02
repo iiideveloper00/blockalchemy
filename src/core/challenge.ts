@@ -23,6 +23,7 @@ export type Challenge = {
   total: number
   scores: Record<number, number>
   moves?: number[]
+  actions?: number[]
   reply?: number
   exhibition?: boolean
 }
@@ -91,20 +92,24 @@ function base64(bytes: number[] | Uint8Array) {
 const fullPool = relics.map(r => r.id)
 const same = (a: number[], b: number[]) => a.length === b.length && a.every((v, i) => v === b[i])
 const maxBytes = 1600 // Also fits a single medium-correction QR, including its URL and quiet zone.
+export const maxRankActions = 900
+const maxRankBytes = 5500
 // Tag the rules number on exhibition replies. Older readers accept the packet and see foreign rules.
 const exhibitionTag = 0x100000000
 // Wire format 1: uint16LE length, format, rules, flags, seed, packed recipe, UTF-8 name,
 // total, delta-coded stage numbers and scores, optional trial moves/parent, uint32LE FNV-1a.
 // Lengths and scores use unsigned base-128 integers. Game rules and wire format evolve separately.
+// Format 4 appends the bounded ranked action log before the seal. Sharing still writes formats 1–3.
 export function encodeChallenge(c: Challenge) {
   const wideHero = c.hero >= dailyHeroes.length
-  const extended = wideHero || !!c.festival || c.frame >= 8 || (c.trial ?? 0) >= 90
-  const bytes = [0, 0, wideHero ? 3 : extended ? 2 : 1]
+  const ranked = c.actions !== undefined
+  const extended = ranked || wideHero || !!c.festival || c.frame >= 8 || (c.trial ?? 0) >= 90
+  const bytes = [0, 0, ranked ? 4 : wideHero ? 3 : extended ? 2 : 1]
   put(bytes, c.exhibition && c.reply !== undefined ? exhibitionTag + c.version : c.version)
   const mode = c.trial !== undefined ? 2 : c.daily ? 1 : c.mutation ? 3 : 0
   bytes.push(mode | (+c.firstRun << 2) | (c.moves ? 8 : 0) | (c.reply !== undefined ? 16 : 0))
   put(bytes, c.seed)
-  bytes.push(c.hero | (c.heat << (wideHero ? 4 : 3)), (c.frame & 7) | ((c.opening === undefined ? 3 : c.opening) << 3),
+  bytes.push(c.hero | (c.heat << (wideHero || ranked ? 4 : 3)), (c.frame & 7) | ((c.opening === undefined ? 3 : c.opening) << 3),
     c.mutation ? mutations.indexOf(c.mutation) + 1 : 0)
   if (extended) {
     put(bytes, c.frame)
@@ -130,8 +135,13 @@ export function encodeChallenge(c: Challenge) {
   }
   if (c.moves) bytes.push(c.moves.length, ...c.moves)
   if (c.reply !== undefined) put(bytes, c.reply)
+  if (c.actions) {
+    if (c.actions.length > maxRankActions) invalid()
+    put(bytes, c.actions.length)
+    for (const op of c.actions) put(bytes, op)
+  }
   const size = bytes.length + 4
-  if (size > maxBytes) invalid()
+  if (size > (ranked ? maxRankBytes : maxBytes)) invalid()
   bytes[0] = size & 255
   bytes[1] = size >> 8
   const seal = hash(binary(bytes))
@@ -140,7 +150,7 @@ export function encodeChallenge(c: Challenge) {
 }
 export function decodeChallenge(token: string): Challenge {
   if (token.length < 4) throw new LinkError('shortLink')
-  if (token.length > Math.ceil(maxBytes * 4 / 3) || /[^A-Za-z0-9_-]/.test(token)) invalid()
+  if (token.length > Math.ceil(maxRankBytes * 4 / 3) || /[^A-Za-z0-9_-]/.test(token)) invalid()
   const input = token.replaceAll('-', '+').replaceAll('_', '/')
   const header = atob(input.slice(0, 4))
   const size = header.charCodeAt(0) + header.charCodeAt(1) * 256
@@ -162,11 +172,11 @@ export function decodeChallenge(token: string): Challenge {
     return invalid()
   }
   const format = byte()
-  if (format < 1 || format > 3) invalid()
+  if (format < 1 || format > 4 || size > (format === 4 ? maxRankBytes : maxBytes)) invalid()
   const wireVersion = uint(), flags = byte(), mode = flags & 3, seed = uint(0xffffffff)
   const exhibition = !!(flags & 16) && wireVersion >= exhibitionTag
   const version = exhibition ? wireVersion - exhibitionTag : wireVersion
-  const heroBits = format === 3 ? 4 : 3
+  const heroBits = format >= 3 ? 4 : 3
   const heroHeat = byte(), hero = heroHeat & ((1 << heroBits) - 1), heat = heroHeat >> heroBits
   if (hero >= alchemists.length || (format === 3 && (hero < dailyHeroes.length || mode === 1 || mode === 2))) invalid()
   const appearance = byte(), col = appearance >> 3, sky = byte()
@@ -199,13 +209,14 @@ export function decodeChallenge(token: string): Challenge {
   }
   const moves = flags & 8 ? Array.from({ length: byte() }, byte) : undefined
   const reply = flags & 16 ? uint(0xffffffff) : undefined
+  const actions = format === 4 ? Array.from({ length: uint(maxRankActions) }, () => uint(0xfffffff)) : undefined
   if (pos !== end || !count || sum > total || (version !== 0 && sum !== total)) invalid()
   if (mode === 2 && (seed !== trial || count !== 1 || scores[0] !== total || firstRun || sky || heat || hero || col !== 3)) invalid()
   if (moves && (trial === undefined || moves.length > 80 || moves.some(n => n >= 81))) invalid()
   if (daily && !exhibition && (version === RULES_VERSION || version === 4) &&
     (seed !== hash(daily) || hero !== seed % dailyHeroes.length || heat || firstRun || kind !== 16)) invalid()
   return { ...(festival ? { festival } : {}), ...(exhibition ? { exhibition } : {}), version, seed, hero, heat, daily, mutation, trial, firstRun, opening: col === 3 ? undefined : col,
-    pool, frame, name, total, scores, moves, reply }
+    pool, frame, name, total, scores, moves, reply, ...(actions ? { actions } : {}) }
 }
 
 export function findEntry(book: ChallengeBook, token: string, sent: boolean) {
