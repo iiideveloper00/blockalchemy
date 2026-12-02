@@ -33,7 +33,7 @@ async function printPNG(canvas: HTMLCanvasElement, name: string) {
 }
 
 export async function workshopPostcard(scene: string, title: string, caption: string) {
-  const art = await raster(scene.replace('viewBox=', 'width="1008" height="778" viewBox='), 1008, 778)
+  const art = await raster(scene.replace('viewBox=', 'width="804" height="858" viewBox='), 804, 858)
   const canvas = document.createElement('canvas')
   canvas.width = 1080
   canvas.height = 1350
@@ -43,11 +43,11 @@ export async function workshopPostcard(scene: string, title: string, caption: st
   background.addColorStop(1, '#1b2736')
   c.fillStyle = background
   c.fillRect(0, 0, 1080, 1350)
-  c.drawImage(art, 36, 226)
+  c.drawImage(art, 138, 181)
   c.strokeStyle = '#d1ae78'
   c.lineWidth = 2
   c.strokeRect(20, 20, 1040, 1310)
-  c.strokeRect(36, 226, 1008, 778)
+  c.strokeRect(138, 181, 804, 858)
   c.fillStyle = '#f1ddb4'
   c.font = '600 62px Georgia, "Microsoft JhengHei", serif'
   c.textAlign = 'center'

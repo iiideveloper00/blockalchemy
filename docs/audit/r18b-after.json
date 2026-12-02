@@ -1,0 +1,322 @@
+{
+  "home": {
+    "familiarHeight": 85.64593505859375,
+    "sceneHeight": 387.546875,
+    "ratio": 0.22099503462282788
+  },
+  "pickerArt": [
+    {
+      "width": 122.11636352539062,
+      "height": 101.0465087890625
+    },
+    {
+      "width": 77.55000305175781,
+      "height": 99
+    },
+    {
+      "width": 77.9676513671875,
+      "height": 103.99868774414062
+    }
+  ],
+  "editor": {
+    "stage": 578.59375,
+    "strip": 178.40625,
+    "bottom": 11
+  },
+  "hud": 60,
+  "editorSizes": [
+    {
+      "width": 360,
+      "height": 640,
+      "scene": 412,
+      "keyWidth": 102.65625,
+      "keyHeight": 64,
+      "bottom": 11
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "scene": 578.59375,
+      "keyWidth": 112.65625,
+      "keyHeight": 82.703125,
+      "bottom": 11
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "scene": 649.34375,
+      "keyWidth": 126,
+      "keyHeight": 91.328125,
+      "bottom": 11
+    }
+  ],
+  "silhouettes": [
+    {
+      "id": 0,
+      "name": "黃銅吊燈",
+      "overlap": 1,
+      "fill": 0.3977272727272727
+    },
+    {
+      "id": 1,
+      "name": "月相掛畫",
+      "overlap": 1,
+      "fill": 0.9032380952380953
+    },
+    {
+      "id": 2,
+      "name": "藍晶掛畫",
+      "overlap": 1,
+      "fill": 0.8899229781771502
+    },
+    {
+      "id": 3,
+      "name": "冬至燈籠",
+      "overlap": 1,
+      "fill": 0.528031561461794
+    },
+    {
+      "id": 4,
+      "name": "六角星盤",
+      "overlap": 1,
+      "fill": 0.7861163227016885
+    },
+    {
+      "id": 5,
+      "name": "山月掛畫",
+      "overlap": 1,
+      "fill": 0.8559027777777778
+    },
+    {
+      "id": 6,
+      "name": "水銀鏡",
+      "overlap": 1,
+      "fill": 0.7936507936507936
+    },
+    {
+      "id": 7,
+      "name": "青金吊燈",
+      "overlap": 1,
+      "fill": 0.4064367816091954
+    },
+    {
+      "id": 8,
+      "name": "元宵花燈",
+      "overlap": 1,
+      "fill": 0.5399305555555556
+    },
+    {
+      "id": 9,
+      "name": "晨星掛畫",
+      "overlap": 1,
+      "fill": 0.7682926829268293
+    },
+    {
+      "id": 10,
+      "name": "藥草書架",
+      "overlap": 1,
+      "fill": 0.7209766584766585
+    },
+    {
+      "id": 11,
+      "name": "黃道星象儀",
+      "overlap": 1,
+      "fill": 0.4596729490022173
+    },
+    {
+      "id": 12,
+      "name": "藥水架",
+      "overlap": 1,
+      "fill": 0.592872191011236
+    },
+    {
+      "id": 13,
+      "name": "晶簇層架",
+      "overlap": 1,
+      "fill": 0.532172373081464
+    },
+    {
+      "id": 14,
+      "name": "櫻花盆景",
+      "overlap": 1,
+      "fill": 0.38110795454545454
+    },
+    {
+      "id": 15,
+      "name": "月湖",
+      "overlap": 1,
+      "fill": 0.8837250712250713
+    },
+    {
+      "id": 16,
+      "name": "冬山",
+      "overlap": 1,
+      "fill": 0.854763491005996
+    },
+    {
+      "id": 17,
+      "name": "燈火小鎮",
+      "overlap": 1,
+      "fill": 0.904689608636977
+    },
+    {
+      "id": 18,
+      "name": "櫻花夜景",
+      "overlap": 1,
+      "fill": 0.9122679286494357
+    },
+    {
+      "id": 19,
+      "name": "極光山谷",
+      "overlap": 1,
+      "fill": 0.7901234567901234
+    },
+    {
+      "id": 20,
+      "name": "蕨葉盆栽",
+      "overlap": 1,
+      "fill": 0.49894425675675674
+    },
+    {
+      "id": 21,
+      "name": "星花盆栽",
+      "overlap": 1,
+      "fill": 0.47427591463414637
+    },
+    {
+      "id": 22,
+      "name": "紫織地毯",
+      "overlap": 1,
+      "fill": 0.7077861163227017
+    },
+    {
+      "id": 23,
+      "name": "占星水晶球",
+      "overlap": 1,
+      "fill": 0.5353153153153153
+    },
+    {
+      "id": 24,
+      "name": "潮汐晶簇",
+      "overlap": 1,
+      "fill": 0.5714285714285714
+    },
+    {
+      "id": 25,
+      "name": "晨曦晶簇",
+      "overlap": 1,
+      "fill": 0.5714285714285714
+    },
+    {
+      "id": 26,
+      "name": "翡翠地毯",
+      "overlap": 1,
+      "fill": 0.7077861163227017
+    },
+    {
+      "id": 27,
+      "name": "金盞盆栽",
+      "overlap": 1,
+      "fill": 0.52421875
+    },
+    {
+      "id": 28,
+      "name": "旅人木箱",
+      "overlap": 1,
+      "fill": 0.8987455197132617
+    },
+    {
+      "id": 29,
+      "name": "虹光晶簇",
+      "overlap": 1,
+      "fill": 0.5675675675675675
+    }
+  ],
+  "gzip": {
+    "normal": 69062,
+    "spring": 69733
+  },
+  "layouts": [
+    {
+      "name": "chooser",
+      "lang": "zh",
+      "issues": []
+    },
+    {
+      "name": "chooser-preview",
+      "lang": "zh",
+      "issues": []
+    },
+    {
+      "name": "home",
+      "lang": "zh",
+      "issues": []
+    },
+    {
+      "name": "editor",
+      "lang": "zh",
+      "issues": []
+    },
+    {
+      "name": "picker",
+      "lang": "zh",
+      "issues": []
+    },
+    {
+      "name": "postcard",
+      "lang": "zh",
+      "issues": []
+    },
+    {
+      "name": "collection",
+      "lang": "zh",
+      "issues": []
+    },
+    {
+      "name": "hud",
+      "lang": "zh",
+      "issues": []
+    },
+    {
+      "name": "chooser",
+      "lang": "en",
+      "issues": []
+    },
+    {
+      "name": "chooser-preview",
+      "lang": "en",
+      "issues": []
+    },
+    {
+      "name": "home",
+      "lang": "en",
+      "issues": []
+    },
+    {
+      "name": "editor",
+      "lang": "en",
+      "issues": []
+    },
+    {
+      "name": "picker",
+      "lang": "en",
+      "issues": []
+    },
+    {
+      "name": "postcard",
+      "lang": "en",
+      "issues": []
+    },
+    {
+      "name": "collection",
+      "lang": "en",
+      "issues": []
+    },
+    {
+      "name": "hud",
+      "lang": "en",
+      "issues": []
+    }
+  ],
+  "errors": []
+}

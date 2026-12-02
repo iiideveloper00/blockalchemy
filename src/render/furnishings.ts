@@ -6,10 +6,17 @@ const rect = (x: number, y: number, w: number, h: number, fill: string) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${fill}" stroke="${brass}"/>`
 const moon = (x: number, y: number) => group(`translate(${x} ${y})`,
   path('M7-10q-17 1-13 13 5 9 15 3-14 0-2-16Z', '#f9e4a4'))
-const frame = (inside: string, color = '#354152') => rect(10, 7, 44, 50, '#735a4c') +
-  rect(14, 11, 36, 42, color) + inside
-const light = (shape: string, color: string) => path('M32 1v17', 'none', brass, 1.5) +
-  oval(32, 35, 31, 25, 'url(#lamp)') + edge(shape, color) +
+const frames = [
+  'M9 54V28a23 23 0 0 1 46 0v26Z',
+  'M7 18l12-12h26l12 12v29L45 59H19L7 47Z',
+  'M5 32 17 12h30l12 20-12 22H17Z',
+  'M6 25q26-33 52 0v22l-7 8H13l-7-8Z',
+  'M32 4c34 0 33 55 0 55S-2 4 32 4Z',
+  'M32 5l22 15v28L32 59 10 48V20Z',
+]
+const frame = (inside: string, shape: number, color = '#354152') => edge(frames[shape], '#735a4c') +
+  group('translate(5 5) scale(.844)', edge(frames[shape], color)) + inside
+const light = (shape: string, color: string) => path('M32 1v17', 'none', brass, 1.5) + edge(shape, color) +
   path('M32 20v26', 'none', ink, 1) + sparkle(32, 33, 7, '#fff2bb')
 const books = (c: string[]) => c.map((color, i) => rect(6 + i * 11, 15 + (i % 3) * 5, 9, 39 - (i % 3) * 5, color) +
   path(`M${7 + i * 11} 43h7m-7 4h7`, 'none', brass, 0.8)).join('')
@@ -54,16 +61,16 @@ function sky(i: number) {
 const art: (() => string)[] = [
   () => light('M10 36l12-15h20l12 15-12 15H22Z', '#b8a268') +
     path('M22 21l3 30m17-30-3 30M10 36h44m-30 15 8 8 8-8', 'none', brass, 1.1),
-  () => frame(moon(29, 31) + sparkle(39, 24, 5) + sparkle(22, 42, 2)),
-  () => frame(edge('m32 15 11 19-11 14-11-14Z', '#508998') + sparkle(32, 31, 6)),
+  () => frame(moon(29, 31) + sparkle(39, 24, 5) + sparkle(22, 42, 2), 0),
+  () => frame(edge('m32 15 11 19-11 14-11-14Z', '#508998') + sparkle(32, 31, 6), 1),
   () => light('M14 30q0-15 18-15t18 15l-7 17H21Z', '#b45d54') + edge('M28 47h8v10h-8Z', '#ebaa65'),
-  () => frame(edge('M32 18 45 28v10L32 49 19 38V28Z', '#90708e') + dial(32, 33, 11)),
-  () => frame(path('M17 46l10-17 9 8 7-16 5 25Z', '#668982') + moon(23, 20)),
-  () => frame(edge('M21 20h22v25H21Z', '#91a7b1') + path('M25 36l11-14m-4 19 8-10', 'none', '#e8e7d1', 1.5)),
+  () => frame(edge('M32 18 45 28v10L32 49 19 38V28Z', '#90708e') + dial(32, 33, 11), 2),
+  () => frame(path('M17 46l10-17 9 8 7-16 5 25Z', '#668982') + moon(23, 26), 3),
+  () => frame(edge('M21 20h22v25H21Z', '#91a7b1') + path('M25 36l11-14m-4 19 8-10', 'none', '#e8e7d1', 1.5), 4),
   () => light('M32 14 48 27l-10 22H26L16 27Z', '#4b8e8a') + edge('M32 48v10', 'none'),
   () => light('M14 23q15-12 36 0l-4 20q-10 10-28 0Z', '#d58157') +
     path('M25 19l-3 24m17-24 3 24', 'none', '#f5c577', 1.5),
-  () => frame(edge('M19 41q14-26 26 0Z', '#976370') + sparkle(32, 31, 8)),
+  () => frame(edge('M19 41q14-26 26 0Z', '#976370') + sparkle(32, 31, 8), 5),
   () => books(['#497d7d', '#81575d', '#86684d', '#525c7b', '#a07f50']) + ledge,
   () => sphere('#426978', '#e6bc72') + ledge,
   () => bottle(17, 43, '#83c2a6') + bottle(34, 35, '#d7a667') + bottle(49, 46, '#bd81a3') + ledge,
@@ -82,18 +89,30 @@ const art: (() => string)[] = [
     rect(28, 32, 8, 11, '#ddaf64'),
   () => crystals(2, 3) + sparkle(15, 17, 6) + sparkle(56, 23, 6),
 ]
-const positions = [[2, 32, 62], [292, 29, 65], [289, 114, 67], [0, 0, 360], [0, 193, 74], [283, 196, 77]]
+const positions = [[2, 32, 62], [292, 29, 65], [289, 114, 67], [0, 0, 360], [0, 193, 74], [303, 208, 56]]
+const windows = [
+  'M9 54V25q0-12 23-19 23 7 23 19v29Z', 'M8 55V20L32 5l24 15v35Z',
+  'M8 55V31q0-25 24-25t24 25v24Z', 'M6 53V28q0-18 26-14 26-4 26 14v25Z',
+  'M32 5a26 26 0 1 1 0 52 26 26 0 1 1 0-52Z',
+]
+function windowArt(i: number) {
+  const opening = windows[i]
+  return `<defs><clipPath id="room-window-${i}"><path d="${opening}"/></clipPath></defs>` +
+    `<g clip-path="url(#room-window-${i})">${sky(i)}${path('M32 5v54M8 34h48', 'none', '#dec8a688', 1.5)}</g>` +
+    path(opening, 'none', brass, 2.3) + path('M12 56h40', 'none', brass, 1.6)
+}
 
 export function furnishingArt(id: number, slot = slotFor(id)) {
   const defaults = [
     () => light('M32 16 44 25l-4 22-8 6-8-6-4-22Z', '#e0aa66'),
     () => group('translate(6 2) scale(.8)', light('M32 16 44 25l-4 22-8 6-8-6-4-22Z', '#e0aa66')),
     () => books(['#416b68', '#85674d', '#755c61', '#416b68']) + ledge,
-    () => sky(0),
+    () => windowArt(0),
     () => plant('#3e615e') + bottle(15, 49, '#8fb7a7'),
     () => plant('#53776c') + stone(14, 49, 5, 1),
   ]
-  return svg('0 0 64 64', id === defaultFurnishing ? defaults[slot]() : art[id](), 64)
+  const drawing = id === defaultFurnishing ? defaults[slot]() : slot === 3 ? windowArt(id - 15) : art[id]()
+  return svg('0 0 64 64', drawing, 64)
 }
 
 export function furnishedLayers(worn: number[]) {

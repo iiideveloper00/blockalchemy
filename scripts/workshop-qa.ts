@@ -55,7 +55,7 @@ try {
     const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('blockalchemy.save')!) as Save)
     const shot = async (name: string) => {
       await page.evaluate(async () => {
-        const entrance = document.querySelector('.workshop-panel > :is(.workshop-stage, .familiar-choices)')
+        const entrance = document.querySelector('.workshop-panel > :is(.workshop-stage, .familiar-picker)')
         await Promise.allSettled(entrance?.getAnimations().map(animation => animation.finished) ?? [])
       })
       await page.screenshot({ path: 'docs/screenshots/r18-' + name + '.png' })
@@ -127,6 +127,7 @@ try {
     await measureStart('normal')
     await shot('chooser')
     await tap('pickFamiliar', 0)
+    await tap('confirmFamiliar')
     await loc('petFamiliar').waitFor()
     await shot('stage-1')
 
@@ -180,6 +181,7 @@ try {
     await tap('familiarPicker')
     await at('familiars')
     await tap('pickFamiliar', 2)
+    await tap('confirmFamiliar')
     await at('workshop')
     await tap('back')
     await loc('petFamiliar').waitFor()
@@ -264,6 +266,7 @@ try {
       await page.locator('.familiar-first-choice').waitFor()
       await inspect(language, 'chooser')
       await tap('pickFamiliar', 1)
+      await tap('confirmFamiliar')
       await loc('petFamiliar').waitFor()
       await inspect(language, 'home')
       await openedEditor()

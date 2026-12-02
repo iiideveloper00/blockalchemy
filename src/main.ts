@@ -111,7 +111,7 @@ let wallPage = 0
 let editor: typeof import('./ui/workshopEditor') | undefined
 let workshopDraft: number[] = []
 let workshopSlot = -1
-let workshopScroll = 0
+let workshopFit: ResizeObserver | undefined
 let postcard: File | undefined
 let makingPostcard = false
 let mapFocus = -1
@@ -313,6 +313,8 @@ function phase() {
   go(p === 'lost' || p === 'won' ? 'end' : p)
 }
 function drawUI() {
+  workshopFit?.disconnect()
+  workshopFit = undefined
   stopDrag()
   tapPreview = null
   board?.destroy()
@@ -367,7 +369,7 @@ function drawUI() {
       html = editor!.editor(save, workshopDraft, workshopSlot)
       break
     case 'familiars':
-      html = journeyHeader() + '<main class="workshop-familiars">' + companions!.chooseFamiliar(save) +
+      html = journeyHeader() + '<main class="workshop-familiars">' + companions!.familiarPicker(save) +
         (p.workshop.familiar >= 0 ? companions!.bondStatus(save) : '') + '</main>'
       break
     case 'departure':
@@ -424,7 +426,7 @@ function drawUI() {
     : ['clear', 'end', 'trial'].includes(screen) ? 'outcome' : 'other'
   companions?.mountFamiliar(screenEl, save, surface)
   if (screen === 'home') decorateHome()
-  if (screen === 'workshop') screenEl.querySelector('.furnishing-strip')!.scrollLeft = workshopScroll
+  if (screen === 'workshop') workshopFit = companions?.fitWorkshop(screenEl)
   if (focusedOption) screenEl.querySelector<HTMLButtonElement>('[data-act="' + focusedOption + '"]')?.focus({preventScroll:true})
   if (live && screen === 'play') screenEl.querySelector('.panorama')?.insertAdjacentHTML('beforeend',
     '<img class="festival-vista" alt="" src="' + asset(live,live.vista) + '">')
@@ -1127,12 +1129,10 @@ function action(a: string, n: number) {
       if (screen !== 'home' || modal || !companions) break
       workshopDraft = [...p.workshop.worn]
       workshopSlot = -1
-      workshopScroll = 0
       go('workshop')
       break
     case 'workshopSlot':
       workshopSlot = n === workshopSlot ? -1 : n
-      workshopScroll = 0
       drawUI()
       screenEl.querySelector<HTMLButtonElement>(`[data-act="workshopSlot"][data-n="${n}"]`)?.focus({ preventScroll: true })
       break
@@ -1141,7 +1141,6 @@ function action(a: string, n: number) {
         sheet(editor!.furnishingName(n), '<p>' + esc(editor!.furnishingHelp(n)) + '</p>', '', 'hammer')
       } else {
         workshopDraft[workshopSlot] = n
-        workshopScroll = screenEl.querySelector('.furnishing-strip')!.scrollLeft
         drawUI()
         screenEl.querySelector<HTMLButtonElement>(`[data-act="furnishing"][data-n="${n}"]`)?.focus({ preventScroll: true })
       }
@@ -1159,6 +1158,10 @@ function action(a: string, n: number) {
       go('familiars')
       break
     case 'pickFamiliar':
+      companions?.previewFamiliar(screenEl, save, n)
+      break
+    case 'confirmFamiliar':
+      if (screen !== 'familiars' && (screen !== 'home' || p.workshop.familiar >= 0)) break
       p.workshop.familiar = n
       if (save.undoProfile) save.undoProfile.workshop.familiar = n
       persist()

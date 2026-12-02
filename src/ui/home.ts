@@ -48,7 +48,7 @@ export function home(s: Save, hero: number) {
     '</div>' +
     (p.sky.title >= 0 ? '<small class="worn-title">'+titleName(p.sky.title)+'</small>' : '') +
     '<div class="art-panel workshop-panel">' +
-    labelled(workshop(sel, p.sky.pot, p.sky.frame, festival && asset(festival, festival.workshop)), tr('workshop') + ' · ' + txt(heroText[sel])) +
+    labelled(workshop(sel, p.sky.pot, p.sky.frame, festival && asset(festival, festival.workshop), undefined, undefined, true), tr('workshop') + ' · ' + txt(heroText[sel])) +
     '</div>' +
     eventBanner(now) +
     '<div class="studio-launch">' +

@@ -11,7 +11,7 @@ import { schedules, wordsFor } from './eventCatalog'
 import { sceneStage, ww } from './workshopScene'
 
 const icons = { award: 'award', star: 'star', heat: 'fire', festival: 'sun', hero: 'flask', login: 'calendar' }
-const spot = [[9, 24], [89, 22], [86, 53], [51, 26], [12, 83], [88, 84]]
+const spot = [[9, 18], [89, 17], [86, 41], [51, 18], [12, 66], [89, 66]]
 const slotIcons = ['left', 'next', 'book', 'moon', 'leaf', 'gem']
 export const furnishingName = (id: number) => id === defaultFurnishing ? ww('standard') : furnishingNames[id][lng]
 
@@ -32,7 +32,7 @@ function swatch(id: number, slot: number, owned: boolean, chosen: boolean) {
 }
 export function editor(s: Save, draft: number[], slot: number) {
   const points = spot.map(([x, y], i) =>
-    `<div class="slot-marker" style="--slot-x:${x}%;--slot-y:${y}%">${control('workshopSlot',
+    `<div class="slot-marker" style="--slot-x:${x}%;--slot-y:${y}cqw">${control('workshopSlot',
       icon(slotIcons[i] === 'left' ? 'back' : slotIcons[i], 20), slotNames[i][lng], 'slot-light' + (i === slot ? ' active' : ''), i)}</div>`
   ).join('')
   const swatches = slot < 0 ? '' : [defaultFurnishing, ...Array.from({ length: furnishingsPerSlot }, (_, i) => slot * furnishingsPerSlot + i)]

@@ -98,9 +98,26 @@ R01–R17 已上線，玩法、活動、好友挑戰都齊了。監督者以玩�
 6. **遊玩 HUD 使魔**可再放大約 1.3 倍（仍不得遮到分數與目標數字），慶祝與睡著動作在手機上要看得出來。
 
 ### R18b 驗收
-- [ ] 上述 6 點各附**改前／改後**截圖（390×844）：`docs/screenshots/r18b-*.png`，另加 9 種使魔外型總覽 `r18b-familiars-9.png`。
-- [ ] typecheck／test／build 通過；初始 JS gzip ≤ 70 KB（寫出實測數字；若超過，把使魔插圖移到延遲分包，首頁先畫場景再淡入使魔）。
-- [ ] `qa:navigation` 與 R09 稽核（360×640，繁中＋英文）新畫面溢出／截斷／重疊／小按鈕皆為 0。
-- [ ] 遵守 AGENTS.md（Chrome 固定持久 profile、`context.close()`；不 commit／push／部署）。
+- [x] 上述 6 點各附**改前／改後**截圖（390×844）：`docs/screenshots/r18b-*.png`，另加 9 種使魔外型總覽 `r18b-familiars-9.png`。
+- [x] typecheck／test／build 通過；初始 JS gzip ≤ 70 KB（寫出實測數字；若超過，把使魔插圖移到延遲分包，首頁先畫場景再淡入使魔）。
+- [x] `qa:navigation` 與 R09 稽核（360×640，繁中＋英文）新畫面溢出／截斷／重疊／小按鈕皆為 0。
+- [x] 遵守 AGENTS.md（Chrome 固定持久 profile、`context.close()`；不 commit／push／部署）。
 
 ### R18b 完成回報（由 Codex 填寫）
+
+以下使用同一組存檔在改前、改後正式建置重拍，共 16 張 390×844 PNG。
+
+| 回饋 | 實作與實測 | 改前／改後 |
+| --- | --- | --- |
+| 首頁使魔 | 墨貓本體從 **35.0 px → 85.6 px**，占場景高度 **9.0% → 22.1%**。使魔站在鍋子右前方的地板，擺設留在後方。首頁初次繪製即預留前景，圖層載入後在相同構圖淡入。 | [改前](../screenshots/r18b-before-home.png) · [改後](../screenshots/r18b-after-home.png) |
+| 三階成長 | 本體縮放約 **1.00／1.15／1.30 倍**。二階分別加上披巾、星星項圈、火焰尾，三階分別加紫光環、星光環、火弧。總覽的欄為墨貓、星梟、火苗精，列為第一至第三階。 | [改前](../screenshots/r18b-before-growth.png) · [改後](../screenshots/r18b-after-growth.png) · [九種外型](../screenshots/r18b-familiars-9.png) |
+| 三選一 | 工坊調暗作背景，三隻並排站在地板上，各自待機。實測本體高 **101.0／99.0／104.0 px**。點選會試演撲跳、振翅或躍焰，再按勾號才存檔。首頁的勾號出現在原槌子的位置，換使魔時則出現在工坊工具列。減少動態時顯示定格姿勢。 | [改前](../screenshots/r18b-before-chooser.png) · [改後](../screenshots/r18b-after-chooser.png) · [試演與勾號](../screenshots/r18b-after-chooser-preview.png) |
+| 30 件剪影 | 掛畫使用不同外框，窗景使用不同窗形，其他擺設直接取自身的輪廓。逐件將正式圖與剪影以 96×96 點陣化，用 alpha ≥128 的像素計算交集除以聯集，**30／30 均為 100%**。剪影占自身外接矩形的面積最多 **91.2%**，可攔截整片方塊的退化。 | [改前](../screenshots/r18b-before-silhouettes.png) · [改後](../screenshots/r18b-after-silhouettes.png) |
+| 佈置版面 | 390×844 場景從 **275.8 → 578.6 px**，圖示底部離視窗底端從 **408.2 → 11 px**。六個選項排成兩列，加大插圖並讓全部選項同時可見。360×640、390×844、430×932 最小格分別為 **102.7×64、112.7×82.7、126×91.3 px**，均無頁面捲動，圖示列展開為 **0 字**。 | [改前](../screenshots/r18b-before-editor.png) · [改後](../screenshots/r18b-after-editor.png) |
+| 遊玩 HUD | 使魔框從 **46 → 60 px（1.30 倍）**，為分數和目標保留獨立空間。以實際落子驗證歡呼，再推進測試時鐘驗證睡眠。 | 歡呼 [改前](../screenshots/r18b-before-hud-cheer.png) · [改後](../screenshots/r18b-after-hud-cheer.png) ／ 睡眠 [改前](../screenshots/r18b-before-hud-sleep.png) · [改後](../screenshots/r18b-after-hud-sleep.png) |
+
+- `npm.cmd run typecheck`、`npm.cmd test`（15 檔、517 項）、`npm.cmd run build`、`npm.cmd run qa:navigation` 均通過。導覽回歸覆蓋 **44 條返回路徑、8 個離線入口**及 53 個離線 JS 分包。一般首頁初始 JS gzip **69,062 位元組**，含春櫻程式的首頁 **69,733 位元組**。[導覽結果](../audit/navigation.json)
+- R09 稽核共 **16 筆**，涵蓋 360×640 的繁中與英文。溢出、截斷、重疊、低於 44 px 的操作區均為 **0**。瀏覽器主控台錯誤與未捕捉頁面例外為 **0**，明信片仍為 **1080×1350**。[改前數據](../audit/r18b-before.json) · [改後數據與逐件剪影結果](../audit/r18b-after.json)
+- Chrome 僅使用固定持久的 `.chrome-profiles/worker-1` 和 `worker-2`，驗收結束均以 `context.close()` 正常關閉。變更保留在工作區，提交、推送與部署交由監督者。
+
+六點均已完成。版面與動畫以本機 Chrome 驗收，實體手機的安全區和原生分享仍可由監督者在真機複驗。

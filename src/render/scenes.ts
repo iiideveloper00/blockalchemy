@@ -95,7 +95,8 @@ function foliage(x: number, y: number, k: number) {
   }).join('')
   return group(`translate(${x} ${y}) scale(${k})`, path('M0 0Q7-22 9-60', 'none', goldLine, 1.2) + leaves)
 }
-export function workshop(hero: number, pot = 0, rim = 0, overlay?: string, furnishing: (string | undefined)[] = [], companion = '') {
+export const workshopHeight = 384
+export function workshop(hero: number, pot = 0, rim = 0, overlay?: string, furnishing: (string | undefined)[] = [], companion = '', foreground: string | true = '') {
   const frame =
     path('M0 0h360v276h-26V72Q306 31 258 16H99Q45 30 25 78v198H0Z', '#272b39', goldLine, 0.85) +
     path(
@@ -116,7 +117,7 @@ export function workshop(hero: number, pot = 0, rim = 0, overlay?: string, furni
     path('M8 256q108-7 176-3m59-8 91 2m-279 16 98-2', 'none', '#806d56', 0.9)
   const cauldron = pot ? placeArt(potArt(pot), 135, 78, 174, 178) : labArt().replace('<svg class="lab-art"', '<svg x="39" y="19" width="357" height="250"')
   return scene(
-    '0 0 360 278',
+    foreground ? '0 0 360 ' + workshopHeight : '0 0 360 278',
     (furnishing[3] ?? landscape(360, 242)) +
       frame +
       (furnishing[0] ?? lantern(32, 68, 1.1)) +
@@ -130,7 +131,8 @@ export function workshop(hero: number, pot = 0, rim = 0, overlay?: string, furni
       (rim ? placeArt(frameArt(rim), 34, 91, 140, 162) : '') +
       (furnishing[4] ?? placeArt(specimen('potion', 0, 32), 8, 221, 25, 31)) +
       (furnishing[5] ?? stone(310, 246, 6, 1) + stone(323, 244, 4, 2)) +
-      (overlay ? '<image href="' + overlay + '" width="360" height="278"/>' : '') + companion,
+      (overlay ? '<image href="' + overlay + '" width="360" height="278"/>' : '') +
+      (foreground === true ? path('M0 270h360v114H0Z', '#28323a') : foreground) + companion,
     'workshop-landscape',
   )
 }
