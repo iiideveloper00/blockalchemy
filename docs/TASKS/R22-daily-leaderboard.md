@@ -217,3 +217,41 @@
 | `typecheck`、`test`、`build` | 通過。20 個測試檔、637 個測試，包含舊好友挑戰固定樣本、兩個建置旗標測試及 GET 限流測試 |
 | `qa:navigation`、`qa:fonts` | 通過。44 項返回流程、8 項離線入口，字型與導覽主控台錯誤均為 0。[導覽紀錄](../audit/r22b-navigation.json) · [字型紀錄](../audit/r22b-fonts-after.json) |
 | `qa:text` | 通過。204 個繁中與英文畫面狀態，主控台錯誤 0。[文字稽核](../audit/r22b-text-ranking.md) |
+
+---
+
+## R22c 正式環境函式啟動失敗（監督者在正式站發現）
+
+R22b 已部署（commit 9d700c4）。遊戲本身正確地沒有發出任何 `/api/` 請求，但監督者手動呼叫 `GET /api/leaderboard` 時得到 **500 FUNCTION_INVOCATION_FAILED**。Vercel 執行紀錄如下：
+
+```
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/var/task/src/server/leaderboard' imported from /var/task/api/leaderboard.js
+runtime: nodejs26.x
+```
+
+**原因**：Vercel 把 `api/*.ts` 逐檔轉成 ESM JavaScript，不會打包。Node ESM 要求相對 import 帶副檔名，但專案的 `src/` 一律不寫副檔名，這是給 Vite 和 tsx 用的寫法。本機測試是用 tsx 跑，tsx 會自動補上副檔名，所以沒測出來。
+
+### 要求
+1. 讓函式在**純 Node ESM**（不經 tsx 或 Vite）下能載入。建議做法：
+   - 用專案已有的 esbuild（Vite 的依賴，不要全域安裝），把伺服器入口打包成單一檔案 `api/leaderboard.js`，ESM 格式，平台 node。
+   - 移除 `api/leaderboard.ts`，避免 Vercel 看到兩個同名入口。
+   - 打包後的檔案**提交進 git**（Vercel 不重新打包），作法和字型一樣。
+   - 新增 `npm.cmd run api` 產生這個檔案，`build` 時一併重新產生。
+   - 加一個測試確認提交的檔案是最新的：重新打包後內容相同，否則測試失敗並提示重跑。
+   - 若你有更簡單又可靠的做法也可以，但要說明理由。
+2. **新增純 Node 冒煙測試**，必須用 `node` 執行，不能用 tsx：
+   - 動態 `import('./api/leaderboard.js')`，取得 `default.fetch`。
+   - 沒有環境變數時：GET 回 `503 { enabled: false }`，回應是 JSON。
+   - 設定指向本機假 Upstash REST 伺服器的網址與 token 時：可以完成一次合法提交與查詢。假伺服器用 Node http 實作 Upstash REST 的 `EVAL`、`INCR` 等用到的指令。
+   - 這個冒煙測試接進 `npm.cmd test`，或新增 `qa:api` 指令並在回報寫明。
+3. 打包檔不得包含任何密鑰。重跑 R22b 的 `dist/` 掃描，再加上 `api/leaderboard.js` 的掃描。
+4. 檢查 `api/` 底下沒有其他會被 Vercel 當成函式入口的檔案。共用模組若需要放在 `api/` 內，用底線開頭的資料夾，例如 `api/_lib/`。
+
+### 驗收
+- [ ] 純 Node 冒煙測試通過，停用與啟用兩種情境都要測。
+- [ ] 以下都通過：
+  - `typecheck`、`test`、`build`、`qa:leaderboard`
+  - 初始 JS ≤ 70 KB
+- [ ] 不 commit／push／部署，不執行 `vercel` 指令。
+
+### R22c 完成回報（由 Codex 填寫）
