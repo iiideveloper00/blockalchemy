@@ -7,7 +7,7 @@
 .pref-preview,.sample-tray {display:flex;align-items:center;justify-content:center;gap:6px}
 .pref-preview {min-height:51px;padding:6px;border:1px solid var(--card-line);border-radius:10px;background:#1b2632;color:#ffe4b4}
 .pref-preview strong {font:700 1.25rem var(--digits)}
-.sample-tray i {width:26px;height:26px;display:grid;place-items:center;border-radius:4px;font:bold 1rem system-ui}
+.sample-tray i {width:26px;height:26px;display:grid;place-items:center;border-radius:4px;font:bold 1rem var(--font-ui)}
 .pref-grid,.volume-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 .pref {display:grid;align-content:center;justify-items:start;text-align:start;gap:4px;min-height:52px;padding:4px 9px;border-radius:8px;border:1px solid var(--key-line);background:var(--key-face);color:var(--text);line-height:1.15}
 .pref span {font-size:.81rem}.pref b {font-size:1rem;color:#ffe4ad}

@@ -4,6 +4,7 @@ import { fmt, tr, txt } from '../ui/common'
 import { enamelDefs } from './engraving'
 import { plateDefs, relicArt } from './portraits'
 import { palette, glyphs } from './palette'
+import { gameFont, loadGameFont } from './gameFont'
 
 export type Brush = CanvasRenderingContext2D
 export const clamp = (x: number) => Math.min(1, Math.max(0, x))
@@ -38,15 +39,14 @@ export function lettering(
   y: number,
   size: number,
   color = ivory,
-  serif = false,
+  weight: 500 | 700 | 900 = 700,
   max = 640,
 ) {
   c.save()
   c.textAlign = 'center'
   c.textBaseline = 'middle'
   c.fillStyle = color
-  c.font =
-    '700 ' + size + 'px ' + (serif ? 'Georgia,"PMingLiU",serif' : 'system-ui,"Microsoft JhengHei",sans-serif')
+  c.font = gameFont(weight, size)
   c.fillText(label, x, y, max)
   c.restore()
 }
@@ -107,7 +107,14 @@ export async function highlightPainter(clip: Highlight) {
   const event = clip.events[clip.focus],
     e = elementOf(event.tile),
     tint = palette[e][0]
-  const relics = await Promise.all(clip.triggers.map((id) => plate(relicArt(id, 256), 256)))
+  const title = tr('legendHand')
+  const names = clip.triggers.map(id => txt(relicText[id]))
+  const formula = fmt(clip.chips) + '  ×  ' + fmt(clip.mult)
+  const [relics] = await Promise.all([
+    Promise.all(clip.triggers.map(id => plate(relicArt(id, 256), 256))),
+    loadGameFont(700, title + names.join('') + glyphs[e]),
+    loadGameFont(900, formula + '+0123456789,'),
+  ])
   return (c: Brush, p: number) => {
     c.save()
     const glow = c.createRadialGradient(360, 574, 12, 360, 574, 650)
@@ -145,7 +152,7 @@ export async function highlightPainter(clip: Highlight) {
     }
     dial(c, 360, 560, 184 + burst * 44, p * 0.28, tint)
     dial(c, 360, 560, 146, -p * 0.43, '#c9b78c8a')
-    lettering(c, tr('legendHand'), 360, 260, 65, ivory, true)
+    lettering(c, title, 360, 260, 65)
     c.fillStyle = gold
     c.fillRect(309, 324, 102, 2)
     const beat = clamp((p - 0.11) / 0.48) * relics.length
@@ -153,7 +160,7 @@ export async function highlightPainter(clip: Highlight) {
       const i = Math.min(relics.length - 1, Math.floor(beat))
       const side = 168 + 75 * ease((beat - i) * 2.8)
       c.drawImage(relics[i], 360 - side / 2, 550 - side / 2, side, side)
-      lettering(c, txt(relicText[clip.triggers[i]]), 360, 777, 31, tint)
+      lettering(c, names[i], 360, 777, 31, tint)
     } else {
       c.save()
       c.translate(360, 560)
@@ -176,13 +183,13 @@ export async function highlightPainter(clip: Highlight) {
       c.beginPath()
       c.arc(0, 0, 62, 0, tau)
       c.fill()
-      lettering(c, glyphs[e], 0, 0, 80, ivory, true)
+      lettering(c, glyphs[e], 0, 0, 80)
       c.restore()
     }
     sparks(c, 360, 560, clamp((p - 0.62) / 0.4), tint)
     const count = Math.round(event.score * (1 - (1 - clamp((p - 0.27) / 0.53)) ** 2))
-    lettering(c, '+' + fmt(count), 360, 902, 104 + 10 * burst, ivory)
-    lettering(c, fmt(clip.chips) + '  ×  ' + fmt(clip.mult), 360, 1005, 35, gold)
+    lettering(c, '+' + fmt(count), 360, 902, 104 + 10 * burst, ivory, 900)
+    lettering(c, formula, 360, 1005, 35, gold, 900)
     c.restore()
   }
 }

@@ -143,3 +143,4 @@ export const nodeBadges = {
   event: ['風險交換 ／ 1 金', 'Bargain / 1 coin'],
   boss: ['5 金 · 通過本層', '5 coins · Clear floor'],
 } as const
+export const keeperSeals = [...'⬡☁◇◒▰☀▦◉△❄⌛✥☾≈']

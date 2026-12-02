@@ -47,9 +47,7 @@
 }
 .sky-key b {
   font:
-    bold calc(14px * var(--text-scale, 1))/1.1 Georgia,
-    'PMingLiU',
-    serif;
+    bold calc(14px * var(--text-scale, 1))/1.1 var(--font-ui);
   letter-spacing: 0.06em;
 }
 .sky-key i {
@@ -122,9 +120,7 @@
   margin: 0;
   padding: 8px 0 13px;
   font:
-    600 calc(clamp(23px, 6.3vw, 30px) * var(--text-scale, 1)) / 1.1 Georgia,
-    'PMingLiU',
-    serif;
+    600 calc(clamp(23px, 6.3vw, 30px) * var(--text-scale, 1)) / 1.1 var(--font-ui);
   text-align: center;
   color: #f0dcac;
   letter-spacing: 0.12em;
@@ -200,8 +196,7 @@
 }
 .star-node b {
   font:
-    calc(13px * var(--text-scale, 1))/1.4 ui-monospace,
-    monospace;
+    calc(13px * var(--text-scale, 1))/1.4 var(--font-ui);
   letter-spacing: 0.12em;
 }
 .star-node i,
@@ -248,9 +243,7 @@
 .star-inspect h2,
 .specimen-label h1 {
   font:
-    600 calc(22px * var(--text-scale, 1))/1.25 Georgia,
-    'PMingLiU',
-    serif;
+    600 calc(22px * var(--text-scale, 1))/1.25 var(--font-ui);
   letter-spacing: 0.07em;
   margin: 4px 0;
   color: #f0dfb6;

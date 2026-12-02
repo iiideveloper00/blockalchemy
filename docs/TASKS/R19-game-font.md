@@ -40,13 +40,53 @@ AGENTS.md 第 4 條已更新，允許這套字型。
 10. 在 360×600 這類矮螢幕上，R18b 之後的首頁工坊插圖左右多出暗色邊帶，看起來比 R17 小一圈。請讓插圖在 360×600 到 430×932 之間都填滿拱形框寬度，使魔與地板仍不被裁掉。附改前／改後截圖。
 
 ## 驗收標準
-- [ ] typecheck／test／build 通過，字元覆蓋測試通過，主控台 0 錯誤。初始 JS gzip ≤ 70 KB，並寫出實測數字（字型不計入 JS）。
-- [ ] 實測首頁首次呈現的字型下載量 ≤ 450 KB、全部字型 ≤ 1.3 MB，寫出每個檔案的大小。離線（service worker）重新載入仍顯示遊戲字型。
-- [ ] `document.fonts` 確認首頁、遊玩、商店、結算畫面實際使用遊戲字型，不是後備字型。寫一個瀏覽器檢查：逐畫面列出計算後的字型與 `document.fonts.check()` 結果。
-- [ ] R09 稽核在 360×640、繁中與英文都要跑：溢出、截斷、小於 44 px、重疊皆為 0。換字型後字寬會變，特別注意按鈕與分頁文字。
-- [ ] 截圖 `docs/screenshots/r19-*.png`（390×844），每張都要有**改前／改後**：首頁、遊玩 HUD（連擊）、過關結算、商店、工坊佈置、分享圖卡。另附矮螢幕首頁的改前／改後。
-- [ ] `public/fonts/OFL.txt` 存在。設定的「關於」加入一行字型授權說明，例如「字型：源泉圓體（SIL OFL 1.1）」，以圖示為主、文字精簡。
-- [ ] 不影響亂數與計分，`RULES_VERSION` 維持 3。不能改壞 R02–R18，`qa:navigation` 必須通過。
-- [ ] 遵守 AGENTS.md：Chrome 一律用固定持久 profile `.chrome-profiles/worker-1`／`worker-2`，以 `context.close()` 正常關閉；**不 commit／push／部署**；不提交 `fonts-src/*.otf`。
+- [x] typecheck／test／build 通過，字元覆蓋測試通過，主控台 0 錯誤。初始 JS gzip ≤ 70 KB，並寫出實測數字（字型不計入 JS）。
+- [x] 實測首頁首次呈現的字型下載量 ≤ 450 KB、全部字型 ≤ 1.3 MB，寫出每個檔案的大小。離線（service worker）重新載入仍顯示遊戲字型。
+- [x] `document.fonts` 確認首頁、遊玩、商店、結算畫面實際使用遊戲字型，不是後備字型。寫一個瀏覽器檢查：逐畫面列出計算後的字型與 `document.fonts.check()` 結果。
+- [x] R09 稽核在 360×640、繁中與英文都要跑：溢出、截斷、小於 44 px、重疊皆為 0。換字型後字寬會變，特別注意按鈕與分頁文字。
+- [x] 截圖 `docs/screenshots/r19-*.png`（390×844），每張都要有**改前／改後**：首頁、遊玩 HUD（連擊）、過關結算、商店、工坊佈置、分享圖卡。另附矮螢幕首頁的改前／改後。
+- [x] `public/fonts/OFL.txt` 存在。設定的「關於」加入一行字型授權說明，例如「字型：源泉圓體（SIL OFL 1.1）」，以圖示為主、文字精簡。
+- [x] 不影響亂數與計分，`RULES_VERSION` 維持 3。不能改壞 R02–R18，`qa:navigation` 必須通過。
+- [x] 遵守 AGENTS.md：Chrome 一律用固定持久 profile `.chrome-profiles/worker-1`／`worker-2`，以 `context.close()` 正常關閉；**不 commit／push／部署**；不提交 `fonts-src/*.otf`。
 
 ## 完成回報（由 Codex 填寫）
+
+- 介面採用源泉圓體 2 台灣字形 v2.100。M 用於內文和小計數，B 用於按鈕、分頁和一般標題，H 用於首頁、過關、通關、對決結算、連擊與大分數。主要標題使用金色漸層、深色描邊和柔和投影。畫面新增文字限於設定「關於」的一行字型授權。授權檔與監督者提供的原始授權檔一致。[SIL OFL 1.1](../../public/fonts/OFL.txt)
+- `npm.cmd run fonts` 從繁中與英文 i18n、活動和試煉資料、暱稱字庫、ASCII 及全形標點收集字元。M、B 各分成首頁與延後載入兩份，以 `unicode-range` 切分，H 只收標題與數字所需字元。三個首頁字型預載，五個 WOFF2 隨 service worker 安裝預快取。正式建置使用工作區內已產生的 WOFF2，原始 OTF 留在 `fonts-src/`。
+- 棋盤標記、回放與高光演出、工坊明信片、成績圖卡及挑戰 QR 圖卡共用遊戲字型。匯出會先等待用到的字重，載入失敗或等待滿 2 秒時可用後備字型完成。M、B、H 都沒有 `tnum`。瀏覽器量測每個數字在 100 px 下的寬度，M 為 57 px，H 約 60.9 px。B 的「1」窄一個字型單位，因此分數、連擊、步數、計時、金幣與星砂等變動計數使用 M 或 H。
+- 矮螢幕的首頁拱框以垂直壓縮完整保留插圖、地板與使魔。360×600 的插圖由 **200.4 px** 加寬至 **324 px**，填滿拱框內寬。360×640、390×844、430×932 的實測插圖寬各為 324、354、394 px，也都填滿拱框。回訪提示移到上緣，讓下方的使魔選擇可完整操作。
+
+### 驗收數據
+
+- `typecheck`、`test`、`build`、`qa:navigation`、`qa:fonts` 及 `qa:audit -- r19` 通過。Vitest 共 16 個檔案、518 項測試，含字元覆蓋與舊版好友挑戰。規則版本為 **3**。
+- 初始 JS 共 23 個檔案，gzip 合計 **69,159 bytes**，改前為 69,062 bytes。繁中與英文首頁首次呈現各下載 **191,628 bytes** 的 WOFF2。首次呈現的下載量以冷啟動頁面的字型回應量測，service worker 的閒置預快取包含全部五個檔案。[改前量測](../audit/r19-fonts-before.json) · [改後量測](../audit/r19-fonts-after.json)
+- 字型檢查在首頁、遊玩、商店、過關結算與離線首頁共做 20 次探測，`document.fonts.check()` 均為 `true`，Chrome 回報實際繪製的是 GenSenRounded2 TW 的 M、B 或 H。關閉測試伺服器、停用 HTTP 快取並斷網後，首頁重新載入仍使用遊戲字型。分享圖卡與 1080×1350 工坊明信片均可解碼。字型檢查、導覽和 R09 稽核的主控台錯誤均為 **0**。[逐畫面字型結果](../audit/r19-fonts-after.json)
+- R09 在 360×640 檢查繁中、英文各 100 個畫面狀態。溢出 **0**、截斷 **0**、小於 44 px **0**、重疊 **0**。導覽測試通過 44 個返回案例與 8 個離線入口，離線快取含 54 個 JS 區塊。[R09 稽核](../audit/r19-layout.json) · [導覽結果](../audit/navigation.json)
+- R11 回放驗證也通過。實際匯出的 MP4 為 720×1280、7.131 秒、780,333 bytes，分數字形與 H 字重的參考畫面重疊率為 99.47%，WebM 備援亦完成。四倍 CPU 降速下，靜態和動態拖曳的影格間隔 p95 均為 16.8 ms。
+
+| WOFF2 | 大小（bytes） |
+| --- | ---: |
+| `ui-medium.woff2` | 76,764 |
+| `ui-medium-extra.woff2` | 178,396 |
+| `ui-bold.woff2` | 77,640 |
+| `ui-bold-extra.woff2` | 181,168 |
+| `display-heavy.woff2` | 37,224 |
+| **合計** | **551,192** |
+
+### 前後截圖
+
+| 畫面 | 尺寸 | 改前 | 改後 |
+| --- | --- | --- | --- |
+| 首頁 | 390×844 | [改前](../screenshots/r19-before-home.png) | [改後](../screenshots/r19-after-home.png) |
+| 遊玩 HUD（連擊） | 390×844 | [改前](../screenshots/r19-before-play.png) | [改後](../screenshots/r19-after-play.png) |
+| 過關結算 | 390×844 | [改前](../screenshots/r19-before-clear.png) | [改後](../screenshots/r19-after-clear.png) |
+| 商店 | 390×844 | [改前](../screenshots/r19-before-shop.png) | [改後](../screenshots/r19-after-shop.png) |
+| 工坊佈置 | 390×844 | [改前](../screenshots/r19-before-workshop.png) | [改後](../screenshots/r19-after-workshop.png) |
+| 分享圖卡 | 390×844 | [改前](../screenshots/r19-before-share.png) | [改後](../screenshots/r19-after-share.png) |
+| 矮螢幕首頁 | 360×600 | [改前](../screenshots/r19-before-home-short.png) | [改後](../screenshots/r19-after-home-short.png) |
+
+### 範圍與後續
+
+- 本輪採用 M、B、H 三個字重，社群預覽與上架素材沿用向量題字。README 與 CHANGELOG 已更新，交付留在工作區供監督者驗收。Chrome 全程使用指定的固定 profile，以 `context.close()` 關閉。
+- 原字型缺少數學下取整括號 `⌊⌋` 和六個鍋主裝飾符號 `⌛▰☾✥❄⬡`。這些符號和玩家自訂暱稱中的罕用字由系統字型後備。
+- 建議下一步由監督者試玩 360×600 首頁和 iOS 加入主畫面後的離線重開。

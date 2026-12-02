@@ -152,6 +152,9 @@ npm.cmd run dev
 | `npm.cmd run typecheck` | TypeScript strict 型別檢查 |
 | `npm.cmd test` | 執行 Vitest 核心及存檔測試 |
 | `npm.cmd run build` | 產生圖示、iPhone 直式啟動畫面與 1200×630 分享圖，編譯、建立離線快取並驗證分享標籤 |
+| `npm.cmd run fonts` | 用 `fonts-src/` 的原始字型更新 WOFF2、字元清單及 `@font-face` |
+| `npm.cmd run qa:fonts` | 使用固定 Chrome profile 查驗字型、離線首頁、下載量及構圖，並重拍 R19 截圖 |
+| `npm.cmd run qa:audit -- r19` | 在 360×640 重跑繁中與英文 R09 稽核，結果寫入 `docs/audit/r19-layout.json` |
 | `npm.cmd run qa:social` | 從正式建置核對 Open Graph、X 卡片、正式網址與 PNG 尺寸 |
 | `npm.cmd run qa:store` | 建置後用固定 worker-1 重拍五張宣傳圖，檢查中英文「關於」、首頁 JS 大小與主控台錯誤 |
 | `npm.cmd run preview` | 在本機檢查正式版與 service worker |
@@ -181,6 +184,10 @@ npm.cmd run dev
 R09 的四個 QA 指令請依上表順序執行。腳本會自行啟動本機伺服器，一次使用一個固定 profile。若要重測修改前的數字，將 R08 正式版建置產物放在 `.qa/r09-baseline/`，再對 `qa:audit` 與 `qa:load` 各加上 `-- before`。審閱時可直接打開 [504 張雙語畫面縮圖](docs/audit/index.html)或[前後對照報告](docs/audit/report.md)。
 
 首頁先載入工坊所需的程式。點選模式或收藏時優先載入該頁，閒置時預載其餘內容。首次連線完成離線快取後，即使沒開過某個模式，也能在斷網時直接進入。
+
+介面與匯出圖卡、明信片及回放使用自託管的源泉圓體 2 台灣字形。首頁常用字預載，其他字元依畫面載入。加入新的翻譯、試煉或活動內容後，執行 `npm.cmd run fonts` 並更新 `public/fonts/` 和 `src/ui/font-faces.css`。正式建置直接使用這些產物。授權見 [SIL OFL 1.1](public/fonts/OFL.txt)。
+
+要重拍 R19 改前截圖，可將 R18b 正式建置放入 `.qa/r19-baseline/`，再執行 `npm.cmd run qa:fonts -- --before`。
 
 R06 瀏覽器驗收先執行 `npm.cmd run build` 及 `npm.cmd run preview -- --host 127.0.0.1 --port 4406 --strictPort`。另一個終端可執行 `node --import tsx scripts/modes-qa.ts` 重拍本輪截圖、驗證窄版與存檔防護，或執行猴子測試。兩者使用固定的 worker-1 與 worker-2，只重設該 profile 中 4406 埠的本機測試資料。
 

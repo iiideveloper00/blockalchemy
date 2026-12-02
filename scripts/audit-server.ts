@@ -6,7 +6,7 @@ import { gzipSync } from 'node:zlib'
 /** Serve the actual release files with gzip, including on the throttled localhost link. */
 export async function auditServer(before: boolean, port: number, directory = before ? '.qa/r09-baseline' : 'dist') {
   const root = resolve(directory)
-  const types: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' }
+  const types: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json' }
   const server = createServer(async (req, res) => {
     const path = new URL(req.url!, 'http://localhost').pathname
     const file = resolve(root, '.' + (path === '/' ? '/index.html' : path))

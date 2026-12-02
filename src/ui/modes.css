@@ -28,9 +28,7 @@
 .studio-launch b,
 .studio-launch strong {
   font:
-    700 clamp(0.84rem, calc(3.6vw * var(--text-scale, 1)), 1rem) / 1.2 Georgia,
-    'PMingLiU',
-    serif;
+    700 clamp(0.84rem, calc(3.6vw * var(--text-scale, 1)), 1rem) / 1.2 var(--font-ui);
   color: #f2e3c2;
   letter-spacing: 0.07em;
 }
@@ -73,9 +71,7 @@
 .chapter-banner h1,
 .mode-vista h2 {
   font:
-    600 calc(clamp(22px, 6vw, 32px) * var(--text-scale, 1)) / 1.1 Georgia,
-    'PMingLiU',
-    serif;
+    600 calc(clamp(22px, 6vw, 32px) * var(--text-scale, 1)) / 1.1 var(--font-ui);
   letter-spacing: 0.13em;
   margin: 0;
   color: #fff3d4;
@@ -138,8 +134,7 @@
   padding: 0 3px;
   border-radius: 3px;
   font:
-    600 0.73rem Georgia,
-    serif;
+    600 0.73rem var(--font-ui);
 }
 .trial-node.lit > span:first-child {
   background: #4d5f4b;
@@ -166,8 +161,7 @@
   justify-content: space-between;
   color: #d8c49a;
   font:
-    600 0.9rem Georgia,
-    serif;
+    600 0.9rem var(--font-ui);
 }
 .chapter-turn span,
 .chapter-turn b,
@@ -262,9 +256,7 @@
   margin: 0;
   color: #efddb4;
   font:
-    600 2rem Georgia,
-    'PMingLiU',
-    serif;
+    600 2rem var(--font-ui);
 }
 .award-scene {
   width: 100%;

@@ -154,6 +154,9 @@ try {
     // Decode the bytes read from the downloaded artifact. Inspect two board frames and the final score glyphs.
     const playback = await page.evaluate(
       async ({ base64, extension, score }) => {
+        const scoreFont = '900 72px "GenSen Game Display"'
+        const scoreLabel = '+' + score.toLocaleString('zh-TW')
+        if (!(await document.fonts.load(scoreFont, scoreLabel)).length) throw Error('Missing game font')
         const data = Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0))
         const src = URL.createObjectURL(new Blob([data], { type: 'video/' + extension }))
         const video = document.createElement('video')
@@ -199,11 +202,11 @@ try {
               const actual = c.getImageData(0, 985, 720, 116).data
               c.fillStyle = '#10212b'
               c.fillRect(0, 985, 720, 116)
-              c.font = '700 72px system-ui,"Microsoft JhengHei",sans-serif'
+              c.font = scoreFont
               c.textAlign = 'center'
               c.textBaseline = 'middle'
               c.fillStyle = '#fff2cf'
-              c.fillText('+' + score.toLocaleString('zh-TW'), 360, 1044, 640)
+              c.fillText(scoreLabel, 360, 1044, 640)
               const reference = c.getImageData(0, 985, 720, 116).data
               let both = 0,
                 either = 0

@@ -1,0 +1,47 @@
+:root {
+  --font-fallback: 'Microsoft JhengHei', 'PingFang TC', 'Segoe UI', sans-serif;
+  --font-ui: 'GenSen Game', var(--font-fallback);
+  --font-display: 'GenSen Game Display', var(--font-ui);
+  --digits: var(--font-ui);
+}
+
+button, h1, h2, h3 { font-weight: 700; }
+textarea { font: inherit; }
+
+/* M and H have native tabular advances. B's “1” is a unit narrower. */
+:is(#wallet, #steps b, .feast-banner time, time[data-end], .feast-wallet, .counter, .streak-track > b) {
+  font-family: var(--digits);
+  font-weight: 500;
+}
+:is(.scorerow strong, .large-score, .letter-score, .duel-pair strong, .score-float, .reward-count > b, #chain b) {
+  font-family: var(--font-display);
+  font-weight: 900;
+}
+#equation b { font-weight: 500; }
+.scorerow strong { min-inline-size: 1ch; text-align: end; }
+
+:is(.studio .mast h1, .studio .wordmark, .clearance h1, .result-print h1, .trial-verdict h1, .duel-verdict h1,
+    .brew-banner:not(.rest) strong, .brew-banner.multi small, #chain .hot b) {
+  font-family: var(--font-display);
+  font-weight: 900;
+  color: #f8d789;
+  text-shadow: 0 2px 4px #110c10a8;
+}
+@supports (background-clip: text) and (paint-order: stroke fill) {
+  :is(.studio .mast h1, .studio .wordmark, .clearance h1, .result-print h1, .trial-verdict h1, .duel-verdict h1,
+      .brew-banner:not(.rest) strong, .brew-banner.multi small, #chain .hot:not(.fragile) b) {
+    background-image: var(--title-fill, linear-gradient(#fff5cf 15%, #f5cf7a 52%, #db9c4b 88%));
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    -webkit-text-stroke: .025em #49301e;
+    paint-order: stroke fill;
+    text-shadow: none;
+    filter: drop-shadow(0 1px #49301e) drop-shadow(0 2px 3px #130d18a8);
+  }
+}
+:lang(en) .studio .mast h1 {
+  font-size: calc(clamp(28px, 8.6vw, 43px) * var(--text-scale, 1));
+  letter-spacing: .025em;
+  text-indent: .025em;
+  text-transform: uppercase;
+}

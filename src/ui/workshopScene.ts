@@ -188,6 +188,8 @@ export function enhanceHome(panel: HTMLElement, s: Save, edit: () => void) {
     panel.insertAdjacentHTML('beforeend', sceneStage(s, s.profile.workshop.worn))
     mountFamiliar(panel, s, 'home')
   }
+  // Compress the scene vertically in short home panels so the arch and floor stay in frame.
+  panel.querySelector('.workshop-stage .scene')?.setAttribute('preserveAspectRatio', 'none')
   panel.classList.add('workshop-ready')
   let press: { x: number; y: number; timer: ReturnType<typeof setTimeout> } | undefined
   function release() {

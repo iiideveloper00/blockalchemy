@@ -35,6 +35,7 @@ export function settings(s: Save, backup = false) {
 export function about() {
   return '<div class="about-game">' + row(tr('version'), version) +
     '<p>' + icon('wand') + tr('aboutCraft') + '</p><p>' + icon('lock') + tr('aboutPrivacy') + '</p>' +
+    '<p>' + icon('book') + tr('aboutFont') + '</p>' +
     '<a class="btn" href="https://github.com/iiideveloper00/blockalchemy" target="_blank" rel="noopener noreferrer">' +
     icon('chain') + tr('aboutSource') + '</a></div>'
 }

@@ -1,5 +1,6 @@
 import { qrPainter } from './qr'
 import { releaseCanvas } from './canvas'
+import { gameFont, loadGameFont } from './gameFont'
 import { clearStars, level } from '../core/game'
 import { alchemists, dayKey, type Run } from '../core/model'
 import { trialStars, type Trial } from '../core/modes'
@@ -33,7 +34,11 @@ async function printPNG(canvas: HTMLCanvasElement, name: string) {
 }
 
 export async function workshopPostcard(scene: string, title: string, caption: string) {
-  const art = await raster(scene.replace('viewBox=', 'width="804" height="858" viewBox='), 804, 858)
+  const [art] = await Promise.all([
+    raster(scene.replace('viewBox=', 'width="804" height="858" viewBox='), 804, 858),
+    loadGameFont(700, title),
+    loadGameFont(500, caption + gameUrl),
+  ])
   const canvas = document.createElement('canvas')
   canvas.width = 1080
   canvas.height = 1350
@@ -49,13 +54,13 @@ export async function workshopPostcard(scene: string, title: string, caption: st
   c.strokeRect(20, 20, 1040, 1310)
   c.strokeRect(138, 181, 804, 858)
   c.fillStyle = '#f1ddb4'
-  c.font = '600 62px Georgia, "Microsoft JhengHei", serif'
+  c.font = gameFont(700, 62)
   c.textAlign = 'center'
   c.fillText(title, 540, 143, 920)
-  c.font = '500 37px system-ui, sans-serif'
+  c.font = gameFont(500, 37)
   c.fillText(caption, 540, 1105, 920)
   c.textAlign = 'left'
-  c.font = '500 30px system-ui, sans-serif'
+  c.font = gameFont(500, 30)
   c.fillText(gameUrl, 73, 1260)
   qrPainter(gameUrl)(c, 872, 1150, 146)
   return printPNG(canvas, 'blockalchemy-workshop-' + dayKey() + '.png')
@@ -65,6 +70,17 @@ export async function shareCard(r: Run, marks: boolean, url = gameUrl, trial?: T
     chapter = trial ? Math.floor(trial.id / 10) : level(r) - 1,
     region = chapter % 8,
     date = r.daily || dayKey()
+  const title = tr('title')
+  const kind = tr(url !== gameUrl ? 'duelLetter' : r.daily ? 'daily' : 'record')
+  const regionName = trial ? trialChapterName(trial.id) : regionNames[region][lng]
+  const stage = trial ? tr('stageNumber').replace('{n}', String(trialNumber(trial.id))) : floor(r)
+  const location = stage + '   ·   ' + txt(heroText[hero])
+  const grade = tr('grade')
+  const noSnapshot = tr('noSnapshot')
+  const best = tr('best')
+  const score = fmt(r.best)
+  const calculation = r.bestHand ? formula(r.bestHand.chips, r.bestHand.mult, r.bestHand.score) : ''
+  const footer = url === gameUrl ? tr('brand') : tr('total') + '  ' + fmt(r.total)
   const [art, figure, hand] = await Promise.all([
     raster(landscape(region).replace('viewBox=', 'width="1080" height="580" viewBox='), 1080, 580),
     raster(heroArt(hero, 530), 530, 530),
@@ -75,6 +91,9 @@ export async function shareCard(r: Run, marks: boolean, url = gameUrl, trial?: T
           346,
         )
       : null,
+    loadGameFont(500, date + location + grade + calculation + gameUrl),
+    loadGameFont(700, kind + regionName + noSnapshot + best + footer),
+    loadGameFont(900, title + score),
   ])
   const canvas = document.createElement('canvas')
   canvas.width = 1080
@@ -83,20 +102,17 @@ export async function shareCard(r: Run, marks: boolean, url = gameUrl, trial?: T
   const [, , glint] = biomes[region]
   const gold = '#e4c48e',
     milk = '#f4ead0'
-  const serif = 'Georgia, "Microsoft JhengHei", serif',
-    sans = 'system-ui, "Microsoft JhengHei", sans-serif'
   function type(
     text: string,
     x: number,
     y: number,
     size: number,
     color: string,
-    weight = 600,
-    family = sans,
+    weight: 500 | 700 | 900 = 700,
     max = 930,
   ) {
     c.fillStyle = color
-    c.font = `${weight} ${size}px ${family}`
+    c.font = gameFont(weight, size)
     c.fillText(text, x, y, max)
   }
   function rule(x: number, y: number, w: number, color = gold) {
@@ -149,32 +165,30 @@ export async function shareCard(r: Run, marks: boolean, url = gameUrl, trial?: T
     c.stroke()
   }
   c.drawImage(figure, 516, 147)
-  type(tr('title'), 65, 81, 47, milk, 650, serif)
+  type(title, 65, 81, 47, milk, 900)
   c.textAlign = 'right'
   type(date, 1012, 79, 27, gold, 500)
   c.textAlign = 'left'
   rule(30, 110, 1020)
-  type(url !== gameUrl ? tr('duelLetter') : r.daily ? tr('daily') : tr('record'), 68, 238, 28, glint)
-  type(trial ? trialChapterName(trial.id) : regionNames[region][lng], 66, 337, 70, milk, 700, serif, 490)
-  const stage = trial ? tr('stageNumber').replace('{n}', String(trialNumber(trial.id))) : floor(r)
-  type(stage + '   ·   ' + txt(heroText[hero]), 68, 400, 31, milk, 550, sans, 470)
+  type(kind, 68, 238, 28, glint)
+  type(regionName, 66, 337, 70, milk, 700, 490)
+  type(location, 68, 400, 31, milk, 500, 470)
   const rating = trial ? trialStars(trial, r) : r.score < r.target ? 0 : clearStars(r.score, r.target)
   for (let i = 0; i < 3; i++) star(91 + i * 65, 499, i < rating)
-  type(tr('grade'), 69, 563, 23, milk, 500)
+  type(grade, 69, 563, 23, milk, 500)
   rule(30, 691, 1020)
   c.fillStyle = '#14262f'
   c.fillRect(62, 740, 370, 370)
   c.strokeStyle = '#a79b79'
   c.strokeRect(62, 740, 370, 370)
   if (hand) c.drawImage(hand, 74, 752)
-  else type(tr('noSnapshot'), 93, 937, 27, gold)
-  type(tr('best'), 480, 816, 36, glint, 600, serif)
+  else type(noSnapshot, 93, 937, 27, gold)
+  type(best, 480, 816, 36, glint)
   rule(480, 848, 101)
-  type(fmt(r.best), 476, 954, 85, milk, 700, sans, 530)
-  if (r.bestHand)
-    type(formula(r.bestHand.chips, r.bestHand.mult, r.bestHand.score), 480, 1017, 28, gold, 500, sans, 520)
+  type(score, 476, 954, 85, milk, 900, 530)
+  if (calculation) type(calculation, 480, 1017, 28, gold, 500, 520)
   rule(62, 1128, 956, '#839084')
-  type(url === gameUrl ? tr('brand') : tr('total') + '  ' + fmt(r.total), 62, 1227, 48, milk, 600, serif)
+  type(footer, 62, 1227, 48, milk)
   type(gameUrl, 63, 1283, 29, gold, 500)
   qrPainter(url)(c, 810, 1135, 182)
   c.strokeStyle = '#b8a982'

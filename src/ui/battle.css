@@ -133,9 +133,8 @@
   display: block;
   color: inherit;
   font:
-    650 calc(clamp(19px, 3.4dvh, 28px) * var(--text-scale, 1)) / 1.2 Georgia,
-    'Microsoft JhengHei',
-    serif;
+    700 calc(clamp(19px, 3.4dvh, 28px) * var(--text-scale, 1)) / 1.2
+    var(--font-ui);
   letter-spacing: 0.09em;
   margin-top: 4px;
 }

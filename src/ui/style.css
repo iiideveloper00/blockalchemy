@@ -7,14 +7,8 @@
   --line: #48464b;
   --panel: #202633;
   --mint: #8fd5b9;
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    'Microsoft JhengHei',
-    'PingFang TC',
-    sans-serif;
-  --digits: 'Segoe UI', system-ui, 'Microsoft JhengHei', sans-serif;
+  font-family: var(--font-ui);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   font-size: 15px;
   color: var(--text);
@@ -202,7 +196,7 @@ svg {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-family: serif;
+  font-family: var(--font-ui);
   font-size: 0.92rem;
   letter-spacing: 0.19em;
   color: #d3bf99;
@@ -249,7 +243,7 @@ svg {
   transform: rotate(180deg);
 }
 .mast h1 {
-  font-family: 'Songti TC', 'PMingLiU', 'Noto Serif TC', 'Times New Roman', serif;
+  font-family: var(--font-ui);
   letter-spacing: 0.075em;
   text-indent: 0.075em;
   line-height: 1.35;
@@ -264,8 +258,7 @@ svg {
 .wordmark {
   color: #ceae78;
   font:
-    600 calc(11px * var(--text-scale, 1))/1.4 Georgia,
-    serif;
+    600 calc(11px * var(--text-scale, 1))/1.4 var(--font-ui);
   letter-spacing: 0.46em;
   text-indent: 0.46em;
 }
@@ -296,9 +289,7 @@ svg {
   justify-content: center;
   gap: 13px;
   font:
-    0.91rem/1.6 'Songti TC',
-    'PMingLiU',
-    serif;
+    0.91rem/1.6 var(--font-ui);
   letter-spacing: 0.13em;
 }
 .tagline i {
@@ -383,8 +374,7 @@ svg {
 .dailybtn small {
   color: #a7bfb1;
   font:
-    0.76rem ui-monospace,
-    monospace;
+    0.76rem var(--font-ui);
   letter-spacing: 0.08em;
 }
 .textbtn {
@@ -404,7 +394,7 @@ svg {
   align-items: center;
   gap: 12px;
   color: #b9a889;
-  font: 600 0.77rem/1.4 system-ui;
+  font: 600 0.77rem/1.4 var(--font-ui);
   letter-spacing: 0.2em;
 }
 .homejournal h2 span {
@@ -496,7 +486,7 @@ svg {
   margin-top: 0;
 }
 .sectionhead h2 {
-  font: 600 1.02rem/1.5 system-ui;
+  font: 600 1.02rem/1.5 var(--font-ui);
   letter-spacing: 0.07em;
   color: var(--gold);
 }
@@ -571,7 +561,7 @@ svg {
   align-items: center;
   gap: 3px;
   color: var(--gold);
-  font: 600 0.84rem system-ui;
+  font: 600 0.84rem var(--font-ui);
 }
 .badge,
 .seal {
@@ -630,9 +620,7 @@ svg {
 }
 .lead h1 {
   font:
-    700 2.05rem/1.4 'Songti TC',
-    'PMingLiU',
-    serif;
+    700 2.05rem/1.4 var(--font-ui);
   letter-spacing: 0.08em;
   margin: 10px 0 4px;
   color: #ecdbb8;
@@ -763,7 +751,7 @@ svg {
 }
 .gold {
   gap: 5px;
-  font: 600 0.88rem system-ui;
+  font: 600 0.88rem var(--font-ui);
 }
 .hud {
   flex: none;
@@ -1051,7 +1039,7 @@ svg {
   gap: 10px;
 }
 .sheet header h2 {
-  font-family: 'PMingLiU', serif;
+  font-family: var(--font-ui);
   flex: 1;
   font-size: 1.35rem;
 }

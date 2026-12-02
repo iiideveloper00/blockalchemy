@@ -1,0 +1,112 @@
+{
+  "firstHome": [],
+  "initialJs": [
+    {
+      "file": "/assets/index-CwDn57zA.js",
+      "gzip": 1646
+    },
+    {
+      "file": "/assets/common-DwuoSLKP.js",
+      "gzip": 14115
+    },
+    {
+      "file": "/assets/engraving-Cnr4nwXw.js",
+      "gzip": 1095
+    },
+    {
+      "file": "/assets/calendar-CmpMAZJT.js",
+      "gzip": 289
+    },
+    {
+      "file": "/assets/regalia-xrxtJTe_.js",
+      "gzip": 5374
+    },
+    {
+      "file": "/assets/palette-BiqA-uko.js",
+      "gzip": 417
+    },
+    {
+      "file": "/assets/replay-D5_iZFXC.js",
+      "gzip": 720
+    },
+    {
+      "file": "/assets/workshop-1RjvttYd.js",
+      "gzip": 851
+    },
+    {
+      "file": "/assets/progression-ZPVVYdWL.js",
+      "gzip": 1127
+    },
+    {
+      "file": "/assets/profile-C_2VKyuj.js",
+      "gzip": 13310
+    },
+    {
+      "file": "/assets/loop-DCRq6IKo.js",
+      "gzip": 657
+    },
+    {
+      "file": "/assets/plateDefs-DhN92Cx1.js",
+      "gzip": 316
+    },
+    {
+      "file": "/assets/eventHome-CvY_9mmW.js",
+      "gzip": 1532
+    },
+    {
+      "file": "/assets/heroes-Cf6hN2Cm.js",
+      "gzip": 855
+    },
+    {
+      "file": "/assets/alchemists-KzMDZSoI.js",
+      "gzip": 3742
+    },
+    {
+      "file": "/assets/specimens-DWaJient.js",
+      "gzip": 1596
+    },
+    {
+      "file": "/assets/scenes-C59Xubxs.js",
+      "gzip": 5076
+    },
+    {
+      "file": "/assets/modeMiniature-CD_Sl3CC.js",
+      "gzip": 538
+    },
+    {
+      "file": "/assets/controls-DFJhnkFS.js",
+      "gzip": 688
+    },
+    {
+      "file": "/assets/progression-R2ZSshIh.js",
+      "gzip": 2510
+    },
+    {
+      "file": "/assets/skyBadges-BbAXzU-O.js",
+      "gzip": 617
+    },
+    {
+      "file": "/assets/links-DxlcpdtS.js",
+      "gzip": 82
+    },
+    {
+      "file": "/assets/screenModules-ChiivZ_B.js",
+      "gzip": 11909
+    }
+  ],
+  "fontSizes": {},
+  "totalFonts": 0,
+  "fonts": [],
+  "workshop": [
+    {
+      "width": 360,
+      "height": 600,
+      "sceneWidth": 200.4052734375,
+      "sceneHeight": 213.765625,
+      "innerWidth": 324,
+      "floorVisible": true,
+      "familiarVisible": true
+    }
+  ],
+  "errors": []
+}

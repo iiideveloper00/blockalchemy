@@ -1,6 +1,6 @@
-.workshop-panel { container-type: size; touch-action: pan-y; }
+.workshop-panel { touch-action: pan-y; }
 .workshop-stage { position: relative; aspect-ratio: 360 / 384; width: 100%; }
-.workshop-panel > .workshop-stage { width: min(100%, 93.75cqh); }
+.workshop-panel > .workshop-stage { width: 100%; height: min(100cqh, 106.667cqw); }
 .workshop-stage > .art-label { display: block; width: 100%; height: 100%; }
 .workshop-stage .scene { display: block; width: 100%; height: 100%; }
 .workshop-panel > :is(.workshop-stage, .familiar-picker) { animation: workshop-fade 220ms ease both; }
@@ -23,6 +23,7 @@
 }
 .familiar-choice[aria-pressed="true"] { background: radial-gradient(ellipse at 50% 87%, #b7e0c444, transparent 57%); z-index: 1; }
 .choice-portrait { width: 100%; height: 110px; display: block; pointer-events: none; }
+.workshop-panel:has(> .welcome-back) .choice-portrait { height: clamp(32px, calc(95cqh - 77px), 110px); }
 .choice-portrait > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .familiar-choice > b { line-height: 1.25; padding: 2px 7px; border-radius: 999px; background: #17232df5; }
 .familiar-confirm.iconbtn { color: #d2fadc; border: 1px solid #9ad0b8; }

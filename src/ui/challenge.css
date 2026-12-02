@@ -66,4 +66,4 @@
 @media (prefers-reduced-motion: reduce) { .duel-pass { animation: none; } }
 .duel-field { display: grid; gap: 8px; }
 .duel-field input, .duel-link { width: 100%; min-height: 44px; padding: 7px; border-radius: 6px; background: #1c2830; color: #f4e4c8; border: 1px solid #998765; user-select: text; }
-.duel-link { font: calc(12px * var(--text-scale, 1)) monospace; }
+.duel-link { font: calc(12px * var(--text-scale, 1)) var(--font-ui); }

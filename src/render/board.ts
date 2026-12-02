@@ -6,6 +6,7 @@ import type { Gem, Result, Run, Tile } from '../core/model'
 import { forceMarks, contrastBoard } from './palette'
 import { glyphs, palette } from './art'
 import { releaseCanvas } from './canvas'
+import { gameFont, loadGameFont } from './gameFont'
 
 // Emblems use local cell coordinates and are rasterized with the resting board.
 const seal = new Path2D('M.5 .22 .74 .5 .5 .78 .26 .5Z M.39 .5 .5 .36 .61 .5 .5 .64Z M.18 .5h.08m.48 0h.08')
@@ -52,6 +53,12 @@ export class Board {
     this.ro = new ResizeObserver(() => this.draw())
     this.ro.observe(el)
     this.draw()
+    if (this.marks || forceMarks || contrastBoard) {
+      void loadGameFont(700, glyphs.join('')).then(() => {
+        this.baseReady = false
+        this.draw()
+      })
+    }
   }
   destroy() {
     this.disposed = true
@@ -181,7 +188,7 @@ export class Board {
           c.arc(0, 0, .205, 0, 2 * Math.PI)
           c.fill()
         }
-        c.font = 'bold .37px system-ui'
+        c.font = gameFont(700, .37)
         c.textAlign = 'center'
         c.textBaseline = 'middle'
         c.fillStyle = marked ? col[2] : col[0]

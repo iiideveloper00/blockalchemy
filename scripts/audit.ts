@@ -14,14 +14,16 @@ import { trialCatalog } from '../src/core/trialCatalog'
 
 const before = process.argv[2] === 'before'
 const preset = process.argv[2]
+const fontAudit = preset === 'r19'
 const access = ({
   'left-large': {leftHand:true,largeText:true},
   contrast: {highContrast:true},
   'red-green': {colors:'redGreen'},
   'blue-yellow': {colors:'blueYellow'},
 } as const)[preset as 'left-large' | 'contrast' | 'red-green' | 'blue-yellow']
-const stage = access ? 'r14-' + preset : before ? 'before' : 'after'
-const worker = before || (access && ['contrast','blue-yellow'].includes(preset)) ? 2 : 1
+const stage = fontAudit ? 'r19-layout' : access ? 'r14-' + preset : before ? 'before' : 'after'
+const compact = !!access || fontAudit
+const worker = process.env.QA_WORKER === '2' || before || (access && ['contrast','blue-yellow'].includes(preset)) ? 2 : 1
 const port = before ? 4490 : 4490 + worker
 const folder = 'docs/audit'
 mkdirSync(folder, { recursive: true })
@@ -56,18 +58,19 @@ try {
       let lastId = ''
       async function shot(id: string, name: string) {
         lastId = id
-        if(access && id === 'large') await page.locator('.round-banner').waitFor({state:'detached'})
+        if(compact && id === 'large') await page.locator('.round-banner').waitFor({state:'detached'})
         await page.waitForTimeout(350) // Inspect the settled text, after entering or flipping a card.
-        for (const [width,height] of (access ? [[360,640]] : [[360,640],[390,844],[430,932]])) {
+        for (const [width,height] of (compact ? [[360,640]] : [[360,640],[390,844],[430,932]])) {
           await page.setViewportSize({width,height})
           await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+          await page.evaluate(() => document.fonts.ready.then(() => undefined))
           const image = (before ? 'baseline' : 'screens') + '/' + lang + '-' + id + '-' + width + '.jpg'
-          const dest = access ? '.qa/audit/' + stage : before && !id.startsWith('looks-') ? '.qa/audit' : folder
+          const dest = compact ? '.qa/audit/' + stage : before && !id.startsWith('looks-') ? '.qa/audit' : folder
           mkdirSync(dest + '/' + image.split('/')[0], { recursive: true })
-          if (!access) await page.screenshot({ path: dest + '/' + image, quality: 76, animations: 'allow' })
-          const plate = await page.screenshot({ style: '#screen *, #overlay * { -webkit-text-fill-color: transparent !important; text-shadow:none !important }' })
+          if (!compact) await page.screenshot({ path: dest + '/' + image, quality: 76, animations: 'allow' })
+          const plate = await page.screenshot({ style: '#app { --title-fill: none } #screen *, #overlay * { -webkit-text-fill-color: transparent !important; -webkit-text-stroke: 0 !important; text-shadow:none !important }' })
           const issues = await page.evaluate(inspectLayout, plate.toString('base64'))
-          if (access && issues.length) {
+          if (compact && issues.length) {
             console.log(lang,id,JSON.stringify(issues))
             await page.screenshot({path:dest+'/'+image,quality:76})
           }
@@ -89,9 +92,15 @@ try {
         await page.goto('about:blank')
         await page.goto(url + '/#save=' + encodeURIComponent(JSON.stringify(s)))
         await page.locator('.studio').waitFor()
+        if (fontAudit) {
+          await page.locator('.workshop-ready').waitFor()
+          await page.locator('.workshop-panel > :is(.workshop-stage, .familiar-picker)').evaluate(async el => {
+            await Promise.allSettled(el.getAnimations().map(animation => animation.finished))
+          })
+        }
         if (r) {
           await tap('resume')
-          if (access) await page.locator('.studio').waitFor({state:'detached'})
+          if (compact) await page.locator('.studio').waitFor({state:'detached'})
         }
       }
       async function detail(a: string, name: string, n?: number) {
@@ -110,7 +119,7 @@ try {
         return r
       }
       try {
-        if (access) {
+        if (compact) {
           await load()
           await tap('opponents'); await page.locator('.duel-list').waitFor(); await shot('opponents','對手紀錄')
           const opening = newRun(29)
@@ -197,7 +206,7 @@ try {
         await tap('trials')
         await tap('openTrial',0)
         await shot('trial-result','試煉結算')
-        if (access) {
+        if (compact) {
           await detail('challenge','建立挑戰書')
         }
         // Find a legal unsuccessful attempt using the same moves as the player.
@@ -247,7 +256,7 @@ try {
               resolveRound(r)
               delete r.clearPending
               await load(r)
-              if (access) await page.locator('.reward-room').waitFor()
+              if (compact) await page.locator('.reward-room').waitFor()
               await shot('elite-reward','菁英戰利品')
             }
           }
@@ -268,7 +277,7 @@ try {
           if (id==='lost'||id==='endless') {r.phase='lost'; r.steps=0; r.endReason='steps'; r.endless=id==='endless'}
           else {resolveRound(r); if(id==='won') delete r.clearPending}
           await load(r)
-          if (access) await page.locator(id === 'clear' ? '.clearance' : '.result-print').waitFor()
+          if (compact) await page.locator(id === 'clear' ? '.clearance' : '.result-print').waitFor()
           await shot(id,name)
           if (id==='lost') {
             await detail('resultInfo','本局紀錄')
@@ -297,7 +306,11 @@ try {
     }
     assert.deepEqual(errors,[])
     writeFileSync(folder+'/'+stage+'.json',JSON.stringify(entries)+'\n')
-    if (access) assert.equal(entries.reduce((n,e)=>n+e.issues.length,0),0,'Layout findings in '+stage)
+    if (compact) {
+      const required = new Set(['overflow', 'truncation', 'small', 'overlap'])
+      const findings = entries.flatMap(e => fontAudit ? e.issues.filter(issue => required.has(issue.kind)) : e.issues)
+      assert.equal(findings.length, 0, 'Layout findings in ' + stage)
+    }
     console.log(entries.length+' screenshots, '+entries.reduce((n,e)=>n+e.issues.length,0)+' findings, zero console errors.')
   } finally {
     await context.close()

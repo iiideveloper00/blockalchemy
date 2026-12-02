@@ -4,9 +4,11 @@ import type { Synth } from '../audio/synth'
 import { regionNames } from '../i18n/atlas'
 import { bossText } from '../i18n/catalog'
 import { starTitles } from '../i18n/progression'
+import { keeperSeals } from '../i18n/symbols'
 import { biomes, landscape } from '../render/biomes'
 import { palette } from '../render/palette'
 import { releaseCanvas } from '../render/canvas'
+import { loadGameFont } from '../render/gameFont'
 import { keeperArt, eventArt } from '../render/portraits'
 import { workshop } from '../render/scenes'
 import {
@@ -30,22 +32,8 @@ export type Scene =
   | { kind: 'keeper'; r: Run }
   | { kind: 'voyage'; from: number }
   | { kind: 'ending'; r: Run; first: boolean }
-const seals = [
-  ['#b9cfac', '⬡'],
-  ['#b8b7ef', '☁'],
-  ['#90deed', '◇'],
-  ['#efb988', '◒'],
-  ['#a9b2cc', '▰'],
-  ['#ecc56f', '☀'],
-  ['#c3bf91', '▦'],
-  ['#f5be72', '◉'],
-  ['#ee997d', '△'],
-  ['#b0e8ed', '❄'],
-  ['#cdb287', '⌛'],
-  ['#accc8d', '✥'],
-  ['#ffc288', '☾'],
-  ['#8cd6e3', '≈'],
-]
+const sealColors = ['#b9cfac', '#b8b7ef', '#90deed', '#efb988', '#a9b2cc', '#ecc56f', '#c3bf91',
+  '#f5be72', '#ee997d', '#b0e8ed', '#cdb287', '#accc8d', '#ffc288', '#8cd6e3']
 const view = (id: number) =>
   plate(landscape(id).replace('viewBox=', 'width="900" height="450" viewBox='), 900, 450)
 function field(c: Brush, accent: string) {
@@ -65,12 +53,16 @@ function field(c: Brush, accent: string) {
 async function scenePainter(scene: Scene, quiet: boolean) {
   if (scene.kind === 'legend') return highlightPainter(scene.clip)
   if (scene.kind === 'keeper') {
-    const id = bosses.indexOf(scene.r.boss!),
-      [tint, sign] = seals[id]
-    const figure = await plate(keeperArt(id, 372), 372)
+    const id = bosses.indexOf(scene.r.boss!), tint = sealColors[id], sign = keeperSeals[id]
+    const seal = tr('sealKeeper'), name = txt(bossText[id]), reward = '+' + fmt(scene.r.reward)
+    const [figure] = await Promise.all([
+      plate(keeperArt(id, 372), 372),
+      loadGameFont(700, seal + name + sign),
+      loadGameFont(900, reward),
+    ])
     return (c: Brush, p: number) => {
       field(c, '#49414c')
-      lettering(c, tr('sealKeeper'), 360, 247, 64, ivory, true)
+      lettering(c, seal, 360, 247, 64)
       const split = ease((p - 0.27) / 0.54)
       dial(c, 360, 578, 205 - split * 67, p * 0.36, tint)
       // Radial facets of the actual portrait separate around the keeper's seal.
@@ -97,7 +89,7 @@ async function scenePainter(scene: Scene, quiet: boolean) {
         c.restore()
         sparks(c, 360, 578, split, tint)
       }
-      lettering(c, txt(bossText[id]), 360, 884, 50, ivory, true)
+      lettering(c, name, 360, 884, 50)
       if (p > 0.69) {
         const fall = ease((p - 0.69) / 0.27)
         for (let i = 0; i < 9; i++) {
@@ -108,17 +100,20 @@ async function scenePainter(scene: Scene, quiet: boolean) {
           c.ellipse(x, y, 7 + (i % 4), 12, 0.25, 0, tau)
           c.fill()
         }
-        lettering(c, '+' + fmt(scene.r.reward), 360, 1072, 39, gold)
+        lettering(c, reward, 360, 1072, 39, gold, 900)
       }
     }
   }
   if (scene.kind === 'voyage') {
     const from = scene.from,
       to = (from + 1) % 8
-    const [a, b, ship] = await Promise.all([view(from), view(to), plate(eventArt(4, 138), 138)])
+    const title = tr('sailing'), departure = regionNames[from][lng], arrival = regionNames[to][lng]
+    const [a, b, ship] = await Promise.all([
+      view(from), view(to), plate(eventArt(4, 138), 138), loadGameFont(700, title + departure + arrival),
+    ])
     return (c: Brush, p: number) => {
       field(c, biomes[to][3])
-      lettering(c, tr('sailing'), 360, 223, 39, gold, true)
+      lettering(c, title, 360, 223, 39, gold)
       const crossing = ease(p)
       c.drawImage(a, -165 * crossing, 365, 885, 385)
       c.save()
@@ -140,26 +135,27 @@ async function scenePainter(scene: Scene, quiet: boolean) {
       c.setLineDash([])
       dial(c, 106, 866, 16, 0, gold)
       dial(c, 614, 866, 16, 0, gold)
-      lettering(c, regionNames[from][lng], 360, 963, 31, '#c4cdc6')
+      lettering(c, departure, 360, 963, 31, '#c4cdc6')
       c.save()
       c.globalAlpha = ease((p - 0.12) / 0.48)
-      lettering(c, regionNames[to][lng], 360, 1038 + 20 * (1 - c.globalAlpha), 61, ivory, true)
+      lettering(c, arrival, 360, 1038 + 20 * (1 - c.globalAlpha), 61)
       c.restore()
     }
   }
-  const images = await Promise.all(Array.from({ length: 8 }, (_, i) => view(i)))
-  const home = await plate(
-    workshop(alchemists.indexOf(scene.r.hero)).replace('viewBox=', 'width="720" height="556" viewBox='),
-    720,
-    556,
-  )
+  const title = tr('ending'), ending = starTitles[endingTitle][lng]
+  const regions = regionNames.map(name => name[lng])
+  const [images, home] = await Promise.all([
+    Promise.all(regions.map((_, i) => view(i))),
+    plate(workshop(alchemists.indexOf(scene.r.hero)).replace('viewBox=', 'width="720" height="556" viewBox='), 720, 556),
+    loadGameFont(700, title + regions.join('') + ending),
+  ])
   return (c: Brush, p: number) => {
     const step = quiet ? 7 : Math.min(7, Math.floor(p * 10)),
       tint = biomes[step][2]
     field(c, biomes[step][3])
-    lettering(c, tr('ending'), 360, 208, 73, ivory, true)
+    lettering(c, title, 360, 208, 73)
     c.drawImage(images[step], 0, 318, 720, 326)
-    lettering(c, regionNames[step][lng], 360, 377, 44, ivory, true)
+    lettering(c, regions[step], 360, 377, 44)
     c.drawImage(home, 71, 564, 578, 446)
     for (let i = 0; i < 8; i++) {
       c.fillStyle = i <= step ? tint : '#51616b'
@@ -169,7 +165,7 @@ async function scenePainter(scene: Scene, quiet: boolean) {
       c.fillRect(-5, -5, 10, 10)
       c.restore()
     }
-    lettering(c, starTitles[endingTitle][lng], 360, 1121, 42, gold, true)
+    lettering(c, ending, 360, 1121, 42, gold)
   }
 }
 export async function prepare(scene: Scene, quiet: boolean, synth: Synth) {

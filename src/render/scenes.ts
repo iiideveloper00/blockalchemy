@@ -116,7 +116,7 @@ export function workshop(hero: number, pot = 0, rim = 0, overlay?: string, furni
     path('M0 244q232-9 360-2v36H0Z', '#252b32') +
     path('M8 256q108-7 176-3m59-8 91 2m-279 16 98-2', 'none', '#806d56', 0.9)
   const cauldron = pot ? placeArt(potArt(pot), 135, 78, 174, 178) : labArt().replace('<svg class="lab-art"', '<svg x="39" y="19" width="357" height="250"')
-  return scene(
+  const art = scene(
     foreground ? '0 0 360 ' + workshopHeight : '0 0 360 278',
     (furnishing[3] ?? landscape(360, 242)) +
       frame +
@@ -135,6 +135,7 @@ export function workshop(hero: number, pot = 0, rim = 0, overlay?: string, furni
       (foreground === true ? path('M0 270h360v114H0Z', '#28323a') : foreground) + companion,
     'workshop-landscape',
   )
+  return foreground === true ? art.replace('viewBox=', 'preserveAspectRatio="none" viewBox=') : art
 }
 export function stall() {
   const stripes = Array.from({ length: 11 }, (_, i) => {

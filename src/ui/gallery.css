@@ -90,10 +90,7 @@
 .gallery-stack h1,
 .character-caption h1 {
   font:
-    700 calc(clamp(27px, 7.4vw, 37px) * var(--text-scale, 1)) / 1.24 Georgia,
-    'PMingLiU',
-    'Songti TC',
-    serif;
+    700 calc(clamp(27px, 7.4vw, 37px) * var(--text-scale, 1)) / 1.24 var(--font-ui);
   color: #eee1bf;
   text-align: center;
   letter-spacing: 0.08em;
@@ -143,9 +140,7 @@
 }
 .start-card strong {
   font:
-    700 1.16rem/1.25 Georgia,
-    'PMingLiU',
-    serif;
+    700 1.16rem/1.25 var(--font-ui);
   color: #302a23;
   letter-spacing: 0.08em;
 }
@@ -391,9 +386,7 @@
 }
 .stock-ribbon b {
   font:
-    700 calc(clamp(13px, 3.8vw, 17px) * var(--text-scale, 1)) / 1.15 Georgia,
-    'PMingLiU',
-    serif;
+    700 calc(clamp(13px, 3.8vw, 17px) * var(--text-scale, 1)) / 1.15 var(--font-ui);
   text-align: left;
 }
 .stock-ribbon i {

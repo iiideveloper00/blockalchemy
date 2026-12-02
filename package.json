@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
+    "fonts": "tsx scripts/fonts.ts",
+    "qa:fonts": "tsx scripts/fonts-qa.ts",
     "build": "node scripts/icons.mjs && tsx scripts/social-card.ts && tsc --noEmit && vite build && node scripts/precache.mjs && tsx scripts/verify-social.ts",
     "qa:social": "tsx scripts/verify-social.ts",
     "qa:store": "tsx scripts/store-qa.ts",
@@ -35,7 +37,9 @@
   "devDependencies": {
     "@resvg/resvg-wasm": "2.6.2",
     "@types/node": "^24.0.0",
+    "harfbuzzjs": "^1.6.4",
     "playwright-core": "^1.56.0",
+    "subset-font": "^2.10.0",
     "tsx": "^4.20.0",
     "typescript": "~5.9.3",
     "vite": "^7.2.0",

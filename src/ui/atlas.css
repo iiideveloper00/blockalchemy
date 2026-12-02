@@ -22,7 +22,7 @@
   letter-spacing: 0.12em;
 }
 .atlas-heading h1 {
-  font-family: Georgia, 'PMingLiU', 'Songti TC', serif;
+  font-family: var(--font-ui);
   letter-spacing: 0.12em;
   font-size: calc(clamp(25px, 4dvh, 36px) * var(--text-scale, 1));
   line-height: 1.25;
@@ -442,10 +442,7 @@
 .keeper-brief h1,
 .endless-summary h2 {
   font:
-    700 1.62rem/1.2 Georgia,
-    'PMingLiU',
-    'Songti TC',
-    serif;
+    700 1.62rem/1.2 var(--font-ui);
   letter-spacing: 0.12em;
   text-align: center;
   margin: 15px 0 5px;

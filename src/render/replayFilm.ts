@@ -8,6 +8,7 @@ import { biomes, landscape } from './biomes'
 import { releaseCanvas } from './canvas'
 import { clamp, ease, gold, highlightPainter, ivory, lettering, plate, sparks, type Brush } from './highlight'
 import { palette, glyphs } from './palette'
+import { gameFont, loadGameFont } from './gameFont'
 
 const duration = 7100
 const maxBytes = 6_000_000
@@ -64,9 +65,16 @@ async function framesForClip(clip: Highlight, url: string) {
   const qr = url !== gameUrl ? qrPainter(url) : undefined
   const id = Math.floor(clip.round / 3) % 8,
     highlight = clip.events[clip.focus]
+  const region = regionNames[id][lng]
+  const caption = tr(clip.legend ? 'legendHand' : 'best')
+  const title = tr('title')
+  const formula = fmt(clip.chips) + '  ×  ' + fmt(clip.mult)
   const [sky, legend] = await Promise.all([
     plate(landscape(id).replace('viewBox=', 'width="720" height="270" viewBox='), 720, 270),
     clip.legend ? highlightPainter(clip) : undefined,
+    loadGameFont(700, glyphs.join('') + region + caption),
+    loadGameFont(900, title + formula + '+0123456789,'),
+    loadGameFont(500, url),
   ])
   const times = clip.events.map((e, i) =>
     i <= clip.focus ? 2350 + (e.at - highlight.at) * 0.53 : 5180 + (e.at - highlight.at) * 0.37,
@@ -103,8 +111,8 @@ async function framesForClip(clip: Highlight, url: string) {
     c.drawImage(sky, 0, 0)
     c.fillStyle = '#10202ac9'
     c.fillRect(0, 0, 720, 270)
-    lettering(c, regionNames[id][lng], 360, 106, 42, ivory, true)
-    lettering(c, tr(clip.legend ? 'legendHand' : 'best'), 360, 204, 32, gold)
+    lettering(c, region, 360, 106, 42)
+    lettering(c, caption, 360, 204, 32, gold)
     c.fillStyle = '#ad986d'
     c.fillRect(32, 314, 656, 660)
     c.fillStyle = '#142630'
@@ -120,8 +128,8 @@ async function framesForClip(clip: Highlight, url: string) {
       for (const j of e.drop) c.strokeRect(51 + (j % 8) * 78, 334 + (j >> 3) * 78, 72, 72)
     }
     const amount = Math.round(highlight.score * ease((ms - 2350) / 840))
-    lettering(c, '+' + fmt(amount), 360, 1044, 72, ivory)
-    lettering(c, fmt(clip.chips) + '  ×  ' + fmt(clip.mult), 360, 1114, 32, gold)
+    lettering(c, '+' + fmt(amount), 360, 1044, 72, ivory, 900)
+    lettering(c, formula, 360, 1114, 32, gold, 900)
     if (ms > 2750 && ms < 3680) sparks(c, 360, 630, (ms - 2750) / 930, biomes[id][2], 37)
     if (legend && ms >= 3090 && ms < 5230) {
       c.save()
@@ -135,14 +143,14 @@ async function framesForClip(clip: Highlight, url: string) {
     c.fillRect(42, 1171, 636, 1)
     c.textAlign = 'right'
     c.fillStyle = ivory
-    c.font = 'bold 27px system-ui'
-    c.fillText(tr('title'), 677, 1215)
+    c.font = gameFont(900, 27)
+    c.fillText(title, 677, 1215)
     c.fillStyle = gold
-    c.font = '21px system-ui'
+    c.font = gameFont(500, 21)
     if (qr) {
       const size = url.length > 250 ? 192 : 104
       qr(c, 36, 1277 - size, size)
-      c.font = '16px monospace'
+      c.font = gameFont(500, 16)
       const chunks = url.match(/.{1,52}/g)!
       const perPage = 3
       const pages = Math.ceil(chunks.length / perPage)
