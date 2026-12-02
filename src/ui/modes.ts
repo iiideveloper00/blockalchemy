@@ -1,5 +1,5 @@
 import { phaseAt } from '../core/events/festival'
-import { asset, scheduleForTrial } from './eventCatalog'
+import { asset, canStartTrial, scheduleForTrial } from './eventCatalog'
 import { trialChapterName, trialNumber } from './trialLabel'
 import type { Run } from '../core/model'
 import { dayKey } from '../core/model'
@@ -122,6 +122,7 @@ export function modeBoard(r: Run, t: Trial | null, s: Save) {
   const m = s.modes,
     marks = s.profile.settings.marks
   const event = t && scheduleForTrial(t.id)
+  const retry = t && canStartTrial(t.id, m.trial)
   const chapter = t && !event ? Math.floor(t.id / 10) : 5
   const vista = event ? '<img class="festival-vista" alt="" src="' + asset(event,event.banner) + '">' : landscape(chapter % 8)
   const metric = (key: string, label: string, n: string) =>
@@ -154,7 +155,7 @@ export function modeBoard(r: Run, t: Trial | null, s: Save) {
       <div class="mode-metrics">${metric('sand', tr('moves'), String(r.turn))}${metric(goalIcons[t.goal], name, fmt(t.goal === 'empty' ? r.board.filter(Boolean).length : trialProgress(t, r)))}</div>
       ${event ? '<p>' + tr('starCount').replace('{n}',String(Object.values(s.profile.festivals[event.id]?.stars ?? {}).reduce((a,b)=>a+b,0))) + ' / ' + event.trialCount*3 + '</p>' : goalCards(s, s.profile.preferredHero ?? 0, chapter)}</section>
       <footer>${rating && (event ? phaseAt(event, Date.now()) === 'active' && trialNumber(t.id) < event.trialCount : t.id < chapters.length * 10 - 1) ? btn('openTrial', tr('nextTrial') + icon('next'), 'primary', t.id + 1) : ''}
-      ${btn('trialReset', icon('rotate') + tr('retryTrial'), 'btn')}${ib('challenge', 'duel', tr('challenge'))}${ib('trials', 'compass', tr('trialMap'))}</footer>`
+      ${retry ? btn('trialReset', icon('rotate') + tr('retryTrial'), 'btn') : ''}${ib('challenge', 'duel', tr('challenge'))}${ib('trials', 'compass', tr('trialMap'))}</footer>`
     )
   }
   const tiles = r.tray
@@ -197,6 +198,6 @@ export function modeBoard(r: Run, t: Trial | null, s: Save) {
     tr('board') +
     '"></canvas><div id="estimate"></div></div></div>' +
     `<div class="mode-rack"><small id="hint" aria-live="polite"></small><div class="tray ${t ? 'fixed-sequence' : ''}">${tiles}${sequence}</div></div>
-    <div class="mode-tools">${t ? ib('trialReset', 'rotate', tr('retryTrial')) : control('zenSummary', icon('moon') + tr('zenFinish'), tr('zenFinish'), 'pill')}${materia ? control('modeInfo', materia, tr('details'), 'materia') : ''}${hint}</div>`
+    <div class="mode-tools">${retry ? ib('trialReset', 'rotate', tr('retryTrial')) : ''}${t ? '' : control('zenSummary', icon('moon') + tr('zenFinish'), tr('zenFinish'), 'pill')}${materia ? control('modeInfo', materia, tr('details'), 'materia') : ''}${hint}</div>`
   )
 }

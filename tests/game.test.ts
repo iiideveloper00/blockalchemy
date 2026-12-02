@@ -637,12 +637,12 @@ describe('存檔、遷移與長期進度', () => {
       }),
       '2026-12-01',
     )
-    expect(s.version).toBe(5)
+    expect(s.version).toBe(6)
     expect(s.profile.sand).toBe(18)
     expect(s.profile.settings.speed).toBe(4)
     expect(s.profile.daily.progress).toEqual([0, 0, 0])
     expect(migrate('{').run).toBeNull()
-    expect(migrate('{"version":333}').version).toBe(5)
+    expect(migrate('{"version":333}').version).toBe(6)
   })
   it('每局及達成獎勵只發一次，解鎖角色、觸媒與逐級火候', () => {
     const s = fresh()

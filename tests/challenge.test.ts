@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import * as model from '../src/core/model'
 import { acceptRun, cleanName, decodeChallenge, encodeChallenge, fromResult, rememberChallenge, verdict, verifyHighlight, verifyTrial, type ChallengeBook } from '../src/core/challenge'
 import { basePool, checkSpace, chooseNode, draw, newRun, place, restoreSand } from '../src/core/game'
 import { encode, fresh, migrate } from '../src/core/profile'
@@ -130,5 +131,27 @@ describe('好友挑戰', () => {
     for (let seed = 0; seed < 35; seed++) rememberChallenge(book, encodeChallenge({ ...c, seed }), false)
     expect(book.entries.length).toBe(30)
     expect(decodeChallenge(book.entries[0].token).seed).toBe(34)
+  })
+  it.each(['adventure', 'trial'])('keeps a cross-version %s reply friendly on the originating version', mode => {
+    const trial = trialCatalog[0]
+    const attempt = mode === 'trial' ? { id: trial.id, moves: trial.solution } : undefined
+    const result = attempt ? replayTrial(trial, attempt.moves) : run()
+    const token = encodeChallenge({ ...fromResult(result, '月岩', 0, attempt), version: 2 })
+    const book: ChallengeBook = { entries: [] }
+    const sent = rememberChallenge(book, token, true)
+    const invite = decodeChallenge(token)
+    expect(verdict(invite, 0)).toBe('friendly')
+    const guest = attempt ? replayTrial(trial, attempt.moves) : acceptRun(invite)
+    guest.opponent = attempt ? undefined : token
+    const reply = encodeChallenge(fromResult(guest, '星辰', 0, attempt && { ...attempt, opponent: token }))
+    const sender = vi.spyOn(model, 'RULES_VERSION', 'get').mockReturnValue(2 as typeof RULES_VERSION)
+    try {
+      const received = decodeChallenge(reply)
+      expect(verdict(received, result.total)).toBe('friendly')
+      rememberChallenge(book, reply, false)
+      expect(sent.rival).toBe(reply)
+      // A cached sender only compares the on-wire rules number. These fixture versions fit one byte normally.
+      expect(atob(reply.replaceAll('-', '+').replaceAll('_', '/')).charCodeAt(3)).not.toBe(2)
+    } finally { sender.mockRestore() }
   })
 })

@@ -1,6 +1,6 @@
 import type { BoardEvent, Highlight, ReplayLog } from './replay'
 import { mutations } from './calendar'
-import { decodeSave, encode, fresh, type Profile, type Save } from './profile'
+import { decodeSave, encode, fresh, SAVE_VERSION, type Profile, type Save } from './profile'
 import { alchemists, bosses, enchants, potions, type Piece, type Run } from './model'
 import { newRun } from './game'
 import { relics } from './relics'
@@ -196,7 +196,7 @@ function inspect(raw: string, day: string, trialAt: (id: number) => Trial | unde
   const obj = JSON.parse(raw)
   if (
     !obj?.profile ||
-    obj.version > 5 ||
+    obj.version > SAVE_VERSION ||
     (obj.version >= 4 && (!obj.profile.stats || !obj.profile.settings || !Array.isArray(obj.profile.heroes)))
   )
     throw Error('Invalid save')
@@ -280,7 +280,7 @@ export class Journal {
     }
     if (raw !== null) {
       try {
-        if (JSON.parse(raw)?.version > 5) {
+        if (JSON.parse(raw)?.version > SAVE_VERSION) {
           this.protectedMain = true
           this.issue = 'newerSave'
           return this.backup() ?? fresh(day)
@@ -319,7 +319,7 @@ export class Journal {
       if (current && current !== this.lastGood) {
         // Another tab may have saved or upgraded since this one opened.
         try {
-          if (JSON.parse(current)?.version > 5) {
+          if (JSON.parse(current)?.version > SAVE_VERSION) {
             this.protectedMain = true
             this.issue = 'newerSave'
             return false

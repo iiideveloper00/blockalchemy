@@ -1,5 +1,5 @@
-import { decodeChallenge, verdict, type Challenge, type LinkError } from '../core/challenge'
-import { RULES_VERSION, type Run } from '../core/model'
+import { decodeChallenge, isExhibition, verdict, type Challenge, type LinkError } from '../core/challenge'
+import type { Run } from '../core/model'
 import type { Save } from '../core/profile'
 import { heroText } from '../i18n/heroes'
 import { skyEvents } from '../i18n/progression'
@@ -37,7 +37,7 @@ export function letterView(letter: Letter, s: Save) {
     (c.trial === undefined ? '<span>' + icon('fire') + c.heat + '</span>' : '') +
     (event ? '<span>' + icon('pot') + wordsFor(event).name[lng] + '</span>' : '') +
     (c.mutation ? '<span>' + icon('prism') + skyEvents[c.mutation][lng] + '</span>' : '') + '</div>' +
-    (c.version !== RULES_VERSION ? '<p class="duel-warning">' + icon('clock') + tr('oldRules') + ' · ' + tr('friendly') + '</p>' : '') +
+    (isExhibition(c) ? '<p class="duel-warning">' + icon('clock') + tr('oldRules') + ' · ' + tr('friendly') + '</p>' : '') +
     '</main><footer>' + (replace ? '<small>' + tr(c.trial === undefined ? 'duelReplace' : 'trialReplace') + '</small>' : '') +
     btn('acceptDuel', icon('play') + tr('acceptDuel'), 'primary') + '</footer>'
 }
@@ -57,6 +57,7 @@ export function duelView(c: Challenge, r: Run, s: Save, trial: boolean) {
     side(tr('myScore'), r.total, s.profile.sky.frame) + icon('duel', 26) + side(c.name, c.total, c.frame) +
     '</section><h2>' + icon('stats', 17) + tr('roundDuel') + '</h2><ol class="duel-bars">' + bars +
     '</ol></main><footer>' + btn('challenge', icon('duel') + tr('rematch'), 'primary') +
+    (trial ? btn('trialReset', icon('rotate') + tr('retryTrial')) : '') +
     (!trial && r.phase === 'won' ? btn('endless', icon('infinity') + tr('endless')) : '') +
     (!trial && r.phase === 'lost' && !r.boss && s.undo && r.items.includes('sand') ? btn('undo', icon('sand') + tr('undo')) : '') +
     btn(trial ? 'trials' : 'finish', tr(trial ? 'trialMap' : 'home'), 'textbtn') + '</footer>'
@@ -91,7 +92,7 @@ export function ghostHUD(root: HTMLElement, r: Run, c: Challenge, trial: boolean
   const title = tr('rival') + ' · ' + c.name
   host.insertAdjacentHTML('beforeend', '<span class="ghost-caption" title="' + esc(title) + '" aria-label="' + esc(title) + '">' +
     icon('ghost', 15) + (score === undefined ? '—' : fmt(score)) +
-    (c.version !== RULES_VERSION ? ' · ' + tr('friendly') : '') + '</span>')
+    (isExhibition(c) ? ' · ' + tr('friendly') : '') + '</span>')
 }
 export function overtake(app: HTMLElement) {
   app.querySelector('.duel-pass')?.remove()

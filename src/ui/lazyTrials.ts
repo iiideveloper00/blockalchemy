@@ -5,6 +5,7 @@ import { loadPuzzles, scheduleForTrial } from './eventCatalog'
 let trials: Trial[] | undefined
 const special = new Map<number, Trial[]>()
 export function trialAt(id: number) {
+  if (!Number.isInteger(id)) return undefined
   const e = scheduleForTrial(id)
   const catalog = e ? special.get(e.id) : trials
   if (!catalog) throw new TrialRulesPending(id)

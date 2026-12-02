@@ -24,6 +24,7 @@ export type Challenge = {
   scores: Record<number, number>
   moves?: number[]
   reply?: number
+  exhibition?: boolean
 }
 export type ChallengeEntry = {
   token: string
@@ -37,8 +38,11 @@ export const challengeUrl = (token: string) => gameUrl + '/#c=' + token
 export const cleanName = (s: string) => [...s.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu, '').trim()].slice(0, 16).join('')
 export function fromResult(r: Run, name: string, frame: number, attempt?: Attempt): Challenge {
   const scores = attempt ? { 0: r.total } : r.deal?.scores ?? { [r.round]: r.score }
+  const opponent = attempt ? attempt.opponent : r.opponent
+  const original = opponent ? decodeChallenge(opponent) : undefined
   return {
-    version: attempt ? RULES_VERSION : r.deal?.version ?? 0,
+    version: original?.version ?? (attempt ? RULES_VERSION : r.deal?.version ?? 0),
+    ...(opponent && original ? { reply: hash(opponent), exhibition: isExhibition(original) } : {}),
     seed: r.seed, hero: alchemists.indexOf(r.hero), heat: r.heat, daily: r.daily,
     ...(r.festival ? { festival: r.festival } : {}),
     mutation: r.mutation, firstRun: r.firstRun, opening: r.deal?.opening, pool: r.pool,
@@ -52,7 +56,7 @@ export function acceptRun(c: Challenge) {
   return r
 }
 export function verifyTrial(c: Challenge, trial: Trial) {
-  if (c.version !== RULES_VERSION || !c.moves) return true
+  if (isExhibition(c) || !c.moves) return true
   try {
     const r = replayTrial(trial, c.moves)
     return trial.id === c.trial && r.phase !== 'play' && r.total === c.total
@@ -86,13 +90,15 @@ function base64(bytes: number[] | Uint8Array) {
 const fullPool = relics.map(r => r.id)
 const same = (a: number[], b: number[]) => a.length === b.length && a.every((v, i) => v === b[i])
 const maxBytes = 1600 // Also fits a single medium-correction QR, including its URL and quiet zone.
+// Tag the rules number on exhibition replies. Older readers accept the packet and see foreign rules.
+const exhibitionTag = 0x100000000
 // Wire format 1: uint16LE length, format, rules, flags, seed, packed recipe, UTF-8 name,
 // total, delta-coded stage numbers and scores, optional trial moves/parent, uint32LE FNV-1a.
 // Lengths and scores use unsigned base-128 integers. Game rules and wire format evolve separately.
 export function encodeChallenge(c: Challenge) {
   const extended = !!c.festival || c.frame >= 8 || (c.trial ?? 0) >= 90
   const bytes = [0, 0, extended ? 2 : 1]
-  put(bytes, c.version)
+  put(bytes, c.exhibition && c.reply !== undefined ? exhibitionTag + c.version : c.version)
   const mode = c.trial !== undefined ? 2 : c.daily ? 1 : c.mutation ? 3 : 0
   bytes.push(mode | (+c.firstRun << 2) | (c.moves ? 8 : 0) | (c.reply !== undefined ? 16 : 0))
   put(bytes, c.seed)
@@ -155,7 +161,9 @@ export function decodeChallenge(token: string): Challenge {
   }
   const format = byte()
   if (format !== 1 && format !== 2) invalid()
-  const version = uint(), flags = byte(), mode = flags & 3, seed = uint(0xffffffff)
+  const wireVersion = uint(), flags = byte(), mode = flags & 3, seed = uint(0xffffffff)
+  const exhibition = !!(flags & 16) && wireVersion >= exhibitionTag
+  const version = exhibition ? wireVersion - exhibitionTag : wireVersion
   const heroHeat = byte(), hero = heroHeat & 7, heat = heroHeat >> 3
   const appearance = byte(), col = appearance >> 3, sky = byte()
   const frame = format === 2 ? uint(65535) : appearance & 7
@@ -190,8 +198,8 @@ export function decodeChallenge(token: string): Challenge {
   if (pos !== end || !count || sum > total || (version !== 0 && sum !== total)) invalid()
   if (mode === 2 && (seed !== trial || count !== 1 || scores[0] !== total || firstRun || sky || heat || hero || col !== 3)) invalid()
   if (moves && (trial === undefined || moves.length > 80 || moves.some(n => n >= 81))) invalid()
-  if (daily && version === RULES_VERSION && (seed !== hash(daily) || hero !== seed % alchemists.length || heat || firstRun || kind !== 16)) invalid()
-  return { ...(festival ? { festival } : {}), version, seed, hero, heat, daily, mutation, trial, firstRun, opening: col === 3 ? undefined : col,
+  if (daily && !exhibition && version === RULES_VERSION && (seed !== hash(daily) || hero !== seed % alchemists.length || heat || firstRun || kind !== 16)) invalid()
+  return { ...(festival ? { festival } : {}), ...(exhibition ? { exhibition } : {}), version, seed, hero, heat, daily, mutation, trial, firstRun, opening: col === 3 ? undefined : col,
     pool, frame, name, total, scores, moves, reply }
 }
 
@@ -219,7 +227,10 @@ export function rememberChallenge(book: ChallengeBook, token: string, sent: bool
   }
   return entry
 }
+export function isExhibition(c: Challenge) {
+  return c.exhibition || c.version !== RULES_VERSION
+}
 export function verdict(c: Challenge, mine?: number) {
-  return c.version !== RULES_VERSION ? 'friendly' : mine === undefined ? 'pendingDuel' :
+  return isExhibition(c) ? 'friendly' : mine === undefined ? 'pendingDuel' :
     mine === c.total ? 'drawDuel' : mine > c.total ? 'wonDuel' : 'lostDuel'
 }

@@ -57,12 +57,13 @@ export type Profile = {
   seen: number[][]
   daily: Daily
 }
+export const SAVE_VERSION = 6
 export type Save = {
   challenges: import('./challenge').ChallengeBook
   lastReplay?: import('./replay').Highlight
   visits: { opens: number; lastActive: number; firstLayer: boolean; dismissedAt: number; awaitingFirstMap: boolean }
   modes: Modes
-  version: 5
+  version: typeof SAVE_VERSION
   recordAtStart: number
   profile: Profile
   run: Run | null
@@ -129,7 +130,7 @@ export function fresh(day = dayKey()): Save {
     challenges: { entries: [] },
     visits: { opens: 0, lastActive: 0, firstLayer: false, dismissedAt: 0, awaitingFirstMap: false },
     modes: freshModes(),
-    version: 5,
+    version: SAVE_VERSION,
     recordAtStart: 0,
     run: null,
     undo: null,
@@ -176,7 +177,7 @@ export function fresh(day = dayKey()): Save {
 export function decodeSave(raw: string, day = dayKey()): Save {
   const base = fresh(day)
   const old = JSON.parse(raw)
-  if (!old || ![1, 2, 3, 4, 5].includes(old.version)) throw Error('Unsupported version')
+  if (!old || !Number.isInteger(old.version) || old.version < 1 || old.version > SAVE_VERSION) throw Error('Unsupported version')
   const p = old.profile ?? {}
   type StoredSettings = Partial<Omit<Settings,'vibration'>> & { vibration?: boolean | Settings['vibration'] }
   function settings(saved?: StoredSettings): Settings {
@@ -188,7 +189,7 @@ export function decodeSave(raw: string, day = dayKey()): Save {
     ...base,
     ...old,
     visits: { ...base.visits, ...old.visits },
-    version: 5,
+    version: SAVE_VERSION,
     recordAtStart: old.recordAtStart ?? p.stats?.best ?? 0,
     profile: {
       ...base.profile,

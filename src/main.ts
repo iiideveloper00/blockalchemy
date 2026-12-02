@@ -1,5 +1,5 @@
 import { activeAt, earn, phaseAt, reconcile, redeem, ruleFor, wearPrize, type Schedule } from './core/events/festival'
-import { asset, currentFestival, loadProgram, markerFor, programFor, published, scheduleForTrial, schedules, wordsFor } from './ui/eventCatalog'
+import { asset, canStartTrial, currentFestival, loadProgram, markerFor, programFor, published, scheduleForTrial, schedules, wordsFor } from './ui/eventCatalog'
 import { pulse } from './ui/haptics'
 import { countdown, fw, tokenArt } from './ui/eventHome'
 import { festivalView, loadFestivalView } from './screenModules'
@@ -53,7 +53,7 @@ import {
   sync,
   visit,
 } from './core/profile'
-import { alchemists, boardWidth, bosses, dayKey, enchants, hash, potions, type Run } from './core/model'
+import { alchemists, boardWidth, bosses, dayKey, enchants, potions, type Run } from './core/model'
 import {
   advance,
   anyMove,
@@ -968,12 +968,6 @@ async function publishLetter(r: Run) {
   const trial = attempt ? currentTrial() : undefined
   const invitation = fromResult(r, name, save.profile.sky.frame, attempt)
   const opponent = opponentOf(r)
-  if (opponent) {
-    invitation.reply = hash(opponent)
-    // A return letter in an exhibition match must remain unranked on both devices.
-    const original = decodeChallenge(opponent)
-    invitation.version = original.version
-  }
   const token = encodeChallenge(invitation), url = challengeUrl(token)
   rememberChallenge(book, token, true, opponent)
   book.name = name
@@ -1050,6 +1044,7 @@ export async function dispatch(a: string, n: number, earlyIntent?: number) {
   loading = intent
   try {
     await prepareAction(a)
+    if (['resume','new','daily','learn','zen','openTrial','acceptDuel','looks'].includes(a)) await loadWornPrograms()
     if (a === 'festival' || a === 'feastMap') {
       const e = published().find(event => event.id === n) ?? published()[0]
       if (e) await Promise.all([loadProgram(e),loadFestivalView()])
@@ -1209,8 +1204,7 @@ function action(a: string, n: number) {
     case 'trialReset': {
       const id = a === 'trialReset' ? save.modes.trial!.id : n
       const t = trialAt(id)
-      const event = scheduleForTrial(id)
-      if (!t || (event && phaseAt(event,Date.now()) !== 'active' && !(save.modes.trial?.id === id && save.modes.trial.opponent))) return
+      if (!t || !canStartTrial(id, save.modes.trial)) { drawUI(); return }
       if (a === 'trialReset') save.modes.trial = { ...save.modes.trial!, moves: [] }
       else if (save.modes.trial?.id !== id) save.modes.trial = { id, moves: [] }
       if (a === 'trialReset') delete save.modes.trial!.hint
@@ -1294,7 +1288,6 @@ function action(a: string, n: number) {
       replaceSave(restored)
       hero = save.profile.preferredHero ?? 0
       chapter = regularChapter(save.modes.trial?.id)
-      void loadWornPrograms().then(drawUI)
       trialRun = null
       previous = 'home'
       go('home')
@@ -2378,9 +2371,13 @@ async function refreshFestival() {
   observedFestival = live?.id
   observedDay = day
   updateFestivals(now)
+  const attempt = save.modes.trial
+  if (screen === 'trial' && attempt && !canStartTrial(attempt.id, attempt)) {
+    for (const button of screenEl.querySelectorAll('[data-act="trialReset"], [data-act="openTrial"]')) button.remove()
+  }
   if (changed) {
     persist()
-    if (live) await loadProgram(live)
+    if (live) await loadProgram(live).catch(() => {})
     if (!anim && !drag && ['home','festival','trials','play'].includes(screen)) drawUI()
   }
   for (const el of screenEl.querySelectorAll<HTMLElement>('time[data-end]')) {

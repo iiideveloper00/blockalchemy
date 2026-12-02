@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import * as profile from '../src/core/profile'
 import { trialCatalog } from '../src/core/trialCatalog'
 import {
   freshModes,
@@ -26,6 +27,7 @@ import {
 } from '../src/core/game'
 import { encode, fresh, migrate } from '../src/core/profile'
 import { Journal, TrialRulesPending } from '../src/core/journal'
+import { loadTrials, trialAt } from '../src/ui/lazyTrials'
 import { SaveJournal, saveKey, backupKey } from '../src/core/storage'
 import { boardWidth, type Run } from '../src/core/model'
 import { rollShop } from '../src/core/shop'
@@ -221,6 +223,44 @@ function storage() {
   }
 }
 describe('save journal', () => {
+  it.each(['1000', 1000.5])('recovers the backup for malformed trial ID %j without loading its festival', async id => {
+    const disk = storage(), save = fresh(date)
+    save.modes.trial = { id: 0, moves: [] }
+    save.profile.sand = 24
+    disk.data.set(backupKey, encode(save))
+    disk.data.set(saveKey, JSON.stringify({ ...save, modes: { ...save.modes, trial: { id, moves: [] } } }))
+    await loadTrials(0)
+    const journal = new Journal(() => ({
+      getItem: key => disk.data.get(key) ?? null,
+      setItem: (key, value) => { disk.data.set(key, value) },
+    }), () => date, trialAt)
+    expect(journal.load()).toEqual(save)
+    expect(journal.issue).toBe('recovered')
+    expect(journal.write(save)).toBe(true)
+    expect(disk.data.get(backupKey)).toBe(encode(save))
+  })
+  it('protects both upgraded save slots from a version 5 client at startup', () => {
+    const disk = storage(), writer = disk.open()
+    const save = writer.load()
+    save.profile.settings.vibration = 'weak'
+    save.profile.sand = 12
+    expect(writer.write(save)).toBe(true)
+    save.profile.sand++
+    expect(writer.write(save)).toBe(true)
+    const before = new Map(disk.data)
+    for (const key of [saveKey, backupKey]) expect(JSON.parse(before.get(key)!).version).toBeGreaterThan(5)
+    // Exercise the journal's newer-save guard with the cached client's version ceiling.
+    const ceiling = vi.spyOn(profile, 'SAVE_VERSION', 'get').mockReturnValue(5 as typeof profile.SAVE_VERSION)
+    try {
+      const cached = disk.open(), session = cached.load()
+      expect(cached.issue).toBe('newerSave')
+      session.profile.sand++
+      expect(cached.write(session)).toBe(false)
+      expect(disk.data).toEqual(before)
+    } finally {
+      ceiling.mockRestore()
+    }
+  })
   it('preserves a trial saved by another tab until its replay rules are available', () => {
     const disk = storage()
     let ready = false

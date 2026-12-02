@@ -61,7 +61,7 @@ describe('舒適度設定',()=>{
   it.each([true,false])('migrates old vibration %s in both profile snapshots',enabled=>{
     const s=fresh()
     const old={language:'en',music:.25,sound:0,speed:2,vibration:enabled,marks:false,reducedMotion:true}
-    const raw=JSON.stringify({...s,profile:{...s.profile,settings:old},undoProfile:{...s.profile,settings:old}})
+    const raw=JSON.stringify({...s,version:5,profile:{...s.profile,settings:old},undoProfile:{...s.profile,settings:old}})
     const restored=decodeSave(raw)
     expect(restored.profile.settings).toEqual({...s.profile.settings,...old,vibration:enabled?'strong':'off'})
     expect(restored.undoProfile?.settings).toEqual(restored.profile.settings)

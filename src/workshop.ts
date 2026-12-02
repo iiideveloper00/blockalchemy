@@ -1,4 +1,4 @@
-import { currentFestival, schedules, loadProgram, programFor } from './ui/eventCatalog'
+import { currentFestival, schedules, loadProgram, programFor, scheduleForLook } from './ui/eventCatalog'
 import { selectPalette } from './render/palette'
 import { reconcile } from './core/events/festival'
 import { dayKey } from './core/model'
@@ -63,10 +63,10 @@ export function updateFestivals(now = Date.now()) {
   }
 }
 export async function loadWornPrograms() {
-  const active = currentFestival()
-  await Promise.all(schedules.filter(e => e === active || save.profile.festivals[e.id]?.owned.length).map(loadProgram))
+  const { theme, sky } = save.profile
+  const worn = new Set([theme, sky.material].filter(id => id >= 100).map(scheduleForLook))
+  await Promise.allSettled([...worn].flatMap(e => e ? [loadProgram(e)] : []))
 }
-await loadWornPrograms()
 export function replaceSave(restored: Save) { save = restored }
 export let saveError = false
 export let pendingUpdate: ServiceWorker | null = null
@@ -141,11 +141,16 @@ save.visits.opens++
 save.visits.lastActive = Date.now()
 visit(save)
 updateFestivals()
-const openingFestival = currentFestival()
-if (openingFestival) synth.scene(-1,false,programFor(openingFestival)?.music)
 appearance()
 screenEl.className = 'view v-home'
 screenEl.innerHTML = paintHome()
+const openingFestival = currentFestival()
+if (openingFestival) {
+  void loadProgram(openingFestival).then(() => {
+    if (screenEl.classList.contains('v-home') && openingFestival === currentFestival())
+      synth.scene(-1, false, programFor(openingFestival).music)
+  }).catch(() => {}) // The event button retries. The workshop keeps its default music.
+}
 persist()
 if (welcome) showWelcome()
 if (journal.issue) notify(tr(journal.issue))
