@@ -1,4 +1,4 @@
-import { boardWidth, type Run, type Tile, type Gem, type Relic } from './model'
+import { potionSlots, boardWidth, type Run, type Tile, type Gem, type Relic } from './model'
 export interface ScoreContext {
   r: Run
   tile: Tile
@@ -195,7 +195,7 @@ const entries: [Hook, number, Effect?, StageEffect?][] = [
     },
   ],
   ['onClear', 2, multiply((c) => (count(c, 0) && count(c, 2) ? 1.6 : 1))],
-  ['onClear', 1, addMult((c) => (count(c, 1) ? (2 - c.r.items.length) * 3 : 0))],
+  ['onClear', 1, addMult((c) => (count(c, 1) ? (potionSlots(c.r) - c.r.items.length) * 3 : 0))],
   ['onClear', 1, addChips((c) => (count(c, 2) && c.cells.some((g) => g.enchant) ? 35 : 0))],
   ['onPlace', 2, multiply((c) => (c.tile.element === 3 && c.r.lastElement === 3 ? 2 : 1))],
   ['onClear', 1, addMult((c) => (c.tile.element === 0 ? count(c, 4) * 3 : 0))],
@@ -290,7 +290,7 @@ const entries: [Hook, number, Effect?, StageEffect?][] = [
     3,
     addChips(c => Math.min(48, 18 * c.r.board.filter(g => g?.element === 4).length)),
     (r) => {
-      if (r.items.length < 2) r.items.push('bomb')
+      if (r.items.length < potionSlots(r)) r.items.push('bomb')
     },
   ],
 ]

@@ -1,3 +1,4 @@
+import { isClear } from '../core/game'
 import type { Gem, Result } from '../core/model'
 import { palette } from './art'
 
@@ -48,7 +49,7 @@ export function particles(view: HTMLElement, gems: (Gem | null)[], res: Result, 
   layer.height = Math.round(box.height * dpr)
   const c = layer.getContext('2d')!
   c.scale(dpr, dpr)
-  const cleared = !!res.lines.length
+  const cleared = isClear(res)
   const cells = cleared ? res.removed : res.drop
   const count = Math.min(cleared ? 5 : 4, Math.floor(pool.length / cells.length))
   let used = 0

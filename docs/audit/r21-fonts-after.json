@@ -1,0 +1,677 @@
+{
+  "firstHome": [
+    {
+      "lang": "zh",
+      "downloaded": [
+        {
+          "name": "/fonts/display-heavy.woff2",
+          "bytes": 37224
+        },
+        {
+          "name": "/fonts/ui-bold.woff2",
+          "bytes": 77640
+        },
+        {
+          "name": "/fonts/ui-medium.woff2",
+          "bytes": 76764
+        }
+      ],
+      "bytes": 191628
+    },
+    {
+      "lang": "en",
+      "downloaded": [
+        {
+          "name": "/fonts/ui-medium.woff2",
+          "bytes": 76764
+        },
+        {
+          "name": "/fonts/ui-bold.woff2",
+          "bytes": 77640
+        },
+        {
+          "name": "/fonts/display-heavy.woff2",
+          "bytes": 37224
+        }
+      ],
+      "bytes": 191628
+    }
+  ],
+  "initialJs": [
+    {
+      "file": "/assets/index-C1nkCMSi.js",
+      "gzip": 1670
+    },
+    {
+      "file": "/assets/preload-helper-BXl3LOEh.js",
+      "gzip": 650
+    },
+    {
+      "file": "/assets/common-CyaCTZod.js",
+      "gzip": 15010
+    },
+    {
+      "file": "/assets/engraving-BjB-16yh.js",
+      "gzip": 1095
+    },
+    {
+      "file": "/assets/calendar-3j6FBSdn.js",
+      "gzip": 288
+    },
+    {
+      "file": "/assets/regalia-DLRBKWaN.js",
+      "gzip": 4804
+    },
+    {
+      "file": "/assets/palette-BiqA-uko.js",
+      "gzip": 417
+    },
+    {
+      "file": "/assets/replay-ufVYEPST.js",
+      "gzip": 776
+    },
+    {
+      "file": "/assets/controls-D-z0pYTB.js",
+      "gzip": 1462
+    },
+    {
+      "file": "/assets/progression-DKLU14eI.js",
+      "gzip": 1125
+    },
+    {
+      "file": "/assets/profile-kWbpDICS.js",
+      "gzip": 14132
+    },
+    {
+      "file": "/assets/loop-B6u0CEWV.js",
+      "gzip": 658
+    },
+    {
+      "file": "/assets/alchemists-CEhgrzEQ.js",
+      "gzip": 3992
+    },
+    {
+      "file": "/assets/plateDefs-DhN92Cx1.js",
+      "gzip": 316
+    },
+    {
+      "file": "/assets/eventHome-PjrZ035r.js",
+      "gzip": 1666
+    },
+    {
+      "file": "/assets/heroes-DObLlDfR.js",
+      "gzip": 1261
+    },
+    {
+      "file": "/assets/specimenPlate-Crh3iGMb.js",
+      "gzip": 352
+    },
+    {
+      "file": "/assets/scenes-BGk9-Wtw.js",
+      "gzip": 3743
+    },
+    {
+      "file": "/assets/modeMiniature-CD_Sl3CC.js",
+      "gzip": 538
+    },
+    {
+      "file": "/assets/progression-R2ZSshIh.js",
+      "gzip": 2510
+    },
+    {
+      "file": "/assets/skyBadges-D9dnQivW.js",
+      "gzip": 617
+    },
+    {
+      "file": "/assets/links-DxlcpdtS.js",
+      "gzip": 82
+    },
+    {
+      "file": "/assets/screenModules-wJJW4y8r.js",
+      "gzip": 12394
+    }
+  ],
+  "fontSizes": {
+    "display-heavy.woff2": 37224,
+    "ui-bold-extra.woff2": 182680,
+    "ui-bold.woff2": 77640,
+    "ui-medium-extra.woff2": 179812,
+    "ui-medium.woff2": 76764
+  },
+  "totalFonts": 554120,
+  "fonts": [
+    {
+      "screen": "zh home",
+      "selector": ".studio .mast h1",
+      "text": "方塊煉金術",
+      "family": "\"GenSen Game Display\", \"GenSen Game\", \"Microsoft JhengHei\", \"PingFang TC\", \"Segoe UI\", sans-serif",
+      "weight": "900",
+      "check": true,
+      "loaded": [
+        {
+          "family": "GenSen Game Display",
+          "status": "loaded"
+        }
+      ],
+      "actual": [
+        {
+          "familyName": "GenSenRounded2 TW H",
+          "postScriptName": "GenSenRounded2TW-H",
+          "isCustomFont": true,
+          "glyphCount": 5
+        }
+      ]
+    },
+    {
+      "screen": "zh home",
+      "selector": ".start-card strong",
+      "text": "冒險煉成",
+      "family": "\"GenSen Game\", \"Microsoft JhengHei\", \"PingFang TC\", \"Segoe UI\", sans-serif",
+      "weight": "700",
+      "check": true,
+      "loaded": [
+        {
+          "family": "GenSen Game",
+          "status": "loaded"
+        }
+      ],
+      "actual": [
+        {
+          "familyName": "GenSenRounded2 TW B",
+          "postScriptName": "GenSenRounded2TW-B",
+          "isCustomFont": true,
+          "glyphCount": 4
+        }
+      ]
+    },
+    {
+      "screen": "zh home",
+      "selector": ".sky-key b",
+      "text": "星路",
+      "family": "\"GenSen Game\", \"Microsoft JhengHei\", \"PingFang TC\", \"Segoe UI\", sans-serif",
+      "weight": "700",
+      "check": true,
+      "loaded": [
+        {
+          "family": "GenSen Game",
+          "status": "loaded"
+        }
+      ],
+      "actual": [
+        {
+          "familyName": "GenSenRounded2 TW B",
+          "postScriptName": "GenSenRounded2TW-B",
+          "isCustomFont": true,
+          "glyphCount": 2
+        }
+      ]
+    },
+    {
+      "screen": "en home",
+      "selector": ".studio .mast h1",
+      "text": "Blockalchemy",
+      "family": "\"GenSen Game Display\", \"GenSen Game\", \"Microsoft JhengHei\", \"PingFang TC\", \"Segoe UI\", sans-serif",
+      "weight": "900",
+      "check": true,
+      "loaded": [
+        {
+          "family": "GenSen Game Display",
+          "status": "loaded"
+        }
+      ],
+      "actual": [
+        {
+          "familyName": "GenSenRounded2 TW H",
+          "postScriptName": "GenSenRounded2TW-H",
+          "isCustomFont": true,
+          "glyphCount": 12
+        }
+      ]
+    },
+    {
+      "screen": "en home",
+      "selector": ".start-card strong",
+      "text": "Adventure",
+      "family": "\"GenSen Game\", \"Microsoft JhengHei\", \"PingFang TC\", \"Segoe UI\", sans-serif",
+      "weight": "700",
+      "check": true,
+      "loaded": [
+        {
+          "family": "GenSen Game",
+          "status": "loaded"
+        }
+      ],
+      "actual": [
+        {
+          "familyName": "GenSenRounded2 TW B",
+          "postScriptName": "GenSenRounded2TW-B",
+          "isCustomFont": true,
+          "glyphCount": 9
+        }
+      ]
+    },
+    {
+      "screen": "en home",
+      "selector": ".sky-key b",
+      "text": "Star path",
+      "family": "\"GenSen Game\", \"Microsoft JhengHei\", \"PingFang TC\", \"Segoe UI\", sans-serif",
+      "weight": "700",
+      "check": true,
+      "loaded": [
+        {
+          "family": "GenSen Game",
+          "status": "loaded"
+        }
+      ],
+      "actual": [
+        {
+          "familyName": "GenSenRounded2 TW B",
+          "postScriptName": "GenSenRounded2TW-B",
+          "isCustomFont": true,
+          "glyphCount": 9
+        }
+      ]
+    },
+    {
+      "screen": "zh play",
+      "selector": ".region-title b",
+      "text": "螢石谷",
+      "family": "\"GenSen Game\", \"Microsoft JhengHei\", \"PingFang TC\", \"Segoe UI\", sans-serif",
+      "weight": "700",
+      "check": true,
+      "loaded": [
+        {
+          "family": "GenSen Game",
+          "status": "loaded"
+        }
+      ],
+      "actual": [
+        {
+          "familyName": "GenSenRounded2 TW B",
+          "postScriptName": "GenSenRounded2TW-B",
+          "isCustomFont": true,
+          "glyphCount": 3
+        }
+      ]
+    },
+    {
+      "screen": "zh play",
+      "selector": "#score",
+      "text": "168",
+      "family": "\"GenSen Game Display\", \"GenSen Game\", \"Microsoft JhengHei\", \"PingFang TC\", \"Segoe UI\", sans-serif",
+      "weight": "900",
+      "check": true,
+      "loaded": [
+        {
+          "family": "GenSen Game Display",
+          "status": "loaded"
+        }
+      ],
+      "actual": [
+        {
+          "familyName": "GenSenRounded2 TW H",
+          "postScriptName": "GenSenRounded2TW-H",
+          "isCustomFont": true,
+          "glyphCount": 3
+        }
+      ]
+    },
+    {
+      "screen": "zh play",
+      "selector": "#chain .hot b",
+      "text": "3",
+      "family": "\"GenSen Game Display\", \"GenSen Game\", \"Microsoft JhengHei\", \"PingFang TC\", \"Segoe UI\", sans-serif",
+      "weight": "900",
+      "check": true,
+      "loaded": [
+        {
+          "family": "GenSen Game Display",
+          "status": "loaded"
+        }
+      ],
+      "actual": [
+        {
+          "familyName": "GenSenRounded2 TW H",
+          "postScriptName": "GenSenRounded2TW-H",
+          "isCustomFont": true,
+          "glyphCount": 1
+        }
+      ]
+    },
+    {
+      "screen": "zh play",
+      "selector": "#wallet",
+      "text": "4",
+      "family": "\"GenSen Game\", \"Microsoft JhengHei\", \"PingFang TC\", \"Segoe UI\", sans-serif",
+      "weight": "500",
+      "check": true,
+      "loaded": [
+        {
+          "family": "GenSen Game",
+          "status": "loaded"
+        }
+      ],
+      "actual": [
+        {
+          "familyName": "GenSenRounded2 TW M",
+          "postScriptName": "GenSenRounded2TW-M",
+          "isCustomFont": true,
+          "glyphCount": 1
+        }
+      ]
+    },
+    {
+      "screen": "zh settlement",
+      "selector": ".clearance h1",
+      "text": "煉成成功",
+      "family": "\"GenSen Game Display\", \"GenSen Game\", \"Microsoft JhengHei\", \"PingFang TC\", \"Segoe UI\", sans-serif",
+      "weight": "900",
+      "check": true,
+      "loaded": [
+        {
+          "family": "GenSen Game Display",
+          "status": "loaded"
+        }
+      ],
+      "actual": [
+        {
+          "familyName": "GenSenRounded2 TW H",
+          "postScriptName": "GenSenRounded2TW-H",
+          "isCustomFont": true,
+          "glyphCount": 4
+        }
+      ]
+    },
+    {
+      "screen": "zh shop",
+      "selector": ".v-shop .bar > strong",
+      "text": "巡迴商店",
+      "family": "\"GenSen Game\", \"Microsoft JhengHei\", \"PingFang TC\", \"Segoe UI\", sans-serif",
+      "weight": "700",
+      "check": true,
+      "loaded": [
+        {
+          "family": "GenSen Game",
+          "status": "loaded"
+        },
+        {
+          "family": "GenSen Game",
+          "status": "loaded"
+        }
+      ],
+      "actual": [
+        {
+          "familyName": "GenSenRounded2 TW B",
+          "postScriptName": "GenSenRounded2TW-B",
+          "isCustomFont": true,
+          "glyphCount": 4
+        }
+      ]
+    },
+    {
+      "screen": "en play",
+      "selector": ".region-title b",
+      "text": "Fluorite Vale",
+      "family": "\"GenSen Game\", \"Microsoft JhengHei\", \"PingFang TC\", \"Segoe UI\", sans-serif",
+      "weight": "700",
+      "check": true,
+      "loaded": [
+        {
+          "family": "GenSen Game",
+          "status": "loaded"
+        }
+      ],
+      "actual": [
+        {
+          "familyName": "GenSenRounded2 TW B",
+          "postScriptName": "GenSenRounded2TW-B",
+          "isCustomFont": true,
+          "glyphCount": 13
+        }
+      ]
+    },
+    {
+      "screen": "en play",
+      "selector": "#score",
+      "text": "168",
+      "family": "\"GenSen Game Display\", \"GenSen Game\", \"Microsoft JhengHei\", \"PingFang TC\", \"Segoe UI\", sans-serif",
+      "weight": "900",
+      "check": true,
+      "loaded": [
+        {
+          "family": "GenSen Game Display",
+          "status": "loaded"
+        }
+      ],
+      "actual": [
+        {
+          "familyName": "GenSenRounded2 TW H",
+          "postScriptName": "GenSenRounded2TW-H",
+          "isCustomFont": true,
+          "glyphCount": 3
+        }
+      ]
+    },
+    {
+      "screen": "en play",
+      "selector": "#chain .hot b",
+      "text": "3",
+      "family": "\"GenSen Game Display\", \"GenSen Game\", \"Microsoft JhengHei\", \"PingFang TC\", \"Segoe UI\", sans-serif",
+      "weight": "900",
+      "check": true,
+      "loaded": [
+        {
+          "family": "GenSen Game Display",
+          "status": "loaded"
+        }
+      ],
+      "actual": [
+        {
+          "familyName": "GenSenRounded2 TW H",
+          "postScriptName": "GenSenRounded2TW-H",
+          "isCustomFont": true,
+          "glyphCount": 1
+        }
+      ]
+    },
+    {
+      "screen": "en play",
+      "selector": "#wallet",
+      "text": "4",
+      "family": "\"GenSen Game\", \"Microsoft JhengHei\", \"PingFang TC\", \"Segoe UI\", sans-serif",
+      "weight": "500",
+      "check": true,
+      "loaded": [
+        {
+          "family": "GenSen Game",
+          "status": "loaded"
+        }
+      ],
+      "actual": [
+        {
+          "familyName": "GenSenRounded2 TW M",
+          "postScriptName": "GenSenRounded2TW-M",
+          "isCustomFont": true,
+          "glyphCount": 1
+        }
+      ]
+    },
+    {
+      "screen": "en settlement",
+      "selector": ".clearance h1",
+      "text": "Stage cleared",
+      "family": "\"GenSen Game Display\", \"GenSen Game\", \"Microsoft JhengHei\", \"PingFang TC\", \"Segoe UI\", sans-serif",
+      "weight": "900",
+      "check": true,
+      "loaded": [
+        {
+          "family": "GenSen Game Display",
+          "status": "loaded"
+        }
+      ],
+      "actual": [
+        {
+          "familyName": "GenSenRounded2 TW H",
+          "postScriptName": "GenSenRounded2TW-H",
+          "isCustomFont": true,
+          "glyphCount": 13
+        }
+      ]
+    },
+    {
+      "screen": "en shop",
+      "selector": ".v-shop .bar > strong",
+      "text": "Traveling shop",
+      "family": "\"GenSen Game\", \"Microsoft JhengHei\", \"PingFang TC\", \"Segoe UI\", sans-serif",
+      "weight": "700",
+      "check": true,
+      "loaded": [
+        {
+          "family": "GenSen Game",
+          "status": "loaded"
+        }
+      ],
+      "actual": [
+        {
+          "familyName": "GenSenRounded2 TW B",
+          "postScriptName": "GenSenRounded2TW-B",
+          "isCustomFont": true,
+          "glyphCount": 14
+        }
+      ]
+    },
+    {
+      "screen": "offline home",
+      "selector": ".studio .mast h1",
+      "text": "方塊煉金術",
+      "family": "\"GenSen Game Display\", \"GenSen Game\", \"Microsoft JhengHei\", \"PingFang TC\", \"Segoe UI\", sans-serif",
+      "weight": "900",
+      "check": true,
+      "loaded": [
+        {
+          "family": "GenSen Game Display",
+          "status": "loaded"
+        }
+      ],
+      "actual": [
+        {
+          "familyName": "GenSenRounded2 TW H",
+          "postScriptName": "GenSenRounded2TW-H",
+          "isCustomFont": true,
+          "glyphCount": 5
+        }
+      ]
+    },
+    {
+      "screen": "offline home",
+      "selector": ".start-card strong",
+      "text": "冒險煉成",
+      "family": "\"GenSen Game\", \"Microsoft JhengHei\", \"PingFang TC\", \"Segoe UI\", sans-serif",
+      "weight": "700",
+      "check": true,
+      "loaded": [
+        {
+          "family": "GenSen Game",
+          "status": "loaded"
+        }
+      ],
+      "actual": [
+        {
+          "familyName": "GenSenRounded2 TW B",
+          "postScriptName": "GenSenRounded2TW-B",
+          "isCustomFont": true,
+          "glyphCount": 4
+        }
+      ]
+    }
+  ],
+  "digits": {
+    "#score": [
+      60.899993896484375,
+      60.899993896484375,
+      60.899993896484375,
+      60.899993896484375,
+      60.899993896484375,
+      60.899993896484375,
+      60.899993896484375,
+      60.899993896484375,
+      60.899993896484375,
+      60.899993896484375
+    ],
+    "#wallet": [
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57
+    ],
+    "#steps b": [
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57
+    ],
+    "#chain .hot b": [
+      60.899993896484375,
+      60.899993896484375,
+      60.899993896484375,
+      60.899993896484375,
+      60.899993896484375,
+      60.899993896484375,
+      60.899993896484375,
+      60.899993896484375,
+      60.899993896484375,
+      60.899993896484375
+    ]
+  },
+  "workshop": [
+    {
+      "width": 360,
+      "height": 600,
+      "sceneWidth": 324,
+      "sceneHeight": 213.78125,
+      "innerWidth": 324,
+      "floorVisible": true,
+      "familiarVisible": true
+    },
+    {
+      "width": 360,
+      "height": 640,
+      "sceneWidth": 324,
+      "sceneHeight": 253.125,
+      "innerWidth": 324,
+      "floorVisible": true,
+      "familiarVisible": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "sceneWidth": 354,
+      "sceneHeight": 377.59375,
+      "innerWidth": 354,
+      "floorVisible": true,
+      "familiarVisible": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "sceneWidth": 394.00000000000006,
+      "sceneHeight": 420.265625,
+      "innerWidth": 394,
+      "floorVisible": true,
+      "familiarVisible": true
+    }
+  ],
+  "errors": []
+}

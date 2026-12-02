@@ -1,9 +1,9 @@
 import { accessible, camp, collect, nodeKind } from './route'
 import { eventChoice } from './events'
-import { advance, chooseNode, calculate, canTurn, place, visible, roundLines, useItem } from './game'
+import { advance, blastCenter, chooseNode, calculate, canTurn, place, visible, roundLines, useItem } from './game'
 import { form, type Shape } from './shapes'
 import { buy, rollShop, sell, slots } from './shop'
-import { enchants, hash, random, type NodeKind, type Run } from './model'
+import { enchants, fuseLength, growthAt, hash, random, type NodeKind, type Run } from './model'
 const counts = Array.from({ length: 256 }, (_, i) => i.toString(2).replaceAll('0', '').length)
 type Position = { x: number; y: number; drop: number[]; rows: [number, number][]; cols: [number, number][] }
 const positions = new WeakMap<Shape, Position[][]>()
@@ -39,7 +39,9 @@ export function bestMove(r: Run) {
   })
   let best: { index: number; x: number; y: number; spin: number } | null = null,
     bestValue = -Infinity
-  for (let index = 0; index < 3; index++) {
+  const growing = r.hero === 'gardener' ? r.board.map(g => growthAt(g, r.turn)) : undefined
+  const armed = r.hero === 'sapper' && r.fuse === fuseLength
+  for (let index = 0; index < r.tray.length; index++) {
     const t = r.tray[index]
     if (!t || !visible(r, index)) continue
     for (let turn = 0; turn < (canTurn(r, t) ? 4 : 1); turn++) {
@@ -75,11 +77,20 @@ export function bestMove(r: Run) {
           if (cols[x] + n === size) (clears ??= []).push(lines[size + x - edge])
           fit += n * (cols[x] + n * 0.45)
         }
-        const score = clears
-          ? calculate(r, tile, p.drop, clears).score
+        const result = clears || armed
+          ? calculate(r, tile, p.drop, clears ?? [], false, armed ? blastCenter(r, tile, p.x, p.y) : undefined)
+          : undefined
+        const score = result
+          ? result.score
           : (plain ??= calculate(r, tile, p.drop, []).score)
+        // Prefer keeping soon-to-bloom gems where a line can still reach them.
+        const tending = growing && clears && score < r.target - r.score
+          ? result!.removed.reduce((sum, i) => sum - (growing[i] === 1 || growing[i] === 2 ? 7 : 0), 0)
+          : 0
+        const freed = armed && result ? result.removed.length - p.drop.length : 0
         const value =
           fit +
+          tending + freed * 6 +
           shape.cells.length * 3 +
           (r.hero === 'weaver' && tile.element !== r.lastElement ? 8 : 0) +
           Math.log2(1 + score) * 3 +

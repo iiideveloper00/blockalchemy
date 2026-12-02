@@ -1,7 +1,7 @@
 import type { BoardEvent, Highlight, ReplayLog } from './replay'
 import { mutations } from './calendar'
-import { decodeSave, encode, fresh, SAVE_VERSION, type Profile, type Save } from './profile'
-import { alchemists, bosses, enchants, potions, type Piece, type Run } from './model'
+import { achievementRules, decodeSave, encode, fresh, SAVE_VERSION, type Profile, type Save } from './profile'
+import { potionSlots, fuseLength, alchemists, bosses, enchants, potions, type Piece, type Run } from './model'
 import { newRun } from './game'
 import { relics } from './relics'
 import { shapes } from './shapes'
@@ -70,17 +70,17 @@ function profile(p: Profile) {
     (idx(p.sky.pot, 6) || prize(p.sky.pot)) &&
     (idx(p.sky.frame, 8) || prize(p.sky.frame)) &&
     (idx(p.theme, 8) || prize(p.theme)) &&
-    ints(p.heroes, 8) &&
+    ints(p.heroes, alchemists.length) &&
     p.heroes.length > 0 &&
     ints(p.themes, 8) &&
-    ints(p.achievements, 27) &&
+    ints(p.achievements, achievementRules.length) &&
     ints(p.titles, 4) &&
-    p.seals.length === 8 &&
+    p.seals.length === alchemists.length &&
     ints(p.seals, 11) &&
-    p.mastery.length === 8 &&
+    p.mastery.length === alchemists.length &&
     list(p.mastery, finite) &&
     p.seen.length === 4 &&
-    p.seen.every((a, i) => ints(a, [relics.length, enchants.length, bosses.length, 8][i])) &&
+    p.seen.every((a, i) => ints(a, [relics.length, enchants.length, bosses.length, alchemists.length][i])) &&
     list(p.tips, (t) => ['shop', 'boss', 'potion', 'hud', 'route'].includes(t)) &&
     primitives(reference.profile.endless, p.endless) &&
     primitives(reference.profile.login, p.login) &&
@@ -108,7 +108,9 @@ function validRun(r: Run) {
     !list(r.deck, piece) ||
     !ints(r.pool, relics.length) ||
     !r.pool.length ||
-    r.items.length > 2 ||
+    r.items.length > potionSlots(r) ||
+    (r.fuse !== undefined && !idx(r.fuse, fuseLength + 1)) ||
+    [r.blooms, r.blasts, r.flowerHands, r.blastHands].some(n => n !== undefined && !nat(n)) ||
     !list(r.items, (p) => potions.includes(p)) ||
     !list(r.relics, (it) => !!it && idx(it.id, relics.length) && finite(it.charge) && finite(it.paid)) ||
     r.board.length !== 64 ||
@@ -166,6 +168,9 @@ function validRun(r: Run) {
       (h.board.length === 64 &&
         list(h.board, (v) => idx(v + 1, 6)) &&
         ints(h.drop, 64) &&
+        (!h.growth || (h.growth.length === 64 && ints(h.growth, 4))) &&
+        (h.blast === undefined || idx(h.blast, 64)) &&
+        (!h.removed || ints(h.removed, 64)) &&
         lines(h.lines) &&
         [h.score, h.chips, h.mult].every(finite))) &&
     (!a ||
@@ -178,12 +183,12 @@ function validRun(r: Run) {
           list(a.trace, (v) => idx(v.id + 1, relics.length + 1) && finite(v.mult) && finite(v.chips)))))
   )
 }
-const boardCode = (s: string) => typeof s === 'string' && /^[\x30-\x71]{64}$/.test(s)
+const boardCode = (s: string) => typeof s === 'string' && /^[\u0030-\u0137]{64}$/.test(s)
 const nat = (n: number) => Number.isSafeInteger(n) && n >= 0
 const boardEvent = (e: BoardEvent) => !!e && nat(e.at) && nat(e.score) && boardCode(e.before) && boardCode(e.after) &&
-  idx(e.tile, 66) && ints(e.drop, 64) && ints(e.removed, 64)
+  (e.blast === undefined || idx(e.blast, 64)) && idx(e.tile, 66) && ints(e.drop, 64) && ints(e.removed, 64)
 function clip(c: Highlight) {
-  return !!c && nat(c.round) && nat(c.at) && typeof c.legend === 'boolean' &&
+  return !!c && (c.hero === undefined || idx(c.hero, alchemists.length)) && nat(c.round) && nat(c.at) && typeof c.legend === 'boolean' &&
     Array.isArray(c.events) && c.events.length <= 33 && list(c.events, boardEvent) &&
     idx(c.focus, c.events.length) && c.events[c.focus].at === c.at && c.events[c.focus].tile > 0 &&
     [c.chips, c.mult, c.combo].every(finite) && ints(c.triggers, relics.length)
@@ -213,6 +218,7 @@ function inspect(raw: string, day: string, trialAt: (id: number) => Trial | unde
     (s.undoProfile && !profile(s.undoProfile)) ||
     (s.prior && !primitives(reference.profile.stats, s.prior)) ||
     !list(s.unlocks, (v) => typeof v === 'string' && /^[ah]\d+$/.test(v)) ||
+    !ints(s.pendingHeroReveals, alchemists.length) ||
     !m ||
     m.stars.length !== reference.modes.stars.length ||
     !ints(m.stars, 4) ||

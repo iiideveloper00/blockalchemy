@@ -1,12 +1,16 @@
-import { enchants, type Gem, type Result, type Run } from './model'
+import { alchemists, enchants, growthAt, type Gem, type Result, type Run } from './model'
 
 /** Each cell uses one code unit. Zero is empty, the other values encode element and enchantment. */
 export const gemCode = (element: number, enchant?: Gem['enchant']) =>
   1 + element + 5 * (enchant ? enchants.indexOf(enchant) + 1 : 0)
-export const packBoard = (board: Run['board']) =>
-  String.fromCharCode(...board.map((g) => 48 + (g ? gemCode(g.element, g.enchant) : 0)))
+const growthStride = 1 + 5 * (enchants.length + 1)
+export const packBoard = (board: Run['board'], turn?: number) =>
+  String.fromCharCode(...board.map((g) => 48 + (g ? gemCode(g.element, g.enchant) +
+    (turn === undefined ? 0 : growthStride * growthAt(g, turn)) : 0)))
+export const growthOf = (code: number) => Math.floor(code / growthStride)
 
 export type BoardEvent = {
+  blast?: number
   at: number
   before: string
   after: string
@@ -16,6 +20,7 @@ export type BoardEvent = {
   score: number
 }
 export type Highlight = {
+  hero?: number
   round: number
   at: number
   focus: number
@@ -60,6 +65,7 @@ export function remember(r: Run, event: BoardEvent, result?: Result) {
   const best = !!result && r.bestHand?.drop === result.drop
   if (result && (best || legend)) {
     const clip: Highlight = {
+      hero: alchemists.indexOf(r.hero),
       at: event.at,
       round: r.round,
       focus: nearby.length,
@@ -86,7 +92,7 @@ export function boardAt(e: BoardEvent, phase: 'before' | 'landed' | 'after') {
   for (const i of e.drop) cells[i] = String.fromCharCode(48 + e.tile)
   return cells.join('')
 }
-export const elementOf = (tile: number) => (tile - 1) % 5
+export const elementOf = (tile: number) => (tile % growthStride - 1) % 5
 
 export function highlights(r: Run) {
   const log = r.replay

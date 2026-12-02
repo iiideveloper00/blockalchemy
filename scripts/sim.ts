@@ -103,6 +103,15 @@ if (process.argv.includes('--worker')) {
   const data = all.filter((r) => r.mutation === variants[0]),
     wins = data.filter((r) => r.progress === 24).length
   const pct = (n: number, d = runs) => ((100 * n) / d).toFixed(1) + '%'
+  const averageBest = Math.round(data.reduce((sum, r) => sum + r.best, 0) / data.length)
+  const feature = hero === 'gardener' ? 'blooms' : hero === 'sapper' ? 'blasts' : undefined
+  const activations = feature ? data.map(r => r[feature]).sort((a, b) => a - b) : []
+  const summary = feature
+    ? (feature === 'blooms' ? '每局開花數' : '每局引爆數') +
+      '（平均／最少／P10／中位數／P90／最多）' +
+      [ (activations.reduce((sum, n) => sum + n, 0) / activations.length).toFixed(2),
+        ...[0, .1, .5, .9, 1].map(p => activations[Math.floor(p * (activations.length - 1))]) ].join('／')
+    : ''
   const layers = Array.from({ length: 8 }, (_, i) => data.filter((r) => r.progress >= (i + 1) * 3).length)
   const fails = Array.from({ length: 24 }, (_, i) => ({
     i,
@@ -120,6 +129,9 @@ if (process.argv.includes('--worker')) {
       ' 局（' +
       pct(wins) +
       '）。',
+    '',
+    '平均最高一手：' + averageBest,
+    ...(summary ? [summary] : []),
     '',
     '| 層 | 通過局數 | 累計通過率 |',
     '|---:|---:|---:|',
@@ -196,4 +208,6 @@ if (process.argv.includes('--worker')) {
   writeFileSync(file, matrix < 0 ? report : report.trimEnd() + '\n\n' + previous.slice(matrix))
   console.log(layers.map((n) => pct(n)).join(' / '))
   console.log('Wins ' + wins + '/' + runs)
+  console.log('Average best hand: ' + averageBest)
+  if (summary) console.log(summary)
 }

@@ -1,4 +1,6 @@
-import { elementOf, type Highlight } from '../core/replay'
+import { figure } from './alchemists'
+import { growthMark } from './heroEffects'
+import { elementOf, growthOf, type Highlight } from '../core/replay'
 import { relicText } from '../i18n/catalog'
 import { fmt, tr, txt } from '../ui/common'
 import { enamelDefs } from './engraving'
@@ -106,12 +108,14 @@ export function sparks(c: Brush, x: number, y: number, progress: number, tint: s
 export async function highlightPainter(clip: Highlight) {
   const event = clip.events[clip.focus],
     e = elementOf(event.tile),
-    tint = palette[e][0]
+    tint = event.blast === undefined ? palette[e][0] : '#ffb47f'
   const title = tr('legendHand')
   const names = clip.triggers.map(id => txt(relicText[id]))
   const formula = fmt(clip.chips) + '  ×  ' + fmt(clip.mult)
-  const [relics] = await Promise.all([
+  const flowers = event.removed.some(i => growthOf(event.before.charCodeAt(i) - 48) === 3)
+  const [relics, portrait] = await Promise.all([
     Promise.all(clip.triggers.map(id => plate(relicArt(id, 256), 256))),
+    clip.hero === undefined ? undefined : plate(figure(clip.hero, 168, 'cheer'), 168),
     loadGameFont(700, title + names.join('') + glyphs[e]),
     loadGameFont(900, formula + '+0123456789,'),
   ])
@@ -152,6 +156,7 @@ export async function highlightPainter(clip: Highlight) {
     }
     dial(c, 360, 560, 184 + burst * 44, p * 0.28, tint)
     dial(c, 360, 560, 146, -p * 0.43, '#c9b78c8a')
+    if (portrait) c.drawImage(portrait, 275, 55, 170, 170)
     lettering(c, title, 360, 260, 65)
     c.fillStyle = gold
     c.fillRect(309, 324, 102, 2)
@@ -183,7 +188,9 @@ export async function highlightPainter(clip: Highlight) {
       c.beginPath()
       c.arc(0, 0, 62, 0, tau)
       c.fill()
-      lettering(c, glyphs[e], 0, 0, 80)
+      if (flowers) growthMark(c, 3, 0, 3, 7)
+      else if (event.blast !== undefined) sparks(c, 0, 0, Math.max(.15, burst), tint, 24)
+      else lettering(c, glyphs[e], 0, 0, 80)
       c.restore()
     }
     sparks(c, 360, 560, clamp((p - 0.62) / 0.4), tint)

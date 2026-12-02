@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { alchemists, type Alchemist } from '../src/core/model'
+import { alchemists, dailyHeroes, type Alchemist } from '../src/core/model'
 import { relics } from '../src/core/relics'
 import { heroText, relicText } from '../src/i18n/catalog'
 import baseline from './balance-baseline.json'
@@ -36,8 +36,8 @@ export function writeMatrix(samples: Sample[], runs: number, file: string) {
   const matrix = (before: boolean) => [
     '| 煉金師 | ' + heats.map(n => '火候 ' + n).join(' | ') + ' |',
     '|---|---:|---:|---:|---:|---:|---:|',
-    ...alchemists.map((hero, i) => {
-      const wins = before ? baseline.wins[hero] : rows.filter(row => row.hero === hero).map(row => row.wins)
+    ...(before ? dailyHeroes.map(hero => baseline.wins[hero]) :
+      alchemists.map(hero => rows.filter(row => row.hero === hero).map(row => row.wins))).map((wins, i) => {
       return '| ' + heroText[i][0] + ' | ' + wins.map(w => percent(w, before ? baseline.runs : runs)).join(' | ') + ' |'
     }),
   ].join('\n')

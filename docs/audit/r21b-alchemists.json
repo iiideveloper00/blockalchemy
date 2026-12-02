@@ -1,0 +1,181 @@
+{
+  "checked": [
+    {
+      "hero": "gardener",
+      "seed": 6,
+      "reachedFloor": 2,
+      "placements": 34,
+      "lines": 10,
+      "highestHand": 258,
+      "blooms": 29,
+      "blasts": 0,
+      "total": 1623
+    },
+    {
+      "hero": "sapper",
+      "seed": 12,
+      "reachedFloor": 2,
+      "placements": 37,
+      "lines": 9,
+      "highestHand": 220,
+      "blooms": 0,
+      "blasts": 2,
+      "total": 1446
+    }
+  ],
+  "layouts": [
+    {
+      "id": "zh/gardener/home",
+      "issues": []
+    },
+    {
+      "id": "zh/gardener/selection",
+      "issues": []
+    },
+    {
+      "id": "zh/gardener/detail",
+      "issues": []
+    },
+    {
+      "id": "zh/gardener/battle",
+      "issues": []
+    },
+    {
+      "id": "zh/sapper/home",
+      "issues": []
+    },
+    {
+      "id": "zh/sapper/selection",
+      "issues": []
+    },
+    {
+      "id": "zh/sapper/detail",
+      "issues": []
+    },
+    {
+      "id": "zh/sapper/battle",
+      "issues": []
+    },
+    {
+      "id": "en/gardener/home",
+      "issues": []
+    },
+    {
+      "id": "en/gardener/selection",
+      "issues": []
+    },
+    {
+      "id": "en/gardener/detail",
+      "issues": []
+    },
+    {
+      "id": "en/gardener/battle",
+      "issues": []
+    },
+    {
+      "id": "en/sapper/home",
+      "issues": []
+    },
+    {
+      "id": "en/sapper/selection",
+      "issues": []
+    },
+    {
+      "id": "en/sapper/detail",
+      "issues": []
+    },
+    {
+      "id": "en/sapper/battle",
+      "issues": []
+    },
+    {
+      "id": "zh/reveal",
+      "issues": []
+    },
+    {
+      "id": "zh/card/0",
+      "issues": []
+    },
+    {
+      "id": "zh/card/1",
+      "issues": []
+    },
+    {
+      "id": "zh/card/2",
+      "issues": []
+    },
+    {
+      "id": "zh/card/3",
+      "issues": []
+    },
+    {
+      "id": "zh/card/4",
+      "issues": []
+    },
+    {
+      "id": "zh/card/5",
+      "issues": []
+    },
+    {
+      "id": "zh/card/6",
+      "issues": []
+    },
+    {
+      "id": "zh/card/7",
+      "issues": []
+    },
+    {
+      "id": "zh/card/8",
+      "issues": []
+    },
+    {
+      "id": "zh/card/9",
+      "issues": []
+    },
+    {
+      "id": "en/reveal",
+      "issues": []
+    },
+    {
+      "id": "en/card/0",
+      "issues": []
+    },
+    {
+      "id": "en/card/1",
+      "issues": []
+    },
+    {
+      "id": "en/card/2",
+      "issues": []
+    },
+    {
+      "id": "en/card/3",
+      "issues": []
+    },
+    {
+      "id": "en/card/4",
+      "issues": []
+    },
+    {
+      "id": "en/card/5",
+      "issues": []
+    },
+    {
+      "id": "en/card/6",
+      "issues": []
+    },
+    {
+      "id": "en/card/7",
+      "issues": []
+    },
+    {
+      "id": "en/card/8",
+      "issues": []
+    },
+    {
+      "id": "en/card/9",
+      "issues": []
+    }
+  ],
+  "errors": []
+}

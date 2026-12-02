@@ -1,7 +1,8 @@
 import { markerFor } from './eventCatalog'
 import { frameArt } from '../render/skyArt'
 import { liveBadge } from './skyBadges'
-import { alchemists, enchants, potions, type Run, type Tile, type Offer } from '../core/model'
+import { chargeBadge, fuseMeter } from './heroBattle'
+import { potionSlots, fuseLength, alchemists, enchants, potions, type Run, type Tile, type Offer } from '../core/model'
 import { anyMove, handScore, level, visible } from '../core/game'
 import { form } from '../core/shapes'
 import { heroArt, relicArt, vista } from '../render/portraits'
@@ -115,7 +116,7 @@ export function game(s: Save, r: Run, step: number, targeting: string, lessonCou
       '</button>'
     )
   }).join('')
-  const potButtons = Array.from({ length: 2 }, (_, i) => {
+  const potButtons = Array.from({ length: potionSlots(r) }, (_, i) => {
     const it = r.items[i]
     return it
       ? control(
@@ -205,7 +206,7 @@ export function game(s: Save, r: Run, step: number, targeting: string, lessonCou
     '</span><div id="chain">' +
     chainLabel(r) +
     '</div></div></section>' +
-    (tutorial ? '' : inventory) +
+    (tutorial ? '' : inventory + fuseMeter(r)) +
     '<div class="boardspace"><div class="boardframe"><canvas id="board" aria-label="' +
     tr('board') +
     '"></canvas><div id="estimate"></div><div id="spectacle" aria-live="polite"></div></div></div>' +
@@ -239,10 +240,12 @@ export function game(s: Save, r: Run, step: number, targeting: string, lessonCou
           tr('piece') +
           ' ' +
           (i + 1) +
+          (t && visible(r, i) && r.hero === 'sapper' && r.fuse === fuseLength ? ' · ' + tr('fuseReady') : '') +
           '" ' +
           (!t || !visible(r, i) ? 'disabled' : '') +
           '>' +
           (t ? (visible(r, i) ? tileSvg(t, r.boss === 'mirror', p.settings.marks, p.sky.material, markerFor(r.festival?.id)) : icon('cloud', 36)) : '') +
+          (t && visible(r, i) && r.hero === 'sapper' ? '<span class="charge-badge">' + chargeBadge + '</span>' : '') +
           '</button>',
       )
       .join('') +

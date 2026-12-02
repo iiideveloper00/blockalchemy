@@ -4,7 +4,7 @@ import { basePool, level } from './game'
 import { chart, nodeKind } from './route'
 import { freshModes, type Modes } from './modes'
 import { relics } from './relics'
-import { alchemists, bosses, dayKey, enchants, hash, type Run, type NodeKind } from './model'
+import { alchemists, bosses, dailyHeroes, dayKey, enchants, hash, type Run, type NodeKind } from './model'
 import { freshWorkshop, unlockFurnishings } from './workshop'
 export type Settings = {
   language: 'zh' | 'en'
@@ -20,6 +20,10 @@ export type Settings = {
   marks: boolean
 }
 export type Stats = {
+  blooms: number
+  blasts: number
+  flowerHands: number
+  blastHands: number
   runs: number
   wins: number
   level: number
@@ -59,7 +63,7 @@ export type Profile = {
   seen: number[][]
   daily: Daily
 }
-export const SAVE_VERSION = 7
+export const SAVE_VERSION = 8
 export type Save = {
   challenges: import('./challenge').ChallengeBook
   lastReplay?: import('./replay').Highlight
@@ -74,6 +78,7 @@ export type Save = {
   awarded: boolean
   sandEarned: number
   unlocks: string[]
+  pendingHeroReveals: number[]
   prior: Stats | null
 }
 export function lastHighlight(s: Save) {
@@ -108,8 +113,28 @@ export const achievementRules: [keyof Stats, number][] = [
   ['best', 50000],
   ['combo', 12],
   ['wins', 5],
+  ['blooms', 50],
+  ['flowerHands', 5],
+  ['blasts', 15],
+  ['blastHands', 3],
 ]
+export const gardenerUnlock = 330
+export const sapperUnlock = 165
+function unlockHero(p: Profile, id: number, save?: Save) {
+  if (p.heroes.includes(id)) return
+  p.heroes.push(id)
+  save?.unlocks.push('h' + id)
+  save?.pendingHeroReveals.push(id)
+}
+function unlockNewHeroes(p: Profile, save?: Save) {
+  if (p.stats.placed >= gardenerUnlock) unlockHero(p, 8, save)
+  if (p.stats.lines >= sapperUnlock) unlockHero(p, 9, save)
+}
 const blankStats = (): Stats => ({
+  blooms: 0,
+  blasts: 0,
+  flowerHands: 0,
+  blastHands: 0,
   runs: 0,
   wins: 0,
   level: 0,
@@ -141,6 +166,7 @@ export function fresh(day = dayKey()): Save {
     awarded: false,
     sandEarned: 0,
     unlocks: [],
+    pendingHeroReveals: [],
     profile: {
       workshop: freshWorkshop(),
       festivals: {},
@@ -265,8 +291,15 @@ export function decodeSave(raw: string, day = dayKey()): Save {
   if (!save.profile.daily?.day || save.profile.daily.day < day) save.profile.daily = today(day)
   else save.profile.daily.played ??= !!save.profile.daily.best || save.run?.daily === day
   for (const profile of [save.profile, save.undoProfile]) {
+    if (profile && old.version < 8) {
+      profile.stats = { ...blankStats(), ...profile.stats }
+      for (const key of ['seals', 'mastery'] as const)
+        if (profile[key]?.length === dailyHeroes.length) profile[key].push(0, 0)
+      unlockNewHeroes(profile, profile === save.profile ? save : undefined)
+    }
     if (profile?.stats.wins && !profile.sky.titles.includes(endingTitle)) profile.sky.titles.push(endingTitle)
   }
+  if (save.prior && old.version < 8) save.prior = { ...blankStats(), ...save.prior }
   if (old.version < 7) {
     unlockFurnishings(save.profile, save.run?.phase === 'won' && !save.run.daily ? save.run.heat : undefined)
     if (save.undoProfile) unlockFurnishings(save.undoProfile)
@@ -324,6 +357,10 @@ export function missionGoals(day: string) {
 }
 export function metrics(r: Run): Stats {
   return {
+    blooms: r.blooms ?? 0,
+    blasts: r.blasts ?? 0,
+    flowerHands: r.flowerHands ?? 0,
+    blastHands: r.blastHands ?? 0,
     runs: 1,
     wins: r.endless || r.phase === 'won' ? 1 : 0,
     level: level(r),
@@ -385,11 +422,9 @@ export function sync(s: Save, day = dayKey()) {
     r.eliteWins >= 2,
     r.eventsDone >= 3,
   ].forEach((ok, i) => {
-    if (ok && !p.heroes.includes(i + 2)) {
-      p.heroes.push(i + 2)
-      s.unlocks.push('h' + (i + 2))
-    }
+    if (ok) unlockHero(p, i + 2, s)
   })
+  unlockNewHeroes(p, s)
   if (r.phase === 'won' && !s.awarded) {
     const first = !p.sky.titles.includes(endingTitle)
     r.ending = first ? 'first' : 'short'

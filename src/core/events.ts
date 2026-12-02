@@ -1,4 +1,4 @@
-import { enchants, pick, potions, random, shuffle, type Run } from './model'
+import { potionSlots, enchants, pick, potions, random, shuffle, type Run } from './model'
 import { equipGift, giftOptions } from './route'
 import { slots } from './shop'
 
@@ -82,7 +82,7 @@ export const events: Bargain[] = [
     },
   },
   {
-    available: (r) => r.items.length < 2,
+    available: (r) => r.items.length < potionSlots(r),
     take(r) {
       addPotion(r)
       addLead(r)

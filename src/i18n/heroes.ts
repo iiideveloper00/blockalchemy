@@ -40,4 +40,16 @@ heroText.push(
     '連續放不同元素時倍率 +3；重複同元素時消耗兩步。',
     'Switch element for +3 multiplier. Repeating an element costs two moves.',
   ],
+  [
+    '園丁',
+    'Gardener',
+    '寶石再撐過三次放置就會開花。每條消除線上的花各加 1 倍率。每關少兩步，目標分數提高 10%。',
+    'Gems bloom after surviving three more placements. Each flower on a cleared line adds 1 multiplier. Two fewer moves and 10% higher targets.',
+  ],
+  [
+    '爆破師',
+    'Sapper',
+    '消除四條線點燃引信。下一塊落下時，以方塊中央炸開 3×3。炸到的寶石提供藥力，並觸發一次消除。只有一格藥劑欄，目標分數提高 5%。',
+    'Clear four lines to light the fuse. The next piece blasts a 3×3 area around its center. Blasted gems give power and trigger one clear. One potion slot and 5% higher targets.',
+  ],
 )

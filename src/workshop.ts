@@ -1,11 +1,12 @@
 import { currentFestival, schedules, loadProgram, programFor, scheduleForLook } from './ui/eventCatalog'
 import { selectPalette } from './render/palette'
 import { reconcile } from './core/events/festival'
-import { dayKey } from './core/model'
+import { alchemists, dailyHeroes, dayKey } from './core/model'
 import { Journal, TrialRulesPending } from './core/journal'
 import { claimableDust, welcomeDue } from './core/loop'
 import { loginRewards, visit, type Save } from './core/profile'
 import { Synth } from './audio/synth'
+import { loadNewAlchemists } from './render/alchemists'
 import { enamelDefs } from './render/engraving'
 import { plateDefs } from './render/plateDefs'
 import { icon } from './render/icons'
@@ -57,6 +58,11 @@ async function openJournal() {
   }
 }
 export let save = await openJournal()
+export async function loadSavedHeroArt(s: Save) {
+  if ((s.profile.preferredHero ?? 0) >= dailyHeroes.length ||
+      (s.run && alchemists.indexOf(s.run.hero) >= dailyHeroes.length)) await loadNewAlchemists()
+}
+await loadSavedHeroArt(save)
 export function updateFestivals(now = Date.now()) {
   for (const e of schedules) {
     reconcile(save.profile,e,now)

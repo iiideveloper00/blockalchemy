@@ -39,7 +39,7 @@ export const potions = [
   'pebble',
 ] as const
 export type Potion = (typeof potions)[number]
-export const alchemists = [
+export const dailyHeroes = Object.freeze([
   'apprentice',
   'smith',
   'merchant',
@@ -48,7 +48,8 @@ export const alchemists = [
   'minimalist',
   'engraver',
   'weaver',
-] as const
+] as const)
+export const alchemists = [...dailyHeroes, 'gardener', 'sapper'] as const
 export type Alchemist = (typeof alchemists)[number]
 export const bosses = [
   'stone',
@@ -89,6 +90,9 @@ export type ScoreStep = {
   factor: number
 }
 export type BestHand = {
+  growth?: number[]
+  blast?: number
+  removed?: number[]
   board: number[]
   drop: number[]
   lines: number[][]
@@ -97,6 +101,10 @@ export type BestHand = {
   score: number
 }
 export type Result = {
+  blastGems?: number
+  blooms?: number[]
+  flowers?: number
+  blast?: number
   drops?: number
   dropChain?: number
   chips: number
@@ -124,6 +132,11 @@ export type Route = {
   enchant: Enchant
 }
 export type Run = {
+  fuse?: number
+  blooms?: number
+  blasts?: number
+  flowerHands?: number
+  blastHands?: number
   festival?: import('./events/festival').EventRule
   deal?: { version: number; draw: number; scores: Record<number, number>; opening?: number }
   opponent?: string
@@ -192,8 +205,12 @@ export type Run = {
   pool: number[]
   last: Result | null
 }
-/** Bump whenever a change can affect a seeded game or its score. */
+/** Bump when an existing seeded recipe or its score can change. */
 export const RULES_VERSION = 3
+export const potionSlots = (r: Pick<Run, 'hero'>) => r.hero === 'sapper' ? 1 : 2
+export const fuseLength = 4
+export const growthAt = (g: Gem | null, turn: number) =>
+  g && g.element !== 4 ? Math.min(3, Math.max(0, turn - g.born - 1)) : 0
 export function seedStage(r: Run, event: string, index = 0) {
   if (r.deal && r.deal.version > 0) r.rng = hash(r.seed + '/' + r.round + '/' + event + '/' + index)
 }

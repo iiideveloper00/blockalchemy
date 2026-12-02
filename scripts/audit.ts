@@ -160,6 +160,8 @@ try {
         }
         s.run = r
         if (r) sync(s, day)
+        // These fixtures open specific existing screens. Unlock timing has its own browser tests.
+        s.pendingHeroReveals = []
         configure?.(s)
         await page.goto('about:blank')
         await page.goto(url + '/#save=' + encodeURIComponent(JSON.stringify(s)))

@@ -4,7 +4,7 @@ import { eventMedal } from '../render/skyArt'
 import { achievementRules, codexTotals, missionGoals, type Save } from '../core/profile'
 import { bossText, enchantText, heroText, relicText } from '../i18n/catalog'
 import { collectionTitles } from '../i18n/atlas'
-import { statKeys } from '../i18n/ui'
+import { achievementStatKeys } from '../i18n/ui'
 import { icon } from '../render/art'
 import { heroArt, keeperArt, relicArt } from '../render/portraits'
 import { specimen } from '../render/specimens'
@@ -33,6 +33,10 @@ const statIcons = [
   'shop',
   'lines',
   'flask',
+  'leaf',
+  'leaf',
+  'fire',
+  'fire',
 ]
 export function awardArt(i: number) {
   const [key] = achievementRules[i]
@@ -49,7 +53,7 @@ export function awardArt(i: number) {
     tails +
       face +
       dial(32, 28, 17) +
-      group('translate(22 18)', icon(statIcons[statKeys.indexOf(key)], 20)) +
+      group('translate(22 18)', icon(statIcons[achievementStatKeys.indexOf(key)], 20)) +
       Array.from({ length: peers }, (_, j) => stone(32 + (j - (peers - 1) / 2) * 6, 45, 3, 2)).join(''),
     60,
   )
@@ -219,7 +223,7 @@ export function wallDetail(screen: Screen, s: Save, tab: number, i: number) {
       art: awardArt(i),
       known: p.achievements.includes(i),
       body:
-        set('stats', statKeys.indexOf(k)) +
+        set('stats', achievementStatKeys.indexOf(k)) +
         ' · ' +
         fmt(Math.min(goal, p.stats[k])) +
         ' / ' +

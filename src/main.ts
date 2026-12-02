@@ -4,6 +4,8 @@ import { pulse } from './ui/haptics'
 import { clockFace, countdown, fw, tokenArt } from './ui/eventHome'
 import { festivalView, loadFestivalView } from './screenModules'
 import type { FestivalTab } from './ui/festival'
+import { loadNewAlchemists } from './render/alchemists'
+import { previewReadout } from './ui/heroBattle'
 import { comboTier, highlights, type Highlight } from './core/replay'
 import type { Scene } from './ui/cinema'
 import { beginIntent, currentIntent, finishIntent, navigation, syncHistory } from './ui/navigation'
@@ -55,7 +57,7 @@ import {
   sync,
   visit,
 } from './core/profile'
-import { alchemists, boardWidth, bosses, dayKey, enchants, potions, type Run } from './core/model'
+import { potionSlots, dailyHeroes, alchemists, boardWidth, bosses, dayKey, enchants, fuseLength, potions, type Run } from './core/model'
 import {
   advance,
   anyMove,
@@ -183,6 +185,7 @@ navigation.inside = () => modal || screen !== 'home'
 navigation.back = navigateBack
 
 function backSheet() {
+  if (revealingHero !== undefined) return finishHeroReveal(false)
   stopFilm()
   const parent = sheets.pop()
   if (!parent) return close()
@@ -215,6 +218,7 @@ function navigateBack() {
 }
 function close() {
   if (!modal) return
+  revealingHero = undefined
   stopFilm()
   if (overlay.querySelector('.install-art')) {
     save.visits.dismissedAt = Date.now()
@@ -231,6 +235,42 @@ function close() {
   showHudTips()
   returnFocus = null
   syncHistory()
+}
+let revealingHero: number | undefined
+let openingReveal = false
+let tryHeroNeedsReplace = false
+function showHeroReveal() {
+  const id = save.pendingHeroReveals.find(n => save.profile.heroes.includes(n))
+  if (id === undefined || (screen !== 'home' && screen !== 'end') || modal || anim ||
+      document.hidden || location.hash.startsWith('#c=')) return false
+  if (!openingReveal) {
+    openingReveal = true
+    void prepareAction('new').then(() => {
+      if ((screen !== 'home' && screen !== 'end') || modal || anim || document.hidden ||
+          location.hash.startsWith('#c=') || !save.pendingHeroReveals.includes(id) || !save.profile.heroes.includes(id)) return
+      revealingHero = id
+      returnFocus = document.activeElement as HTMLElement
+      modal = true
+      screenEl.inert = true
+      overlay.innerHTML = journey.gallery.heroReveal(id)
+      overlay.querySelector<HTMLElement>('[data-act="revealLater"]')?.focus({ preventScroll: true })
+      syncHistory()
+    }).catch(() => notify(tr('loadFailed'))).finally(() => { openingReveal = false })
+  }
+  return true
+}
+function finishHeroReveal(tryNow: boolean) {
+  const id = revealingHero
+  if (id === undefined) return
+  save.pendingHeroReveals = save.pendingHeroReveals.filter(n => n !== id)
+  if (tryNow) save.profile.preferredHero = hero = id
+  persist()
+  close()
+  if (tryNow) {
+    daily = false
+    tryHeroNeedsReplace = !!save.run && !['lost', 'won'].includes(save.run.phase)
+    go('choose')
+  } else if (!showHeroReveal()) maybeInstall()
 }
 function sheet(title: string, body: string, actions = '', key = 'flask') {
   if (!modal) returnFocus = document.activeElement as HTMLElement
@@ -333,6 +373,7 @@ function drawUI() {
     live && (['festival','home'].includes(screen) || (onJourney && screen !== 'tutorial') || (screen === 'trial' && scheduleForTrial(save.modes.trial!.id))) ? programFor(live)?.music : undefined,
   )
   screenEl.className = 'view v-' + screen
+  screenEl.toggleAttribute('data-sapper-armed', screen === 'play' && r?.hero === 'sapper' && r.fuse === fuseLength)
   screenEl.dataset.keeper = screen === 'play' ? r?.boss || '' : ''
   let html = ''
   const opponent = r && opponentOf(r)
@@ -480,7 +521,7 @@ function drawUI() {
   contextTip()
   showHudTips()
   if (screen === 'home' && welcome) { welcome = false; showWelcome() }
-  maybeInstall()
+  if (!showHeroReveal()) maybeInstall()
 }
 const journeyHeader = () => '<header class="workshop-toolbar">' + ib('back', 'back', tr('back')) + '</header>'
 let hudTipClock: ReturnType<typeof setTimeout> | undefined
@@ -558,6 +599,7 @@ function maybeInstall() {
   if (
     !['home', 'clear', 'route'].includes(screen) ||
     modal ||
+    openingReveal ||
     install.installed ||
     document.hidden ||
     screenEl.querySelector('.welcome-back') ||
@@ -612,6 +654,7 @@ function afterLesson() {
 }
 function launch(isDaily: boolean, force = false) {
   daily = isDaily
+  tryHeroNeedsReplace = false
   hero = save.profile.preferredHero ?? 0
   lessonBack = false
   if (save.run && !force) {
@@ -677,6 +720,7 @@ async function readLetter(token: string, current: () => boolean = () => true, re
   let next: Letter
   try {
     const data = decodeChallenge(token)
+    if (data.hero >= dailyHeroes.length) await loadNewAlchemists()
     if (data.trial !== undefined) {
       await loadTrials(data.trial)
       const e = scheduleForTrial(data.trial)
@@ -732,6 +776,7 @@ function undo() {
       ? save.profile.achievements.includes(+k.slice(1))
       : save.profile.heroes.includes(+k.slice(1)),
   )
+  save.pendingHeroReveals = save.pendingHeroReveals.filter(id => save.profile.heroes.includes(id))
   invalidateUndo()
   track()
   phase()
@@ -855,7 +900,7 @@ function offer(i: number) {
   const r = save.run!,
     o = r.shop[i]
   const full =
-    (o.kind === 'potion' && r.items.length === 2) || (o.kind === 'relic' && r.relics.length >= slots(r))
+    (o.kind === 'potion' && r.items.length >= potionSlots(r)) || (o.kind === 'relic' && r.relics.length >= slots(r))
   const label = full
     ? tr('full')
     : r.gold < o.cost
@@ -1092,6 +1137,7 @@ async function makeFilm(clip: Highlight, index: number, link = gameUrl) {
   const meter = work.querySelector('progress')!, label = work.querySelector('b')!
   const retry = () => btn(index < 0 ? 'lastFilm' : 'recordFilm', tr('renderFilm'), 'btn', index)
   try {
+    if ((clip.hero ?? 0) >= dailyHeroes.length) await loadNewAlchemists()
     const media = await import('./render/replayFilm')
     job.signal.throwIfAborted()
     if (!media.supported()) { work.textContent = tr('filmUnsupported'); return }
@@ -1444,6 +1490,10 @@ function action(a: string, n: number) {
     case 'close':
       backSheet()
       break
+    case 'revealLater':
+    case 'revealTry':
+      finishHeroReveal(a === 'revealTry')
+      break
     case 'new':
       launch(false)
       break
@@ -1516,7 +1566,7 @@ function action(a: string, n: number) {
       }
       drawUI()
       if (!p.settings.reducedMotion && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        screenEl.querySelector('.portrait-landscape .figure')?.animate(
+        screenEl.querySelector('.hero-card-figure .figure')?.animate(
           [
             { transform: 'translateX(' + direction * 16 + '%)', opacity: 0.28 },
             { transform: 'none', opacity: 1 },
@@ -1823,6 +1873,15 @@ function action(a: string, n: number) {
       }
       break
     case 'start':
+      if (tryHeroNeedsReplace) {
+        sheet(tr('newRun'), '<p>' + tr('discard') + '</p>',
+          btn('startRevealed', tr('confirm'), 'primary') + btn('close', tr('cancel'), 'textbtn'))
+        break
+      }
+      begin()
+      break
+    case 'startRevealed':
+      tryHeroNeedsReplace = false
       begin()
       break
     case 'enter':
@@ -2067,6 +2126,7 @@ function dropAt(index: number, x: number, y: number) {
   const before = r.board.slice(),
     oldScore = r.score,
     oldCombo = r.combo,
+    oldFuse = r.fuse ?? 0,
     tut = screen === 'tutorial'
   const token = !tut && opponentOf(r)
   let ghost = token ? decodeChallenge(token).scores[r.round] : undefined
@@ -2183,6 +2243,7 @@ function dropAt(index: number, x: number, y: number) {
     before,
     oldScore,
     oldCombo,
+    oldFuse,
     save.profile.settings.speed,
     save.profile.settings.vibration,
     finishMove,
@@ -2258,11 +2319,11 @@ function project(e: PointerEvent, d: Drag) {
   if (valid) {
     const res = evaluate(r, t, d.x, d.y)
     board!.preview(t, res)
-    est.textContent = res.lines.length
+    est.innerHTML = previewReadout(res, (res.lines.length || res.blast !== undefined)
       ? screen === 'zen'
         ? tr('lineTotal') + ' +' + res.lines.length
         : tr('lineScore') + ' +' + fmt(res.score)
-      : ''
+      : '')
   } else {
     board!.preview()
     est.textContent = ''
@@ -2479,12 +2540,12 @@ app.addEventListener('click', (e) => {
         const res = evaluate(r, piece, pos.x, pos.y)
         tapPreview = { ...pos, cells: res.drop }
         board.preview(piece, res)
-        screenEl.querySelector('#estimate')!.textContent =
+        screenEl.querySelector('#estimate')!.innerHTML = previewReadout(res,
           screen === 'zen'
             ? res.lines.length
               ? tr('lineTotal') + ' +' + res.lines.length
               : ''
-            : '+' + fmt(res.score)
+            : '+' + fmt(res.score))
         screenEl.querySelector('#hint')!.textContent = tr('confirmTap')
       }
     }
@@ -2517,7 +2578,7 @@ window.addEventListener('pointerup', (e) => {
   const dx = e.clientX - start.x
   if (Math.abs(dx) >= 36 && Math.abs(dx) > 1.5 * Math.abs(e.clientY - start.y)) {
     consumedGesture = true
-    action('hero', (hero + (dx < 0 ? 1 : 7)) % 8)
+    action('hero', (hero + (dx < 0 ? 1 : alchemists.length - 1)) % alchemists.length)
     setTimeout(() => {
       consumedGesture = false
     }, 0)
@@ -2525,9 +2586,15 @@ window.addEventListener('pointerup', (e) => {
 })
 document.addEventListener('keydown', (e) => {
   companions?.activity()
+  if (revealingHero !== undefined && e.key === 'Tab') {
+    const buttons = [...overlay.querySelectorAll<HTMLButtonElement>('.hero-reveal button')]
+    e.preventDefault()
+    buttons[document.activeElement === buttons[0] ? 1 : 0]?.focus()
+    return
+  }
   if (!modal && screen === 'choose' && ['ArrowRight', 'ArrowLeft'].includes(e.key)) {
     e.preventDefault()
-    action('hero', (hero + (e.key === 'ArrowRight' ? 1 : 7)) % 8)
+    action('hero', (hero + (e.key === 'ArrowRight' ? 1 : alchemists.length - 1)) % alchemists.length)
   }
   if (e.key === 'Escape' && (modal || screen !== 'home')) navigateBack()
 })
@@ -2550,6 +2617,7 @@ export function resumeVisit() {
   persist()
   void refreshFestival()
   if (save.profile.daily.day !== dayKey() || (screen === 'home' && welcome)) drawUI()
+  else showHeroReveal()
 }
 function rollover() {
   const now = Date.now()
@@ -2600,4 +2668,4 @@ function scheduleTick() {
 scheduleTick()
 window.addEventListener('hashchange', openFragment)
 if (location.hash.startsWith('#c=')) openFragment()
-else { syncHistory(); maybeInstall() }
+else { syncHistory(); if (!showHeroReveal()) maybeInstall() }

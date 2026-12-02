@@ -1,4 +1,11 @@
 export const strings = {
+  heroUnlocked: ['煉金師解鎖', 'Alchemist unlocked'],
+  revealTry: ['立刻試用', 'Try now'],
+  revealLater: ['稍後', 'Later'],
+  fuseCharge: ['引信', 'Fuse'],
+  fuseReady: ['炸藥就緒', 'Blast ready'],
+  detonated: ['引爆', 'Detonated'],
+  bloom: ['開花', 'Bloom'],
   decorateWorkshop: ['佈置工坊', 'Decorate workshop'],
   challenge: ['發起挑戰', 'Challenge a friend'],
   duelLetter: ['挑戰書', 'Challenge letter'],
@@ -444,6 +451,8 @@ export const sets = {
     ['通關一次', 'Win one run'],
     ['單局擊敗兩個菁英鍋', 'Clear two elites in one run'],
     ['單局完成三次奇遇', 'Resolve three encounters in one run'],
+    ['累計放置 330 塊方塊', 'Place 330 pieces in total'],
+    ['累計消除 165 條線', 'Clear 165 lines in total'],
   ],
   rule: [
     ['每關步數 +1', 'One extra move per stage'],
@@ -469,6 +478,10 @@ export const sets = {
     ['消費金幣', 'Coins spent'],
     ['單次消除線', 'Lines in a hand'],
     ['使用藥劑', 'Potions used'],
+    ['開花寶石', 'Gems bloomed'],
+    ['單手消除至少三朵花', 'Hands clearing at least three flowers'],
+    ['引爆次數', 'Detonations'],
+    ['單次炸掉至少八顆寶石', 'Blasts hitting at least eight gems'],
   ],
   achievement: [
     ['初燃', 'First spark'],
@@ -498,6 +511,10 @@ export const sets = {
     ['星河入鍋', 'Galaxy'],
     ['十二樂章', 'Twelve movements'],
     ['煉金傳奇', 'Legend'],
+    ['滿園初綻', 'In full bloom'],
+    ['三花齊放', 'Three in bloom'],
+    ['引信熟手', 'Fuse runner'],
+    ['九宮碎響', 'Blast radius'],
   ],
 } as const
 export const statKeys = [
@@ -514,4 +531,11 @@ export const statKeys = [
   'spent',
   'multi',
   'potions',
+] as const
+export const achievementStatKeys = [
+  ...statKeys,
+  'blooms',
+  'flowerHands',
+  'blasts',
+  'blastHands',
 ] as const

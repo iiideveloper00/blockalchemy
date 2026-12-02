@@ -1,7 +1,6 @@
-import { brass, ink, oval, path, svg } from './engraving'
+import { drawSpecimen, rotationVial, type Die } from './specimenPlate'
 export { instrument } from './instruments'
 
-type Die = [string, string, string, string]
 const enchant: Die[] = [
   ['#bf995b', 'M10 18 41 9l13 8-4 30-31 9-9-7Z', 'm14 21 26-8 9 5-26 9Z', 'm23 27-2 23 24-8m-9-18-3 18'],
   [
@@ -62,12 +61,7 @@ const enchant: Die[] = [
   ],
 ]
 const potion: Die[] = [
-  [
-    '#88b8aa',
-    'M24 5h17v8l-3 4 1 8q20 10 12 24-5 9-21 8Q8 55 11 40q1-9 14-16l1-9-3-3Z',
-    'M16 38q7-6 16-2t16-2q8 16-13 19-19 1-19-15Z',
-    'm25 16 13-1m-16 27q3-8 15-5l3 3m-1-5 1 6-6-1',
-  ],
+  rotationVial,
   [
     '#91adb7',
     'm8 54 17-28-10-6 9-14 29 14-8 16-11-5-17 28Z',
@@ -124,16 +118,5 @@ const potion: Die[] = [
   ],
 ]
 export function specimen(type: 'enchant' | 'potion', id: number, size: number) {
-  const [color, body, inlay, etch] = (type === 'enchant' ? enchant : potion)[id]
-  return svg(
-    '0 0 64 64',
-    oval(32, 58, 23, 3, '#12202b') +
-      path(body, color, ink, 2.4) +
-      path(body, 'url(#plate-enamel)', brass, 1.15) +
-      path(inlay, type === 'enchant' ? '#eee0b5' : color, ink, 1.2) +
-      path(inlay, 'url(#plate-metal)') +
-      path(etch, 'none', brass, 1.4),
-    size,
-    'specimen',
-  )
+  return drawSpecimen((type === 'enchant' ? enchant : potion)[id], size, type === 'enchant')
 }

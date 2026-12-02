@@ -1,0 +1,93 @@
+{
+  "checked": [
+    {
+      "hero": "gardener",
+      "seed": 6,
+      "reachedFloor": 2,
+      "placements": 34,
+      "lines": 10,
+      "highestHand": 258,
+      "blooms": 29,
+      "blasts": 0,
+      "total": 1623
+    },
+    {
+      "hero": "sapper",
+      "seed": 12,
+      "reachedFloor": 2,
+      "placements": 37,
+      "lines": 9,
+      "highestHand": 220,
+      "blooms": 0,
+      "blasts": 2,
+      "total": 1446
+    }
+  ],
+  "layouts": [
+    {
+      "id": "zh/gardener/home",
+      "issues": []
+    },
+    {
+      "id": "zh/gardener/selection",
+      "issues": []
+    },
+    {
+      "id": "zh/gardener/detail",
+      "issues": []
+    },
+    {
+      "id": "zh/gardener/battle",
+      "issues": []
+    },
+    {
+      "id": "zh/sapper/home",
+      "issues": []
+    },
+    {
+      "id": "zh/sapper/selection",
+      "issues": []
+    },
+    {
+      "id": "zh/sapper/detail",
+      "issues": []
+    },
+    {
+      "id": "zh/sapper/battle",
+      "issues": []
+    },
+    {
+      "id": "en/gardener/home",
+      "issues": []
+    },
+    {
+      "id": "en/gardener/selection",
+      "issues": []
+    },
+    {
+      "id": "en/gardener/detail",
+      "issues": []
+    },
+    {
+      "id": "en/gardener/battle",
+      "issues": []
+    },
+    {
+      "id": "en/sapper/home",
+      "issues": []
+    },
+    {
+      "id": "en/sapper/selection",
+      "issues": []
+    },
+    {
+      "id": "en/sapper/detail",
+      "issues": []
+    },
+    {
+      "id": "en/sapper/battle",
+      "issues": []
+    }
+  ],
+  "errors": []
+}

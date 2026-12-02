@@ -1,3 +1,4 @@
+import { loadNewAlchemists } from './render/alchemists'
 import { loadTrials, savedTrialNeedsData } from './ui/lazyTrials'
 
 export let festivalView: typeof import('./ui/festival')
@@ -14,6 +15,7 @@ const loadModes = async () => { modes ??= await import('./ui/modes') }
 
 export async function prepareAction(a: string) {
   const needs: Promise<unknown>[] = []
+  if (['new', 'replace', 'codex', 'decorateWorkshop', 'opponents', 'restoreBackup'].includes(a)) needs.push(loadNewAlchemists())
   if (a === 'festival') needs.push(loadFestivalView())
   if (['new', 'daily', 'replace', 'resume', 'learn', 'zen', 'openTrial', 'trialReset','acceptDuel'].includes(a)) needs.push(loadJourney())
   if ((a === 'settings' || a === 'stats') && !preferences) needs.push(import('./ui/preferences').then(module => { preferences = module }))

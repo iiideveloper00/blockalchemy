@@ -1,5 +1,7 @@
 import type { Cue, Synth } from '../audio/synth'
-import { boardAt, elementOf, type Highlight } from '../core/replay'
+import { figure } from './alchemists'
+import { growthMark } from './heroEffects'
+import { boardAt, elementOf, growthOf, type Highlight } from '../core/replay'
 import { gameUrl } from '../core/links'
 import { qrPainter } from './qr'
 import { regionNames } from '../i18n/atlas'
@@ -53,7 +55,9 @@ function cell(c: Brush, at: number, code: number, shift = 0, alpha = 1) {
     c.lineTo(x + 17, y + 17)
     c.fill()
     lettering(c, glyphs[elementOf(code)], x + 39, y + 40, 29, col[0])
-    if (code > 5) {
+    const growth = growthOf(code)
+    if (growth) growthMark(c, growth, x + 59, y + 20, 1.35)
+    if (!growth && code > 5) {
       c.fillStyle = gold
       c.fillRect(x + 55, y + 58, 9, 3)
     }
@@ -69,9 +73,10 @@ async function framesForClip(clip: Highlight, url: string) {
   const caption = tr(clip.legend ? 'legendHand' : 'best')
   const title = tr('title')
   const formula = fmt(clip.chips) + '  ×  ' + fmt(clip.mult)
-  const [sky, legend] = await Promise.all([
+  const [sky, legend, portrait] = await Promise.all([
     plate(landscape(id).replace('viewBox=', 'width="720" height="270" viewBox='), 720, 270),
     clip.legend ? highlightPainter(clip) : undefined,
+    clip.hero === undefined ? undefined : plate(figure(clip.hero, 160), 160),
     loadGameFont(700, glyphs.join('') + region + caption),
     loadGameFont(900, title + formula + '+0123456789,'),
     loadGameFont(500, url),
@@ -113,6 +118,7 @@ async function framesForClip(clip: Highlight, url: string) {
     c.fillRect(0, 0, 720, 270)
     lettering(c, region, 360, 106, 42)
     lettering(c, caption, 360, 204, 32, gold)
+    if (portrait) c.drawImage(portrait, 515, 88, 162, 162)
     c.fillStyle = '#ad986d'
     c.fillRect(32, 314, 656, 660)
     c.fillStyle = '#142630'
@@ -121,6 +127,15 @@ async function framesForClip(clip: Highlight, url: string) {
     if (preview) for (const j of preview.drop) cell(c, j, preview.tile, -18 * ease(lead / 520), 0.6)
     if (elapsed >= 0 && elapsed < hold && !preview) {
       const light = Math.sin((Math.PI * elapsed) / hold)
+      if (e.blast !== undefined) {
+        const bx = 87 + (e.blast % 8) * 78, by = 370 + (e.blast >> 3) * 78
+        sparks(c, bx, by, elapsed / hold, '#ffc182', 26)
+        c.strokeStyle = '#ffb176'
+        c.lineWidth = 8 * light
+        c.beginPath()
+        c.arc(bx, by, 20 + 108 * elapsed / hold, 0, 2 * Math.PI)
+        c.stroke()
+      }
       c.fillStyle = 'rgba(255,242,207,' + 0.52 * light + ')'
       for (const j of e.removed) c.fillRect(51 + (j % 8) * 78, 334 + (j >> 3) * 78, 72, 72)
       c.strokeStyle = ivory

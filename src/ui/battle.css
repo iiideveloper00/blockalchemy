@@ -633,3 +633,90 @@
 }
 #app[data-combo-tier='2'] { --chain-edge: #efba69; --chain-radius: 23px }
 #app[data-combo-tier='3'] { --chain-edge: #eaa2ed; --chain-radius: 38px }
+.sapper-fuse {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  justify-content: center;
+  gap: 9px;
+  height: 28px;
+  flex: 0 0 28px;
+  padding-inline: 9px;
+  border: 1px solid #a5775d;
+  border-radius: 8px;
+  background: #30232b;
+}
+.fuse-track {
+  --fuse-step: 34px;
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 4px;
+}
+.fuse-track i {
+  width: 30px;
+  height: 12px;
+  border: 1px solid #bc846d;
+  border-radius: 4px;
+  background: #402e38;
+}
+.fuse-track .lit {
+  border-color: #ffc776;
+  background: linear-gradient(#ffd889, #de723d);
+  box-shadow: 0 0 7px #ffae6650;
+}
+.sapper-fuse.armed {
+  border-color: #ffc47f;
+  box-shadow: 0 0 15px #f990536a;
+}
+.fuse-spark {
+  position: absolute;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff5bf;
+  box-shadow: 0 0 8px 3px #ff9b54;
+  transform: translateX(calc(var(--charge) * var(--fuse-step) - 6px));
+  animation: sapper-spark .32s ease-out both;
+}
+@keyframes sapper-spark {
+  from { transform: translateX(calc(var(--last) * var(--fuse-step) - 6px)); }
+}
+.v-play[data-sapper-armed] .boardframe {
+  border-color: #ffc28c;
+  box-shadow: inset 0 0 0 3px #8d462e, 0 0 0 1px #ff874f, 0 0 19px 3px #f77b4c84;
+}
+.charge-badge { display: none; pointer-events: none; }
+[data-sapper-armed] .piece { position: relative; }
+[data-sapper-armed] .piece:not(.empty) .charge-badge {
+  position: absolute;
+  inset: 4px 4px auto auto;
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border: 1px solid #e2a274;
+  border-radius: 7px;
+  background: #371e25;
+}
+[data-sapper-armed] .piece:not(.empty) { border-color: #d98a57; }
+#estimate:has(.flower-bonus) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  top: auto;
+  bottom: 5px;
+}
+[data-sapper-armed] #estimate:not(:empty) { top: auto; bottom: 5px; }
+.flower-bonus {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #ffe5ad;
+  border-left: 1px solid #9d9270;
+  padding-left: 7px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fuse-spark { animation: none; }
+}

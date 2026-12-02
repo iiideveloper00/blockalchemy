@@ -1,4 +1,4 @@
-import { enchants, pick, potions, random, seedStage, type Run, type Offer, type Relic } from './model'
+import { potionSlots, enchants, pick, potions, random, seedStage, type Run, type Offer, type Relic } from './model'
 import { has, relics, stageEffects } from './relics'
 import { shapes } from './shapes'
 export const slots = (r: Run) => (r.hero === 'merchant' ? 4 : 5)
@@ -86,7 +86,7 @@ export function buy(r: Run, index: number, target?: number) {
       r.deck = r.deck.filter((p) => p !== piece)
       break
     case 'potion':
-      if (r.items.length >= 2) return false
+      if (r.items.length >= potionSlots(r)) return false
       r.items.push(potions[o.id])
       break
   }

@@ -1,6 +1,8 @@
 import { gemCode, packBoard, remember } from './replay'
 import {
-  alchemists,
+  dailyHeroes,
+  fuseLength,
+  growthAt,
   boardWidth,
   bosses,
   enchants,
@@ -49,7 +51,7 @@ export function targetFor(round: number, heat: number, hero: Alchemist) {
         (heat >= 1 ? 1.05 : 1) *
         (heat >= 6 ? 1.09 : heat >= 4 ? 1.02 : 1) *
         (heat >= 10 ? 1.1 : heat >= 8 ? 1.07 : 1) *
-        (hero === 'witch' ? 1.25 : 1)) /
+        (hero === 'witch' ? 1.25 : hero === 'gardener' ? 1.1 : hero === 'sapper' ? 1.05 : 1)) /
         5,
     ) * 5,
   )
@@ -66,7 +68,7 @@ export function newRun(
 ): Run {
   if (daily) {
     seed = hash(daily)
-    hero = alchemists[seed % alchemists.length]
+    hero = dailyHeroes[seed % dailyHeroes.length]
     heat = 0
     pool = relics.map((x) => x.id)
   }
@@ -240,6 +242,7 @@ export function startRound(r: Run) {
     (r.mutation === 'frost' ? 1 : 0) +
     r.nextSteps -
     (r.hero === 'engraver' ? 3 : 0) -
+    (r.hero === 'gardener' ? 2 : 0) -
     (r.boss === 'toll' || r.boss === 'leviathan' ? 3 : 0)
   r.steps = Math.max(1, r.steps)
   r.nextSteps = 0
@@ -394,7 +397,7 @@ export const shownMult = (value: number) => Math.round(value * precision) / prec
 export function handScore(chips: number, mult: number) {
   return Math.floor((chips * Math.round(mult * precision)) / precision)
 }
-export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], commit = false): Result {
+export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], commit = false, blast?: number): Result {
   const gem: Gem = {
     element: t.element,
     piece: t.id,
@@ -411,11 +414,26 @@ export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], co
     cells = indices.map(gemAt),
     pure = scored.map((l) => pureElement(l.map(gemAt), has(r, 69))).filter((e) => e >= 0)
   const removed = new Set(lines.flat())
-  if (lines.length && has(r, 71))
+  const blastCells: number[] = []
+  const width = boardWidth(r)
+  if (blast !== undefined) {
+    const bx = blast % width, by = Math.floor(blast / width)
+    for (let y = Math.max(0, by - 1); y <= Math.min(width - 1, by + 1); y++)
+      for (let x = Math.max(0, bx - 1); x <= Math.min(width - 1, bx + 1); x++) {
+        const i = y * width + x
+        if (!r.board[i] && !drop.includes(i)) continue
+        if (!removed.has(i)) blastCells.push(i)
+        removed.add(i)
+      }
+  }
+  const cleared = lines.length > 0 || blast !== undefined
+  const flowers = r.hero === 'gardener' ? cells.filter(g => growthAt(g, r.turn) === 3).length : 0
+  indices.push(...blastCells)
+  cells.push(...blastCells.map(gemAt))
+  if (cleared && has(r, 71))
     r.board.forEach((g, i) => {
       if (g?.element === 4) removed.add(i)
     })
-  const width = boardWidth(r)
   for (const i of removed) {
     if (gemAt(i).enchant !== 'blast') continue
     for (let y = Math.max(0, Math.floor(i / width) - 1); y <= Math.min(width - 1, Math.floor(i / width) + 1); y++)
@@ -424,7 +442,7 @@ export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], co
         if (r.board[j] || drop.includes(j)) removed.add(j)
       }
   }
-  const combo = lines.length
+  const combo = cleared
     ? r.combo + 1
     : r.misses + 1 >= comboLimit(r) && !(r.turn < 3 && has(r, 12))
       ? 0
@@ -434,10 +452,10 @@ export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], co
     tile: t,
     cells,
     indices,
-    lines: scored,
-    cleared: lines.length > 0,
+    lines: blast === undefined ? scored : [...scored, blastCells],
+    cleared,
     pure,
-    empty: lines.length
+    empty: cleared
       ? activeSize(r) ** 2 - r.board.reduce((n, g) => n + Number(!!g), 0) - drop.length + removed.size
       : 0,
     placed: drop.length,
@@ -451,6 +469,8 @@ export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], co
       cells.reduce((n, g) => n + cellValue(g, r.turn) + r.cellBonus, 0),
     mult:
       scored.length +
+      Number(blast !== undefined) +
+      flowers +
       (r.mutation === 'aurora' && t.element === r.turn % 4 ? 2 : 0) +
       (r.mutation === 'tide' && r.turn % 4 === 3 ? 2 : 0) +
       combo +
@@ -459,7 +479,7 @@ export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], co
       (r.hero === 'weaver' && r.lastElement >= 0 && r.lastElement !== t.element ? 3 : 0),
     scale: r.mutation === 'comet' && r.steps <= 4 ? 1.4 : 1,
     coins:
-      (t.enchant === 'dew' && scored.length ? 2 : 0) -
+      (t.enchant === 'dew' && (scored.length || blast !== undefined) ? 2 : 0) -
       Number(t.enchant === 'ingot' && r.gold > 0) +
       [...removed].filter((i) => gemAt(i).enchant === 'foil').length,
     goldBonus: 0,
@@ -468,14 +488,14 @@ export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], co
   // A complete elemental set resonates when its element is placed.
   if (r.relics.length >= 3 && r.relics.filter((it) => themesByElement[t.element].includes(it.id)).length >= 3)
     c.mult += 4
-  const effective = () => shownMult((lines.length ? c.mult : Math.max(1, c.mult)) * c.scale)
+  const effective = () => shownMult((cleared ? c.mult : Math.max(1, c.mult)) * c.scale)
   const triggers: number[] = []
   const trace: ScoreStep[] | undefined = commit
     ? [{ id: -1, chips: c.chips, mult: effective(), coins: c.coins, charged: 0, addMult: 0, factor: 1 }]
     : undefined
   for (const item of r.relics) {
     const def = relics[item.id]
-    if (!def.effect || (def.hook !== 'onPlace' && !scored.length)) continue
+    if (!def.effect || (def.hook !== 'onPlace' && !c.lines.length)) continue
     const chips = c.chips,
       coins = c.coins,
       base = c.mult,
@@ -501,7 +521,7 @@ export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], co
       })
     }
   }
-  const suppressed = lines.length > 0 && scored.length === 0
+  const suppressed = lines.length > 0 && c.lines.length === 0
   const mult = suppressed ? 0 : effective()
   if (suppressed)
     trace?.forEach((step) => {
@@ -510,28 +530,36 @@ export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], co
   const score = handScore(c.chips, mult)
   if (commit) {
     r.combo = combo
-    r.misses = lines.length ? 0 : Math.min(comboLimit(r), r.misses + 1)
+    r.misses = cleared ? 0 : Math.min(comboLimit(r), r.misses + 1)
     r.golden += c.goldBonus
   }
   return {
+    ...(flowers ? { flowers } : {}),
+    ...(blast === undefined ? {} : { blast, blastGems: blastCells.length }),
     chips: c.chips,
     mult,
     score,
     lines,
     removed: [...removed],
     pure: pure.length,
-    perfect: !!lines.length && c.empty === activeSize(r) ** 2,
+    perfect: cleared && c.empty === activeSize(r) ** 2,
     triggers,
     coins: c.coins,
     drop,
     trace,
   }
 }
+export const isClear = (result: Result) => result.lines.length > 0 || result.blast !== undefined
+export function blastCenter(r: Run, t: Tile, x: number, y: number) {
+  if (r.hero !== 'sapper' || r.fuse !== fuseLength) return undefined
+  const { w, h } = form(t, r.boss === 'mirror')
+  return (y + Math.floor((h - 1) / 2)) * boardWidth(r) + x + Math.floor((w - 1) / 2)
+}
 export function evaluate(r: Run, t: Tile, x: number, y: number, commit = false) {
   const width = boardWidth(r)
   const drop = form(t, r.boss === 'mirror').cells.map(([dx, dy]) => (y + dy) * width + x + dx)
   const lines = roundLines(r).filter((l) => l.every((i) => r.board[i] || drop.includes(i)))
-  return calculate(r, t, drop, lines, commit)
+  return calculate(r, t, drop, lines, commit, blastCenter(r, t, x, y))
 }
 export function checkSpace(r: Run, mayUndo = true) {
   if (anyMove(r) || canRecoverByTurning(r)) return
@@ -623,6 +651,8 @@ export function layPiece(r: Run, index: number, x: number, y: number) {
       board: r.board.map((g) => g?.element ?? -1),
       drop: result.drop,
       lines: result.lines,
+      ...(r.hero === 'gardener' ? { growth: r.board.map(g => growthAt(g, r.turn)) } : {}),
+      ...(result.blast === undefined ? {} : { blast: result.blast, removed: result.removed }),
       chips: result.chips,
       mult: result.mult,
       score: result.score,
@@ -638,6 +668,21 @@ export function layPiece(r: Run, index: number, x: number, y: number) {
     if (g?.enchant === 'glass') shattered.add(g.piece)
     r.board[i] = null
   }
+  if (r.hero === 'gardener') {
+    const blooms = r.board.flatMap((g, i) => growthAt(g, r.turn) === 2 ? [i] : [])
+    if (blooms.length) {
+      result.blooms = blooms
+      r.blooms = (r.blooms ?? 0) + blooms.length
+    }
+    if ((result.flowers ?? 0) >= 3) r.flowerHands = (r.flowerHands ?? 0) + 1
+  }
+  if (r.hero === 'sapper') {
+    r.fuse = Math.min(fuseLength, (result.blast === undefined ? r.fuse ?? 0 : 0) + result.lines.length)
+    if (result.blast !== undefined) {
+      r.blasts = (r.blasts ?? 0) + 1
+      if ((result.blastGems ?? 0) >= 8) r.blastHands = (r.blastHands ?? 0) + 1
+    }
+  }
   for (const id of shattered) {
     if (random(r) < 0.25) {
       r.deck = r.deck.filter((p) => p.id !== id)
@@ -646,14 +691,14 @@ export function layPiece(r: Run, index: number, x: number, y: number) {
   }
   if (t.enchant === 'lead') stones(r, 1)
   const lastPiece = r.tray.filter(Boolean).length === 1
-  const free = t.enchant === 'feather' || (has(r, 70) && lastPiece && (result.lines.length > 0 || r.steps <= 3))
+  const free = t.enchant === 'feather' || (has(r, 70) && lastPiece && (isClear(result) || r.steps <= 3))
   r.tray[index] = null
   r.turn++
   r.placements++
   r.steps = Math.max(0, r.steps - (free ? 0 : r.hero === 'weaver' && r.lastElement === t.element ? 2 : 1))
   r.lastElement = t.element
   if ((r.boss === 'ash' || r.boss === 'eclipse') && r.turn % 5 === 0) stones(r, 1)
-  if (r.boss === 'fossil' && r.turn % 4 === 0 && !result.lines.length) stones(r, 2)
+  if (r.boss === 'fossil' && r.turn % 4 === 0 && !isClear(result)) stones(r, 2)
   r.gold += result.coins
   if ((r.boss === 'greedy' || r.boss === 'leviathan') && r.turn % 4 === 0) r.gold = Math.max(0, r.gold - 1)
   r.peakGold = Math.max(r.gold, r.peakGold)
@@ -668,19 +713,21 @@ export function layPiece(r: Run, index: number, x: number, y: number) {
   return result
 }
 export function place(r: Run, index: number, x: number, y: number, at?: number) {
-  const before = at === undefined ? '' : packBoard(r.board)
+  const before = at === undefined ? '' : packBoard(r.board, r.hero === 'gardener' ? r.turn : undefined)
   const tile = r.tray[index]
   const result = layPiece(r, index, x, y)
   if (!result) return null
   if (r.deal) r.deal.scores[r.round] = r.score
-  if (result.lines.length && has(r, 67)) draw(r, true)
+  if (isClear(result) && has(r, 67)) draw(r, true)
   else if (!r.tray.some(Boolean)) draw(r)
   normalizeMist(r)
   // A completed stage empties the board for the shop. Keep the actual settled gems in the clip.
-  const settled = before && r.score >= r.target ? packBoard(r.board) : ''
+  const growthTurn = r.hero === 'gardener' ? r.turn : undefined
+  const settled = before && r.score >= r.target ? packBoard(r.board, growthTurn) : ''
   resolveRound(r)
   if (at !== undefined && tile) remember(r, {
-    at, before, after: settled || packBoard(r.board), tile: gemCode(tile.element, tile.enchant),
+    at, before, after: settled || packBoard(r.board, growthTurn), tile: gemCode(tile.element, tile.enchant),
+    ...(result.blast === undefined ? {} : { blast: result.blast }),
     drop: result.drop, removed: result.removed, score: result.score,
   }, result)
   return result
@@ -725,11 +772,12 @@ function applyItem(r: Run, index: number, target: number) {
   return true
 }
 export function useItem(r: Run, index: number, target = 0, at?: number) {
-  const before = at === undefined ? '' : packBoard(r.board)
+  const growthTurn = r.hero === 'gardener' ? r.turn : undefined
+  const before = at === undefined ? '' : packBoard(r.board, growthTurn)
   if (!applyItem(r, index, target)) return false
   checkSpace(r, false)
   if (at !== undefined) {
-    const after = packBoard(r.board)
+    const after = packBoard(r.board, growthTurn)
     if (before !== after) remember(r, { at, before, after, tile: 0, drop: [], removed: [], score: 0 })
   }
   return true

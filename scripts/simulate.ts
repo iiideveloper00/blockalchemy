@@ -44,5 +44,9 @@ export function simulate(
     owned: r.owned,
     offered: [...offered],
     best: r.best,
+    blooms: r.blooms ?? 0,
+    blasts: r.blasts ?? 0,
+    lines: r.lines,
+    placements: r.placements,
   }
 }

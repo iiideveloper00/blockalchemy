@@ -101,7 +101,7 @@ describe('workshop', () => {
     const raw = JSON.stringify({ ...s, version, profile: { ...s.profile, workshop: undefined },
       undoProfile: { ...s.undoProfile, workshop: undefined } })
     const upgraded = profile.decodeSave(raw, day)
-    expect(upgraded.version).toBe(7)
+    expect(upgraded.version).toBe(8)
     expect(upgraded.profile.sand).toBe(53)
     expect(upgraded.run).toEqual(s.run)
     expect(upgraded.undo).toEqual(s.undo)
@@ -112,7 +112,7 @@ describe('workshop', () => {
   it('keeps both v7 slots on disk when a v6 client starts', () => {
     const saved = profile.fresh(day)
     saved.profile.workshop.familiar = 2
-    const disk = new Map([[saveKey, profile.encode(saved)], [backupKey, profile.encode(profile.fresh(day))]])
+    const disk = new Map([[saveKey, JSON.stringify({ ...saved, version: 7 })], [backupKey, JSON.stringify({ ...profile.fresh(day), version: 7 })]])
     const before = [...disk]
     const ceiling = vi.spyOn(profile, 'SAVE_VERSION', 'get').mockReturnValue(6 as typeof profile.SAVE_VERSION)
     try {

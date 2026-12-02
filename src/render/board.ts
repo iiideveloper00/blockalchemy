@@ -1,6 +1,7 @@
 import { markerFor } from '../ui/eventCatalog'
 import { active, legal } from '../core/game'
-import { boardWidth } from '../core/model'
+import { growthMark } from './heroEffects'
+import { boardWidth, growthAt } from '../core/model'
 import { boardColors, boardPath, finishPath } from './finishes'
 import type { Gem, Result, Run, Tile } from '../core/model'
 import { forceMarks, contrastBoard } from './palette'
@@ -102,6 +103,7 @@ export class Board {
     const theme = contrastBoard ? ['#070b13','#101926','#798998'] : boardColors(this.theme)
     c.fillStyle = theme[0]
     c.fillRect(0, 0, width, width)
+    const motion = !canvas.closest('[data-reduced-motion]') && !matchMedia('(prefers-reduced-motion: reduce)').matches
     const f = this.flash,
       frac = f ? cap((performance.now() - f.start) / f.duration) : 1
     const gem = (i: number, element: number, a = 1, scale = 1, fall = 0, marked = false) => {
@@ -274,12 +276,63 @@ export class Board {
         this.baseReady = true
       }
     }
+    let growing = false
+    if (this.r.hero === 'gardener') {
+      const time = Math.floor(performance.now() / 65) * 65
+      for (let i = 0; i < this.r.board.length; i++) {
+        const cleared = f?.res.removed.includes(i)
+        if (cleared && !f?.fade && frac > .25) continue
+        const g = f?.gems[i] ?? this.r.board[i]
+        const stage = growthAt(g, this.r.turn - Number(!!cleared))
+        if (!stage) continue
+        growing = true
+        const x = i % width + .5, y = Math.floor(i / width)
+        c.save()
+        if (stage === 3) {
+          const glow = c.createRadialGradient(x, y + .5, .08, x, y + .5, .5)
+          glow.addColorStop(0, '#ffe3bd9c')
+          glow.addColorStop(1, '#ffe3bd00')
+          c.fillStyle = glow
+          c.fillRect(x - .5, y, 1, 1)
+        }
+        growthMark(c, stage, x, y + [0, .24, .31, .5][stage], [0, .029, .043, .031][stage],
+          motion ? .095 * Math.sin(time / 430 + i * .38) : 0)
+        c.restore()
+      }
+    }
     if (this.ghost) {
       const { t, res } = this.ghost
       for (const i of res.drop) gem(i, t.element, 0.68, 1, 0, t.marked)
-      c.fillStyle = 'rgba(207,255,214,' + (0.3 + 0.14 * Math.sin(performance.now() / 135)) + ')'
+      c.fillStyle = res.flowers ? '#ffdd7840' :
+        'rgba(207,255,214,' + (motion ? 0.3 + 0.14 * Math.sin(performance.now() / 135) : .38) + ')'
       for (const line of res.lines)
         for (const i of line) c.fillRect((i % width) + 0.03, (Math.floor(i / width)) + 0.03, 0.94, 0.94)
+      if (res.blast !== undefined) {
+        const cx = res.blast % width, cy = Math.floor(res.blast / width)
+        const x = Math.max(0, cx - 1), y = Math.max(0, cy - 1)
+        const w = Math.min(width, cx + 2) - x, h = Math.min(width, cy + 2) - y
+        c.fillStyle = '#f13b444c'
+        c.fillRect(x, y, w, h)
+        c.strokeStyle = '#301319'
+        c.lineWidth = .15
+        c.strokeRect(x + .08, y + .08, w - .16, h - .16)
+        c.strokeStyle = '#ff605f'
+        c.lineWidth = .09
+        c.strokeRect(x + .08, y + .08, w - .16, h - .16)
+      }
+    }
+    if (f?.res.blast !== undefined && frac < .45) {
+      const x = (f.res.blast % width) + .5, y = Math.floor(f.res.blast / width) + .5
+      c.save()
+      const radius = motion ? .6 + 4 * frac : 1.55
+      const flare = c.createRadialGradient(x, y, 0, x, y, radius)
+      flare.addColorStop(0, motion ? '#fff7c9' : '#ffe8aa65')
+      flare.addColorStop(.6, '#ffad6370')
+      flare.addColorStop(1, '#ed754000')
+      c.fillStyle = flare
+      c.globalAlpha = motion ? 1 - frac / .45 : 1
+      c.fillRect(x - radius, y - radius, 2 * radius, 2 * radius)
+      c.restore()
     }
     if (f && frac < 1) {
       if (frac < 0.29) {
@@ -305,7 +358,9 @@ export class Board {
         c.globalAlpha = 1
       }
       this.raf = requestAnimationFrame(this.draw)
-    } else if (f) this.flash = null
-    else if (this.ghost?.res.lines.length) this.raf = requestAnimationFrame(this.draw)
+    } else {
+      if (f) this.flash = null
+      if (motion && (growing || this.ghost?.res.lines.length)) this.raf = requestAnimationFrame(this.draw)
+    }
   }
 }

@@ -1,3 +1,4 @@
+import { blastSvg, growthSvg } from './heroEffects'
 import { surfaceSvg } from './finishes'
 export { icon } from './icons'
 import { form } from '../core/shapes'
@@ -14,7 +15,7 @@ export function handThumbnail(hand: BestHand, marks = true) {
     'm5 2 1 2 2 1-2 1-1 2-1-2-2-1 2-1z',
     'm3 3 4 4m0-4L3 7',
   ]
-  const lit = new Set(hand.lines.flat())
+  const lit = new Set(hand.removed ?? hand.lines.flat())
   const squares = hand.board
     .map((e, i) => {
       const color = palette[e]
@@ -45,8 +46,8 @@ export function handThumbnail(hand: BestHand, marks = true) {
         ')">' +
         tile +
         face +
-        sign +
-        '</g>'
+        sign + growthSvg(hand.growth?.[i] ?? 0, 7.3, 3, .32) +
+        (hand.blast === i ? blastSvg(5, 5, .33) : '') + '</g>'
       )
     })
     .join('')

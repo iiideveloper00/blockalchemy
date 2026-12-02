@@ -1,4 +1,6 @@
-import { alchemists, bosses, type Run, type Offer, type NodeKind } from '../core/model'
+import { alchemists, dailyHeroes, bosses, type Run, type Offer, type NodeKind } from '../core/model'
+import { heroRule, lockedProgress } from './heroRules'
+export { heroReveal } from './heroRules'
 import { clearStars, level } from '../core/game'
 import { nodeKind } from '../core/route'
 import { slots, rollCost } from '../core/shop'
@@ -12,9 +14,8 @@ import { bossText, heroText, potionText, relicText } from '../i18n/catalog'
 import { keeperRules } from '../i18n/symbols'
 import { icon, handThumbnail } from '../render/art'
 import { heroArt, keeperArt, landmarkArt, relicArt } from '../render/portraits'
-import { specimen } from '../render/specimens'
 
-import { stall, chamber, outcome } from '../render/scenes'
+import { stall, chamber, outcome } from '../render/galleryScenes'
 import { stageName } from './atlas'
 import { goalCards } from './loop'
 import { btn, bar, floor, fmt, formula, ib, lng, offerDesc, offerName, set, tr, txt } from './views'
@@ -35,60 +36,35 @@ const artwork = (body: string, name: string, cls = '') => labelled(body, name, '
 const metric = (key: string, value: string, label: string) =>
   labelled(icon(key, 19) + '<b>' + value + '</b>', label + ' ' + value, 'metric')
 const foot = (a: string, label: string) => '<footer>' + btn(a, label + icon('arrow'), 'primary') + '</footer>'
-const startingRecipes = [
-  '',
-  '',
-  'coin +5',
-  'cell → rotate',
-  'dice → gem',
-  'cell +5 sand',
-  'bag → wand',
-  'grid +3 mult',
-]
-const unlockRecipes = ['', '', 'coin 30', 'compass 4', 'flask 10,000', 'award 1', 'elite 2', 'omen 3']
 export function choose(s: Save, hero: number, heat: number) {
   const p = s.profile,
     name = txt(heroText[hero]),
     known = p.heroes.includes(hero),
     lv = masteryLevel(p.mastery[hero])
-  const recipe =
-    hero === 0 ? specimen('potion', 1, 32) : hero === 1 ? relicArt(0, 32) : strip(startingRecipes[hero])
-  const tone = ['#b8d6b6', '#e7b48d', '#d1bf88', '#d3b7df', '#b9cfdd', '#b9cba5', '#e3b69d', '#a8ced5'][hero]
-  const art = heroArt(hero, 170).replace('class="figure"', `class="figure ${known ? '' : 'silhouette'}"`)
-  const starter = known
-    ? hero === 0
-      ? txt(potionText[1])
-      : hero === 1
-        ? txt(relicText[0])
-        : txt(heroText[hero], true)
-    : set('unlock', hero)
+  const tone = ['#b8d6b6', '#e7b48d', '#d1bf88', '#d3b7df', '#b9cfdd', '#b9cba5', '#e3b69d', '#a8ced5', '#b8d6a9', '#e7a684'][hero]
+  const art = heroArt(hero, 180)
+  const portrait = '<span class="hero-card-figure' + (known ? '' : ' locked') + '">' + art +
+    (known ? '' : lockedProgress(s, hero)) + '</span>'
   return (
     bar(tr('choose')) +
     '<main class="selection gallery-stack"><section class="character-card">' +
     control(
       'heroInfo',
-      chamber(art, tone) + (known ? '' : '<span class="portrait-lock">' + icon('lock', 25) + '</span>'),
-      name + ' · ' + tr('details'),
+      chamber('', tone).replace('viewBox=', 'preserveAspectRatio="xMidYMid slice" viewBox=') + portrait + heroRule(hero),
+      name + ' ? ' + (known ? tr('details') : set('unlock', hero)),
       'portrait-button',
       hero,
-    ) +
+    ).replace('<button ', known ? '<button ' : '<button aria-describedby="hero-unlock-count" ') +
     '<div class="character-caption">' +
-    control('hero', icon('back'), tr('prevCard'), 'iconbtn', (hero + 7) % 8) +
+    control('hero', icon('back'), tr('prevCard'), 'iconbtn', (hero + alchemists.length - 1) % alchemists.length) +
     '<div><small>' +
     String(hero + 1).padStart(2, '0') +
-    ' / 08</small><h1>' +
+    ' / ' + alchemists.length + '</small><h1>' +
     name +
     '</h1></div>' +
-    control('hero', icon('next'), tr('nextCard'), 'iconbtn', (hero + 1) % 8) +
+    control('hero', icon('next'), tr('nextCard'), 'iconbtn', (hero + 1) % alchemists.length) +
     '</div>' +
     '<div class="character-perks">' +
-    control(
-      'heroInfo',
-      known ? recipe : icon('lock') + strip(unlockRecipes[hero]),
-      starter,
-      'ingredient-chip',
-      hero,
-    ) +
     control('masterInfo', stars(known ? lv : 0, 10, 13), tr('mastery') + ' ' + lv, 'ingredient-chip') +
     '</div></section>' +
     '<div class="heat-dial">' +
@@ -273,7 +249,7 @@ export function clearance(r: Run, s: Save) {
       labelled(icon('target', 16) + ' ' + fmt(r.target), tr('objective'), 'counter'),
     ) +
     '<main class="clearance gallery-stack"><section class="clear-print">' +
-    artwork(outcome('clear'), tr('cleared')) +
+    artwork(outcome('clear', alchemists.indexOf(r.hero) >= dailyHeroes.length ? alchemists.indexOf(r.hero) : undefined), tr('cleared')) +
     control('ratingInfo', stars(n, 3, 46), tr('grade') + ' · ' + n, 'rating-key') +
     '</section><h1>' +
     tr('cleared') +
@@ -341,7 +317,7 @@ export function result(s: Save, r: Run) {
   return (
     bar(tr('record'), 'finish', info) +
     '<main class="result-print gallery-stack">' +
-    artwork(outcome(won ? 'won' : 'lost'), title) +
+    artwork(outcome(won ? 'won' : 'lost', alchemists.indexOf(r.hero) >= dailyHeroes.length ? alchemists.indexOf(r.hero) : undefined), title) +
     '<h1>' +
     title +
     '</h1>' +

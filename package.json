@@ -30,6 +30,7 @@
     "qa:text": "tsx scripts/audit.ts text-after",
     "qa:tap": "tsx scripts/tap-qa.ts",
     "qa:familiar": "tsx scripts/familiar-qa.ts",
+    "qa:alchemists": "tsx scripts/r21-qa.ts",
     "qa:navigation": "tsx scripts/audit-navigation.ts",
     "qa:workshop": "tsx scripts/workshop-qa.ts",
     "qa:report": "tsx scripts/audit-report.ts"

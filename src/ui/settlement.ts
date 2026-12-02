@@ -1,3 +1,6 @@
+import { isClear } from '../core/game'
+import { fuseMeter } from './heroBattle'
+import { fuseLength } from '../core/model'
 import { pulse } from './haptics'
 import type { Settings } from '../core/profile'
 import { Synth } from '../audio/synth'
@@ -28,6 +31,7 @@ export function brew(
   gems: (Gem | null)[],
   oldScore: number,
   oldCombo: number,
+  oldFuse: number,
   speed: number,
   strength: Settings['vibration'],
   finish: () => void,
@@ -46,6 +50,13 @@ export function brew(
   get('#steps b').textContent = fmt(r.steps)
   get('#chain').innerHTML = chainLabel(r)
   get('#hint').textContent = ''
+  const cleared = isClear(res)
+  const blast = res.blast !== undefined
+  const fuse = view.querySelector('.sapper-fuse')
+  if (fuse) {
+    fuse.outerHTML = fuseMeter(r, blast ? 0 : oldFuse)
+    view.toggleAttribute('data-sapper-armed', r.fuse === fuseLength)
+  }
   const lines = res.lines.length,
     win = !r.boss && (r.phase === 'shop' || r.phase === 'won' || r.phase === 'reward')
   get('#pilot').innerHTML = portrait(r, lines >= 2 ? 'cheer' : restingMood(r))
@@ -54,11 +65,11 @@ export function brew(
   const broken = oldCombo > 0 && r.combo === 0
   const length = win
     ? 1200
-    : lines
+    : cleared
       ? 1130
       : Math.max(broken ? 720 : 230, res.triggers.length * 120 + (res.triggers.length ? 320 : 0))
   const bonus = win ? Math.min(5, r.steps) : 0
-  const scoreBeat = Math.max(lines ? 260 : 50, 70 + (res.triggers.length - 1) * 120)
+  const scoreBeat = Math.max(cleared ? 260 : 50, 70 + (res.triggers.length - 1) * 120)
   const tier = res.score < 100 ? 0 : res.score < 1000 ? 1 : res.score < 10000 ? 2 : 3
   const motion =
     !view.closest('[data-reduced-motion]') && !matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -66,15 +77,16 @@ export function brew(
   const haptic = (pattern: number | number[]) => {
     pulse(strength,pattern)
   }
-  haptic(tier === 3 ? [38, 24, 65] : lines >= 2 ? [22, 24, 35] : lines ? 22 : 9)
+  haptic(blast && motion ? [24, 18, 42] : tier === 3 ? [38, 24, 65] : lines >= 2 ? [22, 24, 35] : lines ? 22 : 9)
   synth.play('place')
-  if (lines) synth.play('clear', r.combo)
+  if (cleared) synth.play('clear', r.combo)
   if (broken) synth.play('rest')
   board.effect(res, gems, length / speed)
   view.style.setProperty('--beat', 120 / speed + 'ms')
   view.style.setProperty('--show-speed', String(speed))
   ledger.classList.add('visible')
-  if (lines > 1 || tier === 3) view.classList.add('impact')
+  if (motion && (blast || lines > 1 || tier === 3)) view.classList.add('impact')
+  view.toggleAttribute('data-detonating', blast)
   stage.innerHTML =
     '<div class="brew-banner" hidden><i></i><div><strong></strong><small></small></div><i></i></div>' +
     '<b class="score-float tier-' +
@@ -160,6 +172,8 @@ export function brew(
     const perfectBeat = res.perfect && ms >= (multi || r.combo >= 2 ? (win ? 405 : 730) : 200)
     if (win && ms >= 610) headline(tr('cleared'), bonus ? tr('stepCoins') + ' ×' + bonus : '', 'victory')
     else if (perfectBeat) headline(tr('perfect'), '', 'perfect')
+    else if (blast && ms >= 90) headline(tr('detonated'), '', 'multi')
+    else if (res.blooms?.length && ms >= 115) headline(tr('bloom'), '+' + fmt(res.blooms.length), 'chain')
     else if (lines && ms >= 115) {
       if (multi) headline(multi, r.combo >= 2 ? combo : '', 'multi')
       else if (r.combo >= 2) headline(combo, '', 'chain')

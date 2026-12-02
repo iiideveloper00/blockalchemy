@@ -176,7 +176,12 @@ const tailoring = [
   'M28 79l12-8 13 9 9-12 10 9-16 18-17-5-13 18Z',
 ]
 export type Mood = 'idle' | 'combo' | 'cheer' | 'tense' | 'victory'
-export function figure(id: number, size: number, mood?: Mood) {
+let newFigure: typeof figure | undefined
+export async function loadNewAlchemists() {
+  newFigure ??= (await import('./newAlchemists')).newFigure
+}
+export function figure(id: number, size: number, mood?: Mood, full = false): string {
+  if (id >= costumes.length) return newFigure?.(id, size, mood, full) ?? figure(0, size, mood, full)
   const [color, dark, light, skin, coat] = costumes[id]
   const hairColor = [
     '#e4d8b3',
@@ -245,7 +250,7 @@ export function figure(id: number, size: number, mood?: Mood) {
   )
   const stitches = path('M36 69q10 6 20 1m-20 2 8 4m-16 7 5-8', 'none', '#f2c297', 0.7)
   return svg(
-    mood ? '12 3 78 80' : '0 0 100 132',
+    mood && !full ? '12 3 78 80' : '0 0 100 132',
     oval(50, 126, 39, 3, '#14232c') +
       silhouettes[id]() +
       path(coat, color, ink, 2) +

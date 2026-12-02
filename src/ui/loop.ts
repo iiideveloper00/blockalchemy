@@ -2,7 +2,7 @@ import { nextGoals } from '../core/loop'
 import { achievementRules, type Save } from '../core/profile'
 import { icon } from '../render/art'
 import { landmarkArt } from '../render/portraits'
-import { statKeys } from '../i18n/ui'
+import { achievementStatKeys } from '../i18n/ui'
 import { chapters } from '../i18n/modes'
 import { fmt, lng, set, tr } from './views'
 
@@ -34,7 +34,7 @@ export function goalCards(s: Save, hero: number, trialChapter?: number) {
       label = set('mission', g.id).replace('{n}', fmt(g.target))
       mark = 'list'
     } else if (g.kind === 'achievement') {
-      label = set('stats', statKeys.indexOf(achievementRules[g.id][0]))
+      label = set('stats', achievementStatKeys.indexOf(achievementRules[g.id][0]))
       mark = 'award'
     } else if (g.kind === 'chapter') {
       label = chapters[g.id][lng] + ' · ' + tr('starCount').replace('{n}', '30')

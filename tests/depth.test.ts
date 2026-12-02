@@ -548,7 +548,7 @@ describe('長期進度、遷移及操作', () => {
     r.round = 23
     sync(s)
     sync(s)
-    expect(s.profile.mastery).toEqual([8, 0, 0, 0, 0, 0, 0, 0])
+    expect(s.profile.mastery).toEqual([8, 0, 0, 0, 0, 0, 0, 0, 0, 0])
     expect(masteryLevel(108)).toBe(10)
     advance(r)
     r.phase = 'lost'
@@ -608,7 +608,7 @@ describe('長期進度、遷移及操作', () => {
     ] as const)
       expect(new Set(Array.from({ length: count }, (_, i) => art(i, 80))).size).toBe(count)
     expect(relicFormula).toHaveLength(relics.length)
-    expect(heroText).toHaveLength(8)
+    expect(heroText).toHaveLength(10)
     expect(bossText).toHaveLength(bosses.length)
   })
   it('AI 走完整航線，同種子重現所有決策與勝敗', () => {
