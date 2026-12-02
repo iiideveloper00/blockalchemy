@@ -15,3 +15,6 @@ docs/audit/screens/*
 !docs/audit/screens/zh-looks-0-390.jpg
 docs/audit/baseline/*
 !docs/audit/baseline/zh-looks-0-390.jpg
+
+# raw font sources (16 MB each); subset woff2 lives in public/fonts
+fonts-src/*.otf
