@@ -38,6 +38,7 @@ export function home(s: Save, hero: number) {
     skyLinks(p) + archiveKey(now) +
     control('opponents', icon('duel') + (s.challenges.entries.some(e => e.unread) ? '<i class="unread-dot"></i>' : ''), tr('duelHistory'), 'iconbtn opponents-key') +
     (s.run ? control('new', icon('flask'), tr('newRun'), 'iconbtn') : '') +
+    ib('decorateWorkshop', 'hammer', tr('decorateWorkshop')) +
     ib('settings', 'gear', tr('settings')) +
     '</header>' +
     '<main class="studio"><div class="mast"><h1>' +
@@ -46,7 +47,9 @@ export function home(s: Save, hero: number) {
     (lng ? '' : '<div class="wordmark">' + tr('brand') + '</div>') +
     '</div>' +
     (p.sky.title >= 0 ? '<small class="worn-title">'+titleName(p.sky.title)+'</small>' : '') +
-    labelled(workshop(sel, p.sky.pot, p.sky.frame, festival && asset(festival, festival.workshop)), tr('workshop') + ' · ' + txt(heroText[sel]), 'art-panel') +
+    '<div class="art-panel workshop-panel">' +
+    labelled(workshop(sel, p.sky.pot, p.sky.frame, festival && asset(festival, festival.workshop)), tr('workshop') + ' · ' + txt(heroText[sel])) +
+    '</div>' +
     eventBanner(now) +
     '<div class="studio-launch">' +
     control(launch, modeMiniature('adventure') + '<strong>' + name + '</strong>', name, 'start-card') +

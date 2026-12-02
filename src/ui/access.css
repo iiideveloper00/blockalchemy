@@ -1,6 +1,7 @@
 @media(max-width:390px){
-  .homebar:has(>button:nth-child(6)) {display:grid;grid-template-columns:minmax(0,1fr) repeat(5,44px);gap:3px}
-  .homebar:has(>button:nth-child(6)) .sky-key {padding-inline:0;justify-content:center}
+  .homebar:has(>button:nth-child(6)) {gap:3px}
+  .homebar:has(>button:nth-child(6)) .sky-key {padding-inline:0;justify-content:center;min-width:44px}
+  .homebar:has(>button:nth-child(7)) [data-act="road"] b {display:none}
 }
 .preferences {display:flex;flex-direction:column;gap:clamp(5px,1.4dvh,12px);padding-block:4px;min-height:0}
 .pref-preview,.sample-tray {display:flex;align-items:center;justify-content:center;gap:6px}

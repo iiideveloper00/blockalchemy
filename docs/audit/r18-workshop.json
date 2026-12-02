@@ -1,0 +1,146 @@
+{
+  "loads": {
+    "normal": 69006,
+    "spring": 69677
+  },
+  "measurements": [
+    {
+      "language": "zh",
+      "value": "",
+      "count": 0
+    },
+    {
+      "language": "en",
+      "value": "",
+      "count": 0
+    }
+  ],
+  "layouts": [
+    {
+      "lang": "zh",
+      "id": "chooser",
+      "width": 360,
+      "height": 640,
+      "issues": []
+    },
+    {
+      "lang": "zh",
+      "id": "home",
+      "width": 360,
+      "height": 640,
+      "issues": []
+    },
+    {
+      "lang": "zh",
+      "id": "editor",
+      "width": 360,
+      "height": 640,
+      "issues": []
+    },
+    {
+      "lang": "zh",
+      "id": "source",
+      "width": 360,
+      "height": 640,
+      "issues": []
+    },
+    {
+      "lang": "zh",
+      "id": "postcard",
+      "width": 360,
+      "height": 640,
+      "issues": []
+    },
+    {
+      "lang": "zh",
+      "id": "picker",
+      "width": 360,
+      "height": 640,
+      "issues": []
+    },
+    {
+      "lang": "zh",
+      "id": "collection",
+      "width": 360,
+      "height": 640,
+      "issues": []
+    },
+    {
+      "lang": "zh",
+      "id": "hud",
+      "width": 360,
+      "height": 640,
+      "issues": []
+    },
+    {
+      "lang": "en",
+      "id": "chooser",
+      "width": 360,
+      "height": 640,
+      "issues": []
+    },
+    {
+      "lang": "en",
+      "id": "home",
+      "width": 360,
+      "height": 640,
+      "issues": []
+    },
+    {
+      "lang": "en",
+      "id": "editor",
+      "width": 360,
+      "height": 640,
+      "issues": []
+    },
+    {
+      "lang": "en",
+      "id": "source",
+      "width": 360,
+      "height": 640,
+      "issues": []
+    },
+    {
+      "lang": "en",
+      "id": "postcard",
+      "width": 360,
+      "height": 640,
+      "issues": []
+    },
+    {
+      "lang": "en",
+      "id": "picker",
+      "width": 360,
+      "height": 640,
+      "issues": []
+    },
+    {
+      "lang": "en",
+      "id": "collection",
+      "width": 360,
+      "height": 640,
+      "issues": []
+    },
+    {
+      "lang": "en",
+      "id": "hud",
+      "width": 360,
+      "height": 640,
+      "issues": []
+    },
+    {
+      "lang": "zh",
+      "id": "home-active-event-with-run",
+      "width": 360,
+      "height": 640,
+      "issues": []
+    }
+  ],
+  "scores": [
+    168,
+    588,
+    803
+  ],
+  "sleepMs": 20151,
+  "errors": []
+}

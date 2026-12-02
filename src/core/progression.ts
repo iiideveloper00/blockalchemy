@@ -1,6 +1,7 @@
 import { dayKey } from './model'
 import { mutations, seasonDate, type Mutation } from './calendar'
 import type { Profile } from './profile'
+import { unlockFurnishings } from './workshop'
 
 export const sections = ['material', 'board', 'pot', 'frame'] as const
 export const starts = [0, 12, 20, 26, 34] as const
@@ -142,5 +143,6 @@ export function claimStar(p: Profile, tier: number, displayedSeason: number, day
     if (hasLook(p, reward.value)) p.sand += 8
     else grantLook(p, reward.value)
   }
+  unlockFurnishings(p)
   return true
 }

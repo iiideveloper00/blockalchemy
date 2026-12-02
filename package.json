@@ -26,6 +26,7 @@
     "qa:audit": "tsx scripts/audit.ts",
     "qa:load": "tsx scripts/audit-load.ts",
     "qa:navigation": "tsx scripts/audit-navigation.ts",
+    "qa:workshop": "tsx scripts/workshop-qa.ts",
     "qa:report": "tsx scripts/audit-report.ts"
   },
   "dependencies": {

@@ -21,6 +21,45 @@ async function raster(body: string, width: number, height: number) {
   await img.decode()
   return img
 }
+async function printPNG(canvas: HTMLCanvasElement, name: string) {
+  try {
+    const blob = await new Promise<Blob>((ok, fail) =>
+      canvas.toBlob((b) => (b ? ok(b) : fail(new Error('PNG'))), 'image/png'),
+    )
+    return new File([blob], name, { type: 'image/png' })
+  } finally {
+    releaseCanvas(canvas)
+  }
+}
+
+export async function workshopPostcard(scene: string, title: string, caption: string) {
+  const art = await raster(scene.replace('viewBox=', 'width="1008" height="778" viewBox='), 1008, 778)
+  const canvas = document.createElement('canvas')
+  canvas.width = 1080
+  canvas.height = 1350
+  const c = canvas.getContext('2d')!
+  const background = c.createLinearGradient(0, 0, 1080, 1350)
+  background.addColorStop(0, '#304951')
+  background.addColorStop(1, '#1b2736')
+  c.fillStyle = background
+  c.fillRect(0, 0, 1080, 1350)
+  c.drawImage(art, 36, 226)
+  c.strokeStyle = '#d1ae78'
+  c.lineWidth = 2
+  c.strokeRect(20, 20, 1040, 1310)
+  c.strokeRect(36, 226, 1008, 778)
+  c.fillStyle = '#f1ddb4'
+  c.font = '600 62px Georgia, "Microsoft JhengHei", serif'
+  c.textAlign = 'center'
+  c.fillText(title, 540, 143, 920)
+  c.font = '500 37px system-ui, sans-serif'
+  c.fillText(caption, 540, 1105, 920)
+  c.textAlign = 'left'
+  c.font = '500 30px system-ui, sans-serif'
+  c.fillText(gameUrl, 73, 1260)
+  qrPainter(gameUrl)(c, 872, 1150, 146)
+  return printPNG(canvas, 'blockalchemy-workshop-' + dayKey() + '.png')
+}
 export async function shareCard(r: Run, marks: boolean, url = gameUrl, trial?: Trial) {
   const hero = alchemists.indexOf(r.hero),
     chapter = trial ? Math.floor(trial.id / 10) : level(r) - 1,
@@ -141,12 +180,5 @@ export async function shareCard(r: Run, marks: boolean, url = gameUrl, trial?: T
   c.strokeStyle = '#b8a982'
   c.lineWidth = 2
   c.strokeRect(19, 19, 1042, 1312)
-  try {
-    const blob = await new Promise<Blob>((ok, fail) =>
-      canvas.toBlob((b) => (b ? ok(b) : fail(new Error('PNG'))), 'image/png'),
-    )
-    return new File([blob], 'blockalchemy-' + date + '.png', { type: 'image/png' })
-  } finally {
-    releaseCanvas(canvas)
-  }
+  return printPNG(canvas, 'blockalchemy-' + date + '.png')
 }

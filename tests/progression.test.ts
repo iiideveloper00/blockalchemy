@@ -119,7 +119,7 @@ describe('star almanac', () => {
     )
     const loaded = journal.load()
     expect(journal.issue).toBeUndefined()
-    expect(loaded.version).toBe(6)
+    expect(loaded.version).toBe(7)
     expect(loaded.modes).toStrictEqual(s.modes)
     expect(loaded.run).toStrictEqual(r)
     expect(loaded.undoProfile?.sky).toEqual(s.profile.sky)

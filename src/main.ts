@@ -11,7 +11,9 @@ import { nextTier, word } from './ui/skyBadges'
 import {
   app, screenEl, overlay, synth, save, replaceSave, journal, persist, saveError, notify,
   install, iosSafari, updateFestivals, loadWornPrograms, showWelcome, pendingUpdate, paintHome, appearance,
+  companions, decorateHome, loadCompanions,
 } from './workshop'
+import { earnBond, equipFurnishing } from './core/workshop'
 import { claimStar, earnLight, equipLook, equipped, hasLook, source, starts } from './core/progression'
 import { mutations, weekly } from './core/calendar'
 import { skyEvents } from './i18n/progression'
@@ -106,6 +108,12 @@ function stopFilm() {
 }
 let lookFocus = 0, starFocus = 0, displayedSeason = 0, received = false
 let wallPage = 0
+let editor: typeof import('./ui/workshopEditor') | undefined
+let workshopDraft: number[] = []
+let workshopSlot = -1
+let workshopScroll = 0
+let postcard: File | undefined
+let makingPostcard = false
 let mapFocus = -1
 let pendingGift = -1
 let firstCut = -1
@@ -199,7 +207,8 @@ function navigateBack() {
     settingsFromPause = false
     go(previous)
     if (reopen) pause()
-  } else if (screen === 'trial') action('trials',0)
+  } else if (screen === 'familiars') go('workshop')
+  else if (screen === 'trial') action('trials',0)
   else if (screen === 'road') go(roadParent)
   else if (screen === 'end') endSession()
   else go('home')
@@ -213,6 +222,7 @@ function close() {
   }
   if (sharePreview) URL.revokeObjectURL(sharePreview)
   sharePreview = ''
+  postcard = undefined
   sheets.length = 0
   overlay.replaceChildren()
   modal = false
@@ -254,6 +264,8 @@ function go(next: Screen) {
   aim = -1
   mapFocus = -1
   if (next === 'road' && screen !== 'road') roadParent = screen === 'looks' ? 'looks' : 'home'
+  if (screen === 'play' && next === 'clear') companions?.react('win')
+  if (screen === 'play' && next === 'end') companions?.react(save.run?.phase === 'lost' ? 'sad' : 'win')
   screen = next
   syncHistory()
   drawUI()
@@ -351,6 +363,13 @@ function drawUI() {
     case 'home':
       html = paintHome()
       break
+    case 'workshop':
+      html = editor!.editor(save, workshopDraft, workshopSlot)
+      break
+    case 'familiars':
+      html = journeyHeader() + '<main class="workshop-familiars">' + companions!.chooseFamiliar(save) +
+        (p.workshop.familiar >= 0 ? companions!.bondStatus(save) : '') + '</main>'
+      break
     case 'departure':
       html = journey.departure()
       break
@@ -397,10 +416,15 @@ function drawUI() {
       html = preferences.stats(save)
       break
     default:
-      html = collection.walls(screen, save, tab, wallPage)
+      html = collection.walls(screen, save, tab, wallPage, editor)
   }
   const focusedOption = screen === 'settings' && document.activeElement?.closest<HTMLButtonElement>('button.pref')?.dataset.act
   screenEl.innerHTML = html
+  const surface = ['play', 'tutorial', 'zen'].includes(screen) || (screen === 'trial' && r?.phase === 'play') ? 'board'
+    : ['clear', 'end', 'trial'].includes(screen) ? 'outcome' : 'other'
+  companions?.mountFamiliar(screenEl, save, surface)
+  if (screen === 'home') decorateHome()
+  if (screen === 'workshop') screenEl.querySelector('.furnishing-strip')!.scrollLeft = workshopScroll
   if (focusedOption) screenEl.querySelector<HTMLButtonElement>('[data-act="' + focusedOption + '"]')?.focus({preventScroll:true})
   if (live && screen === 'play') screenEl.querySelector('.panorama')?.insertAdjacentHTML('beforeend',
     '<img class="festival-vista" alt="" src="' + asset(live,live.vista) + '">')
@@ -456,6 +480,7 @@ function drawUI() {
   if (screen === 'home' && welcome) { welcome = false; showWelcome() }
   maybeInstall()
 }
+const journeyHeader = () => '<header class="workshop-toolbar">' + ib('back', 'back', tr('back')) + '</header>'
 let hudTipClock: ReturnType<typeof setTimeout> | undefined
 let hudTipStart = -Infinity
 const hudLegend = [
@@ -558,7 +583,7 @@ install.changed = () => {
 }
 function startTraining(step = 0) {
   lessonStep = step
-  training = lesson(step, training)
+  training = lesson(step, step ? training : null)
   go('tutorial')
 }
 function nextLesson() {
@@ -694,6 +719,7 @@ function undo() {
   save.profile.settings = prefs
   save.profile.tips = current.tips
   save.profile.seals = current.seals
+  save.profile.workshop.owned = current.workshop.owned
   if (r.endless) save.sandEarned -= Math.max(0, (r.paidStageDust ?? 0) - (old.paidStageDust ?? 0))
   save.run = old
   save.prior = metrics(old)
@@ -950,6 +976,35 @@ async function share(sendCard = false) {
     'share',
   )
 }
+async function makePostcard() {
+  if (makingPostcard || !companions) return
+  const module = companions, draft = [...workshopDraft], profile = save.profile
+  const button = screenEl.querySelector<HTMLButtonElement>('[data-act="workshopPhoto"]')!
+  makingPostcard = button.disabled = true
+  button.setAttribute('aria-busy', 'true')
+  try {
+    const live = currentFestival()
+    let art: string | undefined
+    if (live) {
+      const response = await fetch(asset(live, live.workshop))
+      if (response.ok) art = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(await response.text())
+    }
+    const { workshopPostcard } = await import('./render/shareCard')
+    const file = await workshopPostcard(module.sceneArt(save, draft, art, true), module.ww('photo'),
+      profile.workshop.familiar < 0 ? tr('title') : module.companionName(profile.workshop.familiar))
+    if (!button.isConnected || modal) return
+    sharePreview = URL.createObjectURL(file)
+    postcard = file
+    sheet(module.ww('photo'), `<img class="workshop-card-preview" src="${sharePreview}" alt="${module.ww('photo')}">`,
+      ib('savePostcard', 'download', module.ww('download')) +
+        (navigator.canShare?.({ files: [file] }) ? ib('sendPostcard', 'share', tr('share')) : ''), 'camera')
+  } catch {
+    if (button.isConnected) notify(tr('loadFailed'))
+  } finally {
+    makingPostcard = button.disabled = false
+    button.removeAttribute('aria-busy')
+  }
+}
 function draftLetter(r: Run) {
   const book = save.challenges
   if (!book.name) {
@@ -1044,6 +1099,11 @@ export async function dispatch(a: string, n: number, earlyIntent?: number) {
   loading = intent
   try {
     await prepareAction(a)
+    if (a === 'decorateWorkshop' || (a === 'tab' && n === 4))
+      editor ??= await import('./ui/workshopEditor')
+    if (a === 'decorateWorkshop' || a === 'pickFamiliar' || a === 'petFamiliar' ||
+      save.profile.workshop.familiar >= 0 && ['resume', 'new', 'daily', 'learn', 'zen', 'openTrial', 'acceptDuel'].includes(a))
+      await loadCompanions().catch(() => {})
     if (['resume','new','daily','learn','zen','openTrial','acceptDuel','looks'].includes(a)) await loadWornPrograms()
     if (a === 'festival' || a === 'feastMap') {
       const e = published().find(event => event.id === n) ?? published()[0]
@@ -1063,6 +1123,67 @@ function action(a: string, n: number) {
   const r = getRun(),
     p = save.profile
   switch (a) {
+    case 'decorateWorkshop':
+      if (screen !== 'home' || modal || !companions) break
+      workshopDraft = [...p.workshop.worn]
+      workshopSlot = -1
+      workshopScroll = 0
+      go('workshop')
+      break
+    case 'workshopSlot':
+      workshopSlot = n === workshopSlot ? -1 : n
+      workshopScroll = 0
+      drawUI()
+      screenEl.querySelector<HTMLButtonElement>(`[data-act="workshopSlot"][data-n="${n}"]`)?.focus({ preventScroll: true })
+      break
+    case 'furnishing':
+      if (n >= 0 && !p.workshop.owned.includes(n)) {
+        sheet(editor!.furnishingName(n), '<p>' + esc(editor!.furnishingHelp(n)) + '</p>', '', 'hammer')
+      } else {
+        workshopDraft[workshopSlot] = n
+        workshopScroll = screenEl.querySelector('.furnishing-strip')!.scrollLeft
+        drawUI()
+        screenEl.querySelector<HTMLButtonElement>(`[data-act="furnishing"][data-n="${n}"]`)?.focus({ preventScroll: true })
+      }
+      break
+    case 'confirmWorkshop':
+      workshopDraft.forEach((id, i) => equipFurnishing(p.workshop, i, id))
+      if (save.undoProfile) {
+        save.undoProfile.workshop.owned = [...p.workshop.owned]
+        save.undoProfile.workshop.worn = [...p.workshop.worn]
+      }
+      persist()
+      go('home')
+      break
+    case 'familiarPicker':
+      go('familiars')
+      break
+    case 'pickFamiliar':
+      p.workshop.familiar = n
+      if (save.undoProfile) save.undoProfile.workshop.familiar = n
+      persist()
+      go(screen === 'familiars' ? 'workshop' : 'home')
+      break
+    case 'petFamiliar':
+      companions?.pet()
+      break
+    case 'workshopInfo':
+      sheet(editor!.furnishingName(n), '<p>' + esc(editor!.furnishingHelp(n)) + '</p>', '', 'hammer')
+      break
+    case 'workshopPhoto':
+      void makePostcard()
+      break
+    case 'sendPostcard':
+      if (postcard) void navigator.share?.({ files: [postcard], title: companions!.ww('photo') }).catch(() => {})
+      break
+    case 'savePostcard':
+      if (postcard && sharePreview) {
+        const link = document.createElement('a')
+        link.href = sharePreview
+        link.download = postcard.name
+        link.click()
+      }
+      break
     case 'festival':
     case 'feastMap': {
       const e = published().find(event => event.id === n) ?? published()[0]
@@ -1483,7 +1604,7 @@ function action(a: string, n: number) {
       drawUI()
       break
     case 'codexPrize':
-      sheet(tr('progressInfo'), '<p>' + collection.prizeText(save, tab) + '</p>', '', 'award')
+      if (tab < 4) sheet(tr('progressInfo'), '<p>' + collection.prizeText(save, tab) + '</p>', '', 'award')
       break
     case 'codexInfo':
     case 'awardInfo':
@@ -1921,6 +2042,9 @@ function dropAt(index: number, x: number, y: number) {
     const zen = screen === 'zen'
     const calm = zen ? zenMove(r, index, x, y) : null
     const res = zen ? calm!.res : trialMove(currentTrial(), r, y * width + x)!
+    const grew = earnBond(save.profile.workshop, res.removed.length, moveTime)
+    if (save.undoProfile) earnBond(save.undoProfile.workshop, res.removed.length, moveTime)
+    companions?.playReaction(x, y, width, res.lines.length, r.combo, grew)
     if (!zen) checkLead(r.score)
     earnLight(save.profile.sky, 1, res.lines.length)
     if (save.undoProfile) earnLight(save.undoProfile.sky, 1, res.lines.length)
@@ -1954,6 +2078,7 @@ function dropAt(index: number, x: number, y: number) {
     const finish = () => {
       clearTimeout(clock)
       anim = null
+      if (r.phase === 'won' || r.phase === 'lost') companions?.react(r.phase === 'won' ? 'win' : 'sad')
       drawUI()
     }
     const clock = setTimeout(finish, duration)
@@ -1972,6 +2097,8 @@ function dropAt(index: number, x: number, y: number) {
   const previousLegend = r.replay?.legend
   const res = place(r, index, x, y, tut ? undefined : Date.now())
   if (!res) return false
+  const grew = !tut && earnBond(save.profile.workshop, res.removed.length, moveTime)
+  companions?.playReaction(x, y, boardWidth(r), res.lines.length, r.combo, grew)
   if (feather >= 0 && !r.items.includes('phoenix'))
     journey.pulsePotion(screenEl, feather, save.profile.settings.speed)
   for (const i of res.drop) before[i] = { ...t, piece: t.id, born: r.turn - 1 }
@@ -2103,6 +2230,7 @@ function project(e: PointerEvent, d: Drag) {
   }
 }
 app.addEventListener('pointerdown', (e) => {
+  companions?.activity()
   consumedGesture = false
   synth.unlock()
   if (anim) {
@@ -2323,6 +2451,7 @@ window.addEventListener('pointerup', (e) => {
   }
 })
 document.addEventListener('keydown', (e) => {
+  companions?.activity()
   if (!modal && screen === 'choose' && ['ArrowRight', 'ArrowLeft'].includes(e.key)) {
     e.preventDefault()
     action('hero', (hero + (e.key === 'ArrowRight' ? 1 : 7)) % 8)

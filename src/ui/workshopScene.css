@@ -1,0 +1,56 @@
+.workshop-panel { container-type: size; touch-action: pan-y; }
+.workshop-stage { position: relative; aspect-ratio: 360 / 278; width: 100%; }
+.workshop-panel > .workshop-stage { width: min(100%, 129.496cqh); }
+.workshop-stage > .art-label { display: block; }
+.workshop-panel > :is(.workshop-stage, .familiar-choices) { animation: workshop-fade 220ms ease both; }
+@keyframes workshop-fade { from { opacity: 0; } }
+.workshop-panel > .art-label { position: absolute; inset: 0; transition: opacity 220ms ease, visibility 220ms; }
+.workshop-panel.workshop-ready > .art-label { visibility: hidden; opacity: 0; }
+.workshop-panel.familiar-first-choice {
+  background: radial-gradient(ellipse at 50% 10%, #40545e 0%, #283442 56%, #1e2836 100%);
+}
+.familiar-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; padding: 8px; }
+.familiar-choice {
+  display: grid; justify-items: center; align-content: center; min-width: 44px; min-height: 44px;
+  padding: 2px; border-radius: 10px; border: 1px solid #ab987088; background: #222f3b; color: #fff1ce;
+  box-shadow: inset 0 0 14px #13222c; font-size: .82rem;
+}
+.familiar-choice.chosen { border-color: #f0cc87; background: #354c50; }
+.familiar-choice > svg { width: 100%; max-width: 110px; height: auto; max-height: 20cqh; }
+.familiar-choice > b { line-height: 1.25; overflow-wrap: anywhere; }
+.v-familiars .familiar-choice { min-height: 120px; }
+.v-familiars .familiar-choice > svg { max-height: 110px; }
+.bond-status { display: flex; justify-content: center; align-items: center; gap: 10px; color: #e8be76; }
+.bond-status progress { width: 100px; height: 8px; accent-color: #e8be76; }
+.home-familiar {
+  position: absolute; left: 76.66%; bottom: 0; transform: translateX(-50%); width: 21.67%; height: 25.5%;
+  padding: 0; border: 0; border-radius: 50%; background: transparent;
+}
+.home-familiar > svg, .hud-familiar > svg, .outcome-familiar > svg { width: 100%; height: 100%; overflow: visible; }
+.familiar-anchor { position: relative; }
+.pilot-setting.familiar-anchor { padding-inline-end: 38px; }
+.pilot-setting.familiar-anchor > svg { right: 36px; }
+.hud-familiar { position: absolute; right: -2px; bottom: 0; width: 46px; height: 46px; pointer-events: none; }
+.mode-vista > .hud-familiar { top: 0; right: 5px; }
+.outcome-familiar { position: absolute; right: 5%; bottom: 8%; width: clamp(55px, 22vw, 96px); aspect-ratio: 1; z-index: 1; pointer-events: none; }
+.bar > .outcome-familiar { position: static; width: 44px; }
+[data-mood] .familiar-motion, [data-mood] .familiar-eye, [data-mood] .familiar-tail { transform-box: fill-box; transform-origin: center; }
+[data-mood="idle"] .familiar-eye { animation: familiar-blink 4.8s infinite; }
+[data-mood="idle"] .familiar-tail { animation: familiar-tail 2.3s ease-in-out infinite alternate; transform-origin: left bottom; }
+[data-mood="cheer"] .familiar-motion { animation: familiar-hop calc(420ms / var(--familiar-speed)) ease-out 2; }
+[data-mood="win"] .familiar-motion { animation: familiar-hop calc(580ms / var(--familiar-speed)) ease-out 2; }
+[data-mood="grow"] .familiar-motion { animation: familiar-grow calc(850ms / var(--familiar-speed)) ease-out; }
+[data-mood="combo"] .familiar-motion { animation: familiar-dance calc(560ms / var(--familiar-speed)) ease-in-out 3; }
+[data-mood="twirl"] .familiar-motion { animation: familiar-turn 560ms ease-in-out; }
+[data-mood="sleep"] .familiar-motion { animation: familiar-breathe 2.6s ease-in-out infinite; transform-origin: center bottom; }
+@keyframes familiar-blink { 0%, 90%, 100% { transform: scaleY(1); } 94%, 96% { transform: scaleY(.12); } }
+@keyframes familiar-tail { to { transform: rotate(14deg); } }
+@keyframes familiar-hop { 0%, 100% { transform: translateY(0); } 42% { transform: translateY(-10px) scale(1.12, .97); } }
+@keyframes familiar-grow { from { transform: scale(.72); filter: brightness(1.9); } 60% { transform: scale(1.14); } }
+@keyframes familiar-dance { 25% { transform: translateY(-13px) rotate(-17deg); } 75% { transform: translateY(-8px) rotate(15deg); } }
+@keyframes familiar-turn { 45% { transform: scaleX(.1) translateY(-4px); } 65% { transform: scaleX(-.75); } }
+@keyframes familiar-breathe { 50% { transform: scaleY(1.06); } }
+[data-reduced-motion] :is(.workshop-panel *, [data-mood] *) { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.workshop-panel *, [data-mood] *) { animation: none !important; transition: none !important; }
+}

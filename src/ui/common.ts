@@ -8,6 +8,7 @@ export type Screen =
   | 'trials' | 'trial' | 'zen'
   | 'clear'
   | 'home'
+  | 'workshop' | 'familiars'
   | 'tutorial'
   | 'departure'
   | 'route'

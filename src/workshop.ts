@@ -11,6 +11,7 @@ import { plateDefs } from './render/plateDefs'
 import { icon } from './render/icons'
 import { btn, fmt, language, lng, tr } from './ui/common'
 import { home } from './ui/home'
+import { unlockFurnishings } from './core/workshop'
 import { loadTrials, trialAt } from './ui/lazyTrials'
 
 type InstallEvent = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }
@@ -87,6 +88,7 @@ export function notify(msg: string) {
   toastClock = setTimeout(() => toast.classList.remove('show'), 2200)
 }
 export function persist() {
+  unlockFurnishings(save.profile)
   try { saveError = !journal.write(save) }
   catch (error) {
     if (!(error instanceof TrialRulesPending)) throw error
@@ -113,6 +115,20 @@ export function appearance() {
   app.toggleAttribute('data-reduced-motion', p.settings.reducedMotion)
 }
 export function paintHome() { return home(save, save.profile.preferredHero ?? 0) }
+export let companions: typeof import('./ui/workshopScene') | undefined
+export async function loadCompanions() {
+  return companions ??= await import('./ui/workshopScene')
+}
+export function decorateHome() {
+  const panel = screenEl.querySelector<HTMLElement>('.workshop-panel')
+  if (!panel) return
+  void loadCompanions().then(module => {
+    if (!panel.isConnected || panel.classList.contains('workshop-ready')) return
+    module.enhanceHome(panel, save, () => {
+      if (!screenEl.inert) screenEl.querySelector<HTMLButtonElement>('[data-act="decorateWorkshop"]')?.click()
+    })
+  }).catch(() => {})
+}
 export function showWelcome() {
   const el = document.createElement('div')
   const p = save.profile,
@@ -144,6 +160,7 @@ updateFestivals()
 appearance()
 screenEl.className = 'view v-home'
 screenEl.innerHTML = paintHome()
+requestAnimationFrame(() => requestAnimationFrame(decorateHome))
 const openingFestival = currentFestival()
 if (openingFestival) {
   void loadProgram(openingFestival).then(() => {

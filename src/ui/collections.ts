@@ -11,6 +11,10 @@ import { specimen } from '../render/specimens'
 import { brass, dial, group, metal, oval, path, stone, svg } from '../render/engraving'
 import { bar, btn, fmt, lng, set, tr, txt, type Screen } from './views'
 import { control, labelled, rarityName, rim } from './illustrations'
+import { furnishings } from '../core/workshop'
+import { workshopWords } from '../i18n/workshop'
+
+type WorkshopGrid = Pick<typeof import('./workshopEditor'), 'collectionTiles'>
 
 export const shelves = [relicText, enchantText, bossText, heroText]
 export const codexArt = (tab: number, id: number, size: number) =>
@@ -70,12 +74,13 @@ const missionArt = (i: number) =>
     74,
   )
 export const pageSize = 12
-export function walls(screen: Screen, s: Save, tab: number, page: number) {
+export function walls(screen: Screen, s: Save, tab: number, page: number, workshop?: WorkshopGrid) {
   const p = s.profile,
     codex = screen === 'codex',
     awards = screen === 'awards',
     tasks = screen === 'tasks'
-  const count = codex ? shelves[tab].length : awards ? achievementRules.length + mutations.length : 3
+  const furniture = codex && tab === 4 && workshop
+  const count = codex ? furniture ? furnishings.length : shelves[tab].length : awards ? achievementRules.length + mutations.length : 3
   const pages = Math.ceil(count / pageSize)
   const wallet = labelled(icon('gemdust') + ' ' + fmt(p.sand), tr('sand') + ' ' + p.sand, 'counter')
   let header = '',
@@ -84,21 +89,22 @@ export function walls(screen: Screen, s: Save, tab: number, page: number) {
     const total = Math.floor((100 * p.seen.flat().length) / codexTotals.reduce((a, b) => a + b, 0))
     header =
       '<div class="shelf-tabs">' +
-      (['relic', 'enchant', 'boss', 'hero'] as const)
-        .map((k, i) =>
-          control(
+      (['relic', 'enchant', 'boss', 'hero', 'workshop'] as const)
+        .map((k, i) => {
+          const title = k === 'workshop' ? workshopWords.collection[lng] : tr(k)
+          return control(
             'tab',
-            icon(['gem', 'wand', 'citadel', 'flask'][i], 21) + (i === tab ? '<b>' + tr(k) + '</b>' : ''),
-            tr(k),
+            icon(['gem', 'wand', 'citadel', 'flask', 'hammer'][i], 21) + (i === tab ? '<b>' + title + '</b>' : ''),
+            title,
             'tab-key ' + (i === tab ? 'active' : ''),
             i,
-          ),
-        )
+          )
+        })
         .join('') +
       '</div>' +
       '<div class="shelf-status">' +
       labelled(icon('journal', 18) + ' ' + total + '%', tr('collection')) +
-      control(
+      (furniture ? labelled(icon('hammer', 18) + ' ' + p.workshop.owned.length + ' / ' + count, tr('workshop')) : control(
         'codexPrize',
         icon('award', 18) +
           ' ' +
@@ -110,7 +116,7 @@ export function walls(screen: Screen, s: Save, tab: number, page: number) {
           '%',
         tr('progressInfo'),
         'plain-key',
-      ) +
+      )) +
       '</div>'
   } else if (awards)
     header =
@@ -121,7 +127,8 @@ export function walls(screen: Screen, s: Save, tab: number, page: number) {
     header =
       '<div class="shelf-status">' + labelled(icon('moon') + ' ' + p.daily.day, tr('tasks')) + '</div>'
   const goals = missionGoals(p.daily.day)
-  for (let i = page * pageSize; i < Math.min(count, (page + 1) * pageSize); i++) {
+  if (furniture) cells = workshop.collectionTiles(s, page * pageSize, pageSize)
+  else for (let i = page * pageSize; i < Math.min(count, (page + 1) * pageSize); i++) {
     const stamp = awards ? mutations[i - achievementRules.length] : undefined
     const known = codex
       ? p.seen[tab].includes(i)

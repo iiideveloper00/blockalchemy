@@ -5,6 +5,7 @@ import { chart, nodeKind } from './route'
 import { freshModes, type Modes } from './modes'
 import { relics } from './relics'
 import { alchemists, bosses, dayKey, enchants, hash, type Run, type NodeKind } from './model'
+import { freshWorkshop, unlockFurnishings } from './workshop'
 export type Settings = {
   language: 'zh' | 'en'
   speed: 1 | 2 | 4
@@ -36,6 +37,7 @@ export type Stats = {
 export type Daily = { day: string; progress: number[]; claimed: boolean[]; best: number; played: boolean }
 export type Tip = 'shop' | 'boss' | 'potion' | 'hud' | 'route'
 export type Profile = {
+  workshop: import('./workshop').Workshop
   festivals: Record<number, import('./events/festival').Ledger>
   sky: Sky
   preferredHero?: number
@@ -57,7 +59,7 @@ export type Profile = {
   seen: number[][]
   daily: Daily
 }
-export const SAVE_VERSION = 6
+export const SAVE_VERSION = 7
 export type Save = {
   challenges: import('./challenge').ChallengeBook
   lastReplay?: import('./replay').Highlight
@@ -140,6 +142,7 @@ export function fresh(day = dayKey()): Save {
     sandEarned: 0,
     unlocks: [],
     profile: {
+      workshop: freshWorkshop(),
       festivals: {},
       sky: freshSky(day),
       sand: 0,
@@ -246,6 +249,7 @@ export function decodeSave(raw: string, day = dayKey()): Save {
     }
   }
   if (save.undoProfile) {
+    if (old.version < 7) save.undoProfile.workshop = freshWorkshop()
     save.undoProfile.festivals ??= {}
     save.undoProfile.sky ??= freshSky(day)
     save.undoProfile.settings = settings(save.undoProfile.settings)
@@ -262,6 +266,10 @@ export function decodeSave(raw: string, day = dayKey()): Save {
   else save.profile.daily.played ??= !!save.profile.daily.best || save.run?.daily === day
   for (const profile of [save.profile, save.undoProfile]) {
     if (profile?.stats.wins && !profile.sky.titles.includes(endingTitle)) profile.sky.titles.push(endingTitle)
+  }
+  if (old.version < 7) {
+    unlockFurnishings(save.profile, save.run?.phase === 'won' && !save.run.daily ? save.run.heat : undefined)
+    if (save.undoProfile) unlockFurnishings(save.undoProfile)
   }
   return save
 }
@@ -284,10 +292,12 @@ export function visit(s: Save, day = dayKey()) {
   p.login = { day, streak: consecutive ? p.login.streak + 1 : 1 }
   const reward = loginRewards[(p.login.streak - 1) % 7]
   p.sand += reward
+  unlockFurnishings(p)
   if (s.undoProfile) {
     s.undoProfile.sand += reward
     s.undoProfile.login = { ...p.login }
     if (s.undoProfile.daily.day !== day) s.undoProfile.daily = today(day)
+    unlockFurnishings(s.undoProfile)
   }
   return reward
 }
@@ -401,6 +411,7 @@ export function sync(s: Save, day = dayKey()) {
     p.sand += s.sandEarned - (r.paidStageDust ?? 0)
     s.awarded = true
   }
+  unlockFurnishings(p, r.phase === 'won' && !r.daily ? r.heat : undefined)
 }
 export function claim(p: Profile, i: number, day = dayKey()) {
   const d = p.daily

@@ -11,6 +11,7 @@ export const lessonDrops = [
 export function lesson(step: number, previous?: Run | null) {
   const r = step === 2 && previous?.last?.lines.length === 2 ? previous : newRun(12)
   if (r.phase === 'route') startRound(r)
+  if (step > 0 && previous && r !== previous) r.score = previous.score
   r.phase = 'play'
   r.target = 99999
   r.items = []

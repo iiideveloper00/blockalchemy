@@ -8,6 +8,7 @@ import { shapes } from './shapes'
 import type { Trial } from './modes'
 import { replayTrial } from './modes'
 import { cleanName, decodeChallenge } from './challenge'
+import { validWorkshop } from './workshop'
 
 export type Store = { getItem(key: string): string | null; setItem(key: string, value: string): void }
 type Issue = 'staleSave' | 'newerSave' | 'corruptSave' | 'recovered' | 'saveFail'
@@ -48,6 +49,7 @@ function profile(p: Profile) {
     (l.converted === undefined || (nat(l.converted) && l.tokens === 0)))) return false
   const prize = (id: number) => id >= 100 && ledgers.some(l => l.owned.includes(id))
   return (
+    validWorkshop(p.workshop) &&
     primitives(reference.profile, p) &&
     primitives(reference.profile.stats, p.stats) &&
     primitives(reference.profile.settings, p.settings) &&

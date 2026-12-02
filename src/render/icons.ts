@@ -1,4 +1,8 @@
 const paths: Record<string, string> = {
+  hammer: 'm4 20 2 2L17 10l-3-3Zm6-15 4-4 8 8-4 4-4-4-2 1-3-3Z',
+  camera: 'M3 7h4l2-3h6l2 3h4v13H3Zm13 6a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+  heart: 'M12 21 4 13C-2 6 7 1 12 7c5-6 14-1 8 6Z',
+  calendar: 'M3 5h18v16H3Zm4-3v6m10-6v6M3 10h18m-13 5h3m4 0h2',
   info: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 11v6m-1.5 0h3M12 7h.01',
   duel: 'm3 3 4 1 11 13-2 2L4 7Zm18 0-1 4-5 5-2-2 4-6ZM9 14l2 2-4 4-2-2zm5 5 5-5m-14 0 5 5m6-1 4 4M7 18l-4 4',
   ghost: 'M4 20V11a8 8 0 0 1 16 0v9l-4-2-4 3-4-3Zm4-9h1m6 0h1',

@@ -1,4 +1,5 @@
 export const strings = {
+  decorateWorkshop: ['佈置工坊', 'Decorate workshop'],
   challenge: ['發起挑戰', 'Challenge a friend'],
   duelLetter: ['挑戰書', 'Challenge letter'],
   acceptDuel: ['接受挑戰', 'Accept challenge'],
