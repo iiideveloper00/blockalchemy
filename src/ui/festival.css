@@ -59,6 +59,9 @@
 .feast-shop {grid-template-columns:repeat(3,minmax(0,1fr))}
 .feast-shop h3 {text-align:center;font-size:1rem;line-height:1.14}
 .feast-archive {display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
-.feast-archive .pill {font-size:.85rem;min-height:44px}
+.feast-archive .pill {width:74px;height:44px;padding:0;overflow:hidden;border-radius:7px}
 .feast-map {flex:1;min-height:270px;margin:4px 0}
 @media(max-height:700px){.feast .feast-note {margin:3px 0}.feast-shop img {height:46px}.feast-shop article {padding:2px}.feast-tasks h2 {margin:3px 0}.feast-map-title {margin:2px 0}}
+
+.feast-exchange,.feast-farewell strong > .art-label { display:inline-flex; align-items:center; gap:6px; }
+.feast-archive img {display:block;width:100%;height:100%;object-fit:cover}

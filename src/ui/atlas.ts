@@ -7,6 +7,7 @@ import { relics, relicElement } from '../core/relics'
 import { bossText, enchantText, relicText, potionText } from '../i18n/catalog'
 import { encounters, nodeText, regionNames } from '../i18n/atlas'
 import { atlasPaper, nodeX, nodeY, siteColor, trail } from '../render/atlas'
+import { iconControl, control } from './controls'
 import { labelled, relicRecipe } from './illustrations'
 import { specimen } from '../render/specimens'
 import { icon, tileSvg } from '../render/art'
@@ -97,44 +98,24 @@ export function atlas(r: Run, focus: number, guide = false) {
     '">' +
     [0, 1, 2].map((i) => '<i class="' + (i <= depth ? 'on' : '') + '"></i>').join('') +
     '</div></header>' +
-    btn(
-      'forecast',
-      keeperArt(bossIndex, 54) +
-        '<span><small>' +
-        tr('keeperRule') +
-        '</small><b>' +
-        txt(boss) +
-        '</b></span><em>' +
-        keeperRules[bossIndex][lng] +
-        '</em>' +
-        icon('next', 14),
-      'keeper-strip',
-      bossIndex,
-    ) +
+    control('forecast', keeperArt(bossIndex, 54) + '<b>' + txt(boss) + '</b>' + icon('book', 20),
+      tr('keeperRule') + ' · ' + txt(boss) + ' · ' + keeperRules[bossIndex][lng], 'btn keeper-strip label-on-hold', bossIndex) +
     '<section class="atlas-field">' +
     atlasPaper(layer) +
     '<svg class="map-roads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
     roads +
     '</svg>' +
     markers +
-    '<span class="origin-pin">' +
-    icon('compass', 19) +
-    '<b>' +
-    tr('startPoint') +
-    '</b></span></section>' +
+    labelled(icon('compass', 19), tr('startPoint'), 'origin-pin') + '</section>' +
     '<section class="stop-summary">' +
-    medallion(selected, 45) +
-    '<div><h2>' +
-    txt(nodeText[selected]) +
-    '</h2><p>' +
-    nodeBadges[selected][lng] +
-    '</p></div>' +
-    btn('stopInfo', icon('book', 16) + tr('details'), 'pill', col) +
+    labelled(medallion(selected, 45), nodeBadges[selected][lng]) +
+    '<div><h2>' + txt(nodeText[selected]) + '</h2></div>' +
+    iconControl('stopInfo', 'book', tr('details') + ' · ' + nodeBadges[selected][lng], 'pill', col) +
     '</section>' +
     '<footer>' +
     (focus >= 0 && !ordinary(selected)
       ? btn('travel', tr('sail') + ' · ' + txt(nodeText[selected]) + icon('arrow'), 'primary', col)
-      : '<small class="route-caption">' + icon('hand', 16) + tr('holdNode') + '</small>') +
+      : labelled(icon('hand', 20) + icon('book', 16), tr('holdNode'), 'route-caption')) +
     '</footer>'
   )
 }

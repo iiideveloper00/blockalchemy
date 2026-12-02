@@ -593,8 +593,8 @@ describe('長期進度、遷移及操作', () => {
     const t = { ...tile(), shape: 3 }
     expect(nearestPlacement(r, t, 4, 3)).toEqual({ x: 3, y: 3 })
     r.board[28] = gem()
-    const p = nearestPlacement(r, t, 4, 3)!
-    expect(legal(r, t, p.x, p.y)).toBe(true)
+    expect(nearestPlacement(r, t, 4, 3)).toBeNull()
+    expect(nearestPlacement(r, t, 3, 3)).toEqual({ x: 1, y: 3 })
     expect(r.turn).toBe(0)
     r.board.fill(gem())
     expect(nearestPlacement(r, t, 4, 3)).toBeNull()

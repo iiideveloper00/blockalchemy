@@ -116,8 +116,12 @@ export function appearance() {
 }
 export function paintHome() { return home(save, save.profile.preferredHero ?? 0) }
 export let companions: typeof import('./ui/workshopScene') | undefined
-export async function loadCompanions() {
-  return companions ??= await import('./ui/workshopScene')
+let companionLoad: Promise<NonNullable<typeof companions>> | undefined
+export function loadCompanions() {
+  return companionLoad ??= import('./ui/workshopScene').then(module => companions = module).catch(error => {
+    companionLoad = undefined
+    throw error
+  })
 }
 export function decorateHome() {
   const panel = screenEl.querySelector<HTMLElement>('.workshop-panel')
@@ -135,15 +139,10 @@ export function showWelcome() {
     ready = claimableDust(p.daily)
   el.className = 'welcome-back'
   el.setAttribute('role', 'status')
-  el.innerHTML =
-    icon('gemdust', 24) +
-    '<div><b>' +
-    tr('welcomeBack') +
-    '</b><small>' +
-    tr('dustToday').replace('{n}', fmt(loginRewards[(p.login.streak - 1) % 7])) +
-    ' · ' +
-    tr('dustReady').replace('{n}', fmt(ready)) +
-    '</small></div>'
+  const gift = loginRewards[(p.login.streak - 1) % 7]
+  const label = tr('welcomeBack') + ' · ' + tr('dustToday').replace('{n}', fmt(gift)) + ' · ' + tr('dustReady').replace('{n}', fmt(ready))
+  el.innerHTML = '<span role="img" aria-label="' + label + '">' +
+    icon('calendar', 20) + ' +' + fmt(gift) + icon('gemdust', 20) + ' ' + fmt(ready) + '</span>'
   screenEl.querySelector('.studio .art-panel')?.append(el)
   setTimeout(() => {
     el.remove()
@@ -160,7 +159,7 @@ updateFestivals()
 appearance()
 screenEl.className = 'view v-home'
 screenEl.innerHTML = paintHome()
-requestAnimationFrame(() => requestAnimationFrame(decorateHome))
+decorateHome()
 const openingFestival = currentFestival()
 if (openingFestival) {
   void loadProgram(openingFestival).then(() => {

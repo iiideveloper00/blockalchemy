@@ -7,7 +7,7 @@ import { heroText } from '../i18n/heroes'
 import { workshop } from '../render/scenes'
 import { modeMiniature } from '../render/modeMiniature'
 import { icon } from '../render/icons'
-import { control, emblem, gem, labelled, moonBadge } from './controls'
+import { control, emblem, gem, labelled, dailyBadge } from './controls'
 import { ib, tr, txt, fmt, lng } from './common'
 import { skyLinks, titleName } from './skyBadges'
 
@@ -48,23 +48,25 @@ export function home(s: Save, hero: number) {
     '</div>' +
     (p.sky.title >= 0 ? '<small class="worn-title">'+titleName(p.sky.title)+'</small>' : '') +
     '<div class="art-panel workshop-panel">' +
-    labelled(workshop(sel, p.sky.pot, p.sky.frame, festival && asset(festival, festival.workshop), undefined, undefined, true), tr('workshop') + ' · ' + txt(heroText[sel])) +
+    labelled(workshop(sel, p.sky.pot, p.sky.frame, festival && asset(festival, festival.workshop), undefined,
+      '<path fill="#445055" d="M211 361q-1-20 12-30l4-18 15 9 14-3 15-9 2 18q17 11 14 31-13 11-39 10-24 1-37-8Z"/>',
+      true), tr('workshop') + ' · ' + txt(heroText[sel])) +
     '</div>' +
     eventBanner(now) +
     '<div class="studio-launch">' +
-    control(launch, modeMiniature('adventure') + '<strong>' + name + '</strong>', name, 'start-card') +
+    control(launch, modeMiniature('adventure') + '<strong>' + tr(s.run ? 'resumeShort' : 'adventure') + '</strong>', name, 'start-card') +
     control(
       'trials',
-      modeMiniature('trials') + '<b>' + tr('trials') + '</b>',
+      modeMiniature('trials') + '<b>' + tr('trialsShort') + '</b>',
       tr('trials'),
-      'mode-card trial-card',
+      'mode-card trial-card label-on-hold',
     ) +
-    control('zen', modeMiniature('zen') + '<b>' + tr('zen') + '</b>', tr('zen'), 'mode-card zen-card') +
+    control('zen', modeMiniature('zen') + '<b>' + tr('zenShort') + '</b>', tr('zen'), 'mode-card zen-card label-on-hold') +
     control(
       'daily',
-      moonBadge(p.daily.played) + '<b>' + tr('daily') + '</b>',
+      dailyBadge(p.daily.played) + '<b>' + tr('dailyShort') + '</b>',
       tr('daily') + ' · ' + tr(p.daily.played ? 'played' : 'unplayed'),
-      'moon-card',
+      'mode-card daily-card label-on-hold',
     ) +
     '</div>' +
     control(

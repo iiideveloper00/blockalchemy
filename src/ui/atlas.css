@@ -681,3 +681,7 @@
   width: 32px;
   height: 32px;
 }
+
+.keeper-strip > svg:last-child { margin-inline-start:auto; flex:none; }
+.route-caption { display:inline-flex; align-items:center; gap:5px; color:var(--muted); }
+.stop-summary .pill { min-width:44px; }

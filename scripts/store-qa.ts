@@ -143,9 +143,12 @@ try {
     ]) {
       await page.getByRole('button', { name, exact: true }).click()
       const dialog = page.getByRole('dialog', { name, exact: true })
-      await dialog.getByText(privacy, { exact: true }).waitFor()
       await dialog.getByText(version, { exact: true }).waitFor()
       assert.equal(await dialog.getByRole('link', { name: source }).getAttribute('href'), 'https://github.com/iiideveloper00/blockalchemy')
+      await dialog.getByRole('button', { name: privacy, exact: true }).click()
+      await page.getByRole('dialog').getByText(privacy, { exact: true }).waitFor()
+      await page.keyboard.press('Escape')
+      await dialog.waitFor()
       await page.keyboard.press('Escape')
       assert(await button('about').isVisible())
       if (name === '關於') await click('lang')

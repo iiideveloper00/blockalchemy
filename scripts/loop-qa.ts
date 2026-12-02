@@ -171,7 +171,7 @@ try {
     visitor.visits.lastActive = Date.now() - 9 * 3_600_000
     visitor.profile.daily.progress[0] = missionGoals(visitor.profile.daily.day)[0]
     await load(visitor)
-    assert((await page.locator('.welcome-back').innerText()).includes('可領 5 星砂'))
+    assert((await page.locator('.welcome-back > [role=img]').getAttribute('aria-label'))?.includes('可領 5 星砂'))
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.welcome-back')!).opacity === '1')
     await shot('welcome')
     assert.equal(await page.locator('.install-art').count(), 0)

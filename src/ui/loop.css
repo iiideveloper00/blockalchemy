@@ -381,3 +381,5 @@
   :is(.discover-potion, .pot-light i, .route-guide svg, .round-banner, .welcome-back, #milestone) {
   animation: none !important;
 }
+
+.welcome-back > span { display:flex; align-items:center; justify-content:center; gap:6px; }

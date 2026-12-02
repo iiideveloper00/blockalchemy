@@ -8,6 +8,8 @@ export const labelled = (art: string, label: string, cls = '') =>
 export function control(act: string, body: string, label: string, cls = '', n?: number, disabled = false) {
   return `<button type="button" data-act="${act}" ${n === undefined ? '' : 'data-n="' + n + '"'} class="${cls}" aria-label="${esc(label)}" title="${esc(label)}" ${disabled ? 'disabled' : ''}>${body}</button>`
 }
+export const iconControl = (act: string, key: string, label: string, cls = 'iconbtn', n?: number, size = 24, disabled = false) =>
+  control(act, icon(key, size), label, cls, n, disabled).replace('<button ', '<button data-hold-label ')
 export const emblem = (key: string, size = 24) =>
   svg(
     '0 0 48 48',
@@ -25,15 +27,11 @@ export const gem = (lit: boolean, tint: number, size = 24) =>
           path('m5 12 11 4 10-4m-10 4v12', 'none', '#586470', 0.8),
     size,
   )
-export function moonBadge(played: boolean) {
+export function dailyBadge(played: boolean) {
   return svg(
-    '0 0 72 72',
-    oval(36, 36, 31, 31, '#293745', metal, 1.6) +
-      dial(36, 36, 27) +
-      path('M41 15q-16 8-12 23 4 14 21 12-15 12-27-1-14-19 6-30Z', metal, brass, 0.8) +
-      sparkle(48, 25, 4) +
-      sparkle(43, 34, 2) +
-      (played ? oval(56, 54, 10, 10, glass, brass) + path('m51 54 4 4 7-8', 'none', '#203639', 2) : ''),
+    '0 0 62 48',
+    '<g color="#ead39c" transform="translate(10 4)">' + icon('calendar', 42) + '</g>' +
+      (played ? oval(49, 36, 9, 9, glass, brass) + path('m45 36 3 3 5-6', 'none', '#203639', 2) : ''),
     56,
   )
 }

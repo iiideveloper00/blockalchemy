@@ -50,3 +50,17 @@
   [data-large-text] .reward-cabinet .relic-card {padding-block:8px}
 }
 [data-high-contrast] :focus-visible {outline:3px solid #fff27d;outline-offset:-3px}
+
+.pref { display:flex; align-items:center; gap:6px; }
+.pref > svg { flex:none; color:var(--gold); }
+.pref b { margin-inline-start:auto; display:flex; align-items:center; }
+.pref[aria-pressed=true] b { color:#b5ead0; }
+.range > svg { flex:none; color:var(--gold); }
+.about-game { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.about-version { grid-column:1/-1; display:flex; align-items:center; gap:8px; }
+.about-game .btn { justify-content:center; display:flex; align-items:center; min-height:44px; }
+.stat-panel { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.stat-tile { display:grid; grid-template-columns:auto minmax(0,auto); align-items:center; justify-content:center; gap:3px 5px; min-height:60px; padding:5px 4px; }
+.stat-tile span { font-size:.78rem; text-align:start; }
+.stat-tile strong { grid-column:1/-1; text-align:center; overflow-wrap:anywhere; font:700 1rem var(--digits); }
+.stat-tile svg { flex:none; color:var(--gold); }

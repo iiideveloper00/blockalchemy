@@ -20,6 +20,7 @@ try {
     const errors: string[] = [], checked: string[] = []
     function watch(p: Page) {
       p.setDefaultTimeout(6500)
+      p.setDefaultNavigationTimeout(30000)
       p.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
       p.on('pageerror', e => errors.push(e.message))
     }
@@ -195,7 +196,7 @@ try {
     assert.deepEqual(errors,[])
     const results = {back:checked,offline:['adventure','daily','trial','zen','road','looks','codex','share'],cachedChunks:chunks.length,errors}
     mkdirSync('docs/audit',{recursive:true})
-    writeFileSync('docs/audit/navigation.json',JSON.stringify(results,null,2)+'\n')
+    writeFileSync('docs/audit/' + (process.env.QA_ROUND ? process.env.QA_ROUND + '-' : '') + 'navigation.json',JSON.stringify(results,null,2)+'\n')
     console.log(results)
   } finally { await context.setOffline(false);await context.close() }
 } finally { server.close() }

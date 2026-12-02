@@ -119,7 +119,6 @@
   gap: 9px;
 }
 .start-card,
-.moon-card,
 .streak-track,
 .journal-key {
   border: 1px solid #9a8965;
@@ -146,19 +145,6 @@
 }
 .start-card > svg:last-child {
   margin-left: auto;
-}
-.moon-card {
-  position: relative;
-  gap: 2px;
-  padding: 5px 6px;
-  flex-direction: column;
-  background: radial-gradient(ellipse at center top, #475066, #2a3445 72%);
-  border-color: #a0927b;
-}
-.moon-card b {
-  font-size: 0.78rem;
-  letter-spacing: 0.12em;
-  color: #e7d9bd;
 }
 .streak-track {
   padding: 4px 12px;

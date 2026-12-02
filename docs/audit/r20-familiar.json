@@ -1,0 +1,72 @@
+{
+  "cpuSlowdown": 4,
+  "fast4g": {
+    "latency": 165,
+    "downloadThroughput": 1012500,
+    "uploadThroughput": 168750
+  },
+  "cold": {
+    "median": 487,
+    "max": 872,
+    "samples": [
+      {
+        "fcp": 3024,
+        "familiar": 3262,
+        "elapsed": 238
+      },
+      {
+        "fcp": 1268,
+        "familiar": 1724,
+        "elapsed": 456
+      },
+      {
+        "fcp": 1336,
+        "familiar": 1823,
+        "elapsed": 487
+      },
+      {
+        "fcp": 1740,
+        "familiar": 2360,
+        "elapsed": 620
+      },
+      {
+        "fcp": 2100,
+        "familiar": 2972,
+        "elapsed": 872
+      }
+    ]
+  },
+  "update": {
+    "median": 288,
+    "max": 306,
+    "samples": [
+      {
+        "fcp": 1236,
+        "familiar": 1507,
+        "elapsed": 271
+      },
+      {
+        "fcp": 1356,
+        "familiar": 1644,
+        "elapsed": 288
+      },
+      {
+        "fcp": 1392,
+        "familiar": 1698,
+        "elapsed": 306
+      },
+      {
+        "fcp": 1488,
+        "familiar": 1777,
+        "elapsed": 289
+      },
+      {
+        "fcp": 1408,
+        "familiar": 1695,
+        "elapsed": 287
+      }
+    ]
+  },
+  "initialGzip": 69622,
+  "errors": []
+}

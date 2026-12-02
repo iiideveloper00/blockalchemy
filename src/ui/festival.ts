@@ -2,10 +2,10 @@ import { dailyTasks, phaseAt, type Schedule, type Task } from '../core/events/fe
 import type { Profile } from '../core/profile'
 import { icon } from '../render/icons'
 import { asset, programFor, published, wordsFor } from './eventCatalog'
-import { countdown, fw, tokenArt } from './eventHome'
-import { control, esc } from './controls'
+import { festivalClock, fw, tokenArt } from './eventHome'
+import { control, esc, iconControl, labelled } from './controls'
 import { word } from './skyBadges'
-import { bar, btn, fmt, lng } from './common'
+import { bar, fmt, lng } from './common'
 import './festival.css'
 
 export type FestivalTab = 'overview' | 'shop' | 'map'
@@ -28,12 +28,15 @@ export function festivalPage(e: Schedule, p: Profile, tab: FestivalTab, now: num
   const owns = (id: number) => ledger?.owned.includes(id) ?? false
   const token = tokenArt(e)
   const money = '<span class="feast-wallet" title="' + currency + '">' + token + fmt(ledger?.tokens ?? 0) + '</span>'
+  const rate = fw('rate').replace('{n}',String(e.perDust))
+  const exchange = (label: string) => labelled(token + e.perDust + icon('arrow',16) + icon('gemdust',16) + '1', label, 'feast-exchange')
   const hero = '<div class="feast-poster"><img src="' + asset(e,e.banner) + '" alt="">' +
-    (active ? '<span class="feast-clock">' + icon('clock',16) + '<time data-end="' + e.id + '">' + countdown(e,now) + '</time></span>' +
-      control('feastRule',icon('book',22),words.rule[lng],'feast-rule') : '<h1>' + fw('ended') + '</h1>') + '</div>'
+    (active ? '<span class="feast-clock">' + icon('clock',16) + festivalClock(e,now) + '</span>' +
+      iconControl('feastRule','book',words.rule[lng],'feast-rule') :
+      labelled(icon('moon',22), fw('ended'), 'feast-clock')) + '</div>'
   const sections: [FestivalTab, string, string][] = [['overview','journal',fw('overview')], ['shop','bag',fw('shop')], ['map','compass',words.chapter[lng]]]
   const nav = '<nav class="feast-tabs">' + sections.filter(([k]) => active || k !== 'map').map(([k,mark,label]) =>
-    '<button data-act="feast-' + k + '" aria-label="' + esc(label) + '" title="' + esc(label) + '" aria-pressed="' + (tab === k) + '">' + icon(mark,22) + fw(({overview:'journalTab',shop:'shopTab',map:'mapTab'} as const)[k]) + '</button>').join('') + '</nav>'
+    '<button data-hold-label data-act="feast-' + k + '" aria-label="' + esc(label) + '" title="' + esc(label) + '" aria-pressed="' + (tab === k) + '">' + icon(mark,22) + '</button>').join('') + '</nav>'
   function tasks(title: string, list: Task[], daily: boolean) {
     if (!ledger) return ''
     const progress = daily ? ledger.today : ledger.total, paid = daily ? ledger.dailyPaid : ledger.paid
@@ -50,15 +53,15 @@ export function festivalPage(e: Schedule, p: Profile, tab: FestivalTab, now: num
   let body: string
   if (tab === 'shop') {
     const wares = program.shop.filter(item => active || owns(item.id))
-    body = '<p class="feast-note">' + (active ? fw('rate').replace('{n}',String(e.perDust)) : fw('stash')) + '</p><div class="feast-shop">' +
+    body = '<div class="feast-note">' + (active ? exchange(rate) : labelled(icon('chest'), fw('stash'))) + '</div><div class="feast-shop">' +
       wares.map(item => {
         const owned = owns(item.id), worn = (item.kind === 'board' ? p.theme : p.sky[item.kind]) === item.id
         const label = words.items[item.id][lng], kind = word(item.kind)
         const action = worn ? fw('equipped') : owned ? fw('equip') : fw('buy')
         return '<article><img decoding="sync" width="80" height="80" alt="" src="' + asset(e,item.id) + '"><h3>' + label + '</h3>' +
-          control('feastPrize', worn ? icon('check',14) + action : owned ? action : token + item.cost + ' · ' + action,
+          control('feastPrize', worn ? icon('check',18) : owned ? icon('wand',18) : token + item.cost + icon('bag',16),
             kind + ' · ' + label + ' · ' + action + (owned ? '' : ' ' + item.cost + ' ' + currency),
-            'feast-buy',item.id,worn || (!owned && (ledger?.tokens ?? 0) < item.cost)) + '</article>'
+            'feast-buy label-on-hold',item.id,worn || (!owned && (ledger?.tokens ?? 0) < item.cost)) + '</article>'
       }).join('') + '</div>'
   } else if (active && tab === 'map') {
     const points = [[14,82],[35,75],[54,84],[78,73],[83,54],[61,50],[39,58],[19,46],[26,26],[47,29],[68,19],[84,8]]
@@ -73,11 +76,12 @@ export function festivalPage(e: Schedule, p: Profile, tab: FestivalTab, now: num
   } else if (active && ledger) {
     body = tasks(fw('daily'),dailyTasks(e,program,ledger.day),true) + tasks(fw('milestones'),program.milestones,false)
   } else {
-    body = '<section class="feast-farewell">' + icon('moon',38) + '<h2>' + name + '</h2><p>' + fw('exchange') + '</p><strong>' + icon('gemdust',25) +
-      ' +' + fmt(ledger?.converted ?? 0) + '</strong><small>' + fw('rate').replace('{n}',String(e.perDust)) + '</small></section>'
+    body = '<section class="feast-farewell">' + labelled(icon('moon',38), fw('ended')) +
+      '<strong>' + labelled(icon('gemdust',25) + ' +' + fmt(ledger?.converted ?? 0),
+        fw('exchange') + ' · ' + fmt(ledger?.converted ?? 0)) + '</strong>' + exchange(rate) + '</section>'
   }
   const other = published(now).filter(s=>s.id!==e.id)
   return bar(name,'home',active ? money : icon('moon')) + '<main class="feast" style="--accent:' + e.accent + '">' + hero + nav + body +
-    (other.length ? '<nav class="feast-archive">' + other.map(s=>btn('festival',wordsFor(s).name[lng],'pill',s.id)).join('') + '</nav>' : '') + '</main>'
+    (other.length ? '<nav class="feast-archive" aria-label="' + esc(fw('archive')) + '">' +
+      other.map(s=>control('festival','<img src="' + asset(s,s.banner) + '" alt="" width="72" height="44">',wordsFor(s).name[lng],'pill label-on-hold',s.id)).join('') + '</nav>' : '') + '</main>'
 }
-

@@ -273,14 +273,12 @@ export function pouch(r: Run, action = '', marks = true, exclude = -1, material 
     '<div class="pouch">' +
     r.deck
       .map((p) =>
-        btn(
+        control(
           action || 'pouchInfo',
           tileSvg({ ...p, spin: 0 }, false, marks, material) +
-            '<small>' +
-            set('elements', p.element) +
-            (p.enchant ? ' · ' + txt(enchantText[enchants.indexOf(p.enchant)]) : '') +
-            '</small>',
-          'pouchpiece',
+            (p.enchant ? icon('spark', 13) : ''),
+          set('elements', p.element) + (p.enchant ? ' · ' + txt(enchantText[enchants.indexOf(p.enchant)]) : ''),
+          'pouchpiece label-on-hold',
           p.id,
           p.id === exclude || (action === 'etchTarget' && p.enchant === r.route.enchant),
         ),

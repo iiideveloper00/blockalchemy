@@ -23,7 +23,7 @@ button, .sheet input { min-width: var(--target); min-height: var(--target); }
   display: grid; place-items: center; width: var(--target); height: var(--target);
   border: 1px solid var(--key-line); border-radius: var(--card-radius); background: var(--key-face);
 }
-:is(.primary,.btn,.pill,.entry,.textbtn,.stock-card,.character-card,.cabinet-tile,.look-tile,.star-inspect,.site-option,.relic-card,.mode-card,.moon-card,.start-card,.journal-key,.card-reverse) {
+:is(.primary,.btn,.pill,.entry,.textbtn,.stock-card,.character-card,.cabinet-tile,.look-tile,.star-inspect,.site-option,.relic-card,.mode-card,.start-card,.journal-key,.card-reverse) {
   border-radius: var(--card-radius);
 }
 :is(.character-card,.star-inspect,.site-option,.look-tile,.card-reverse) { border-color: var(--rim,var(--card-line)); }

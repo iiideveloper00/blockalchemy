@@ -44,6 +44,10 @@
 .zen-card {
   background: linear-gradient(120deg, #344d63, #293544);
 }
+.daily-card {
+  background: linear-gradient(120deg, #51424e, #332e41);
+  border-color: #a28792;
+}
 .v-trials,
 .v-trial,
 .v-zen {

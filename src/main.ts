@@ -1,7 +1,7 @@
 import { activeAt, earn, phaseAt, reconcile, redeem, ruleFor, wearPrize, type Schedule } from './core/events/festival'
 import { asset, canStartTrial, currentFestival, loadProgram, markerFor, programFor, published, scheduleForTrial, schedules, wordsFor } from './ui/eventCatalog'
 import { pulse } from './ui/haptics'
-import { countdown, fw, tokenArt } from './ui/eventHome'
+import { clockFace, countdown, fw, tokenArt } from './ui/eventHome'
 import { festivalView, loadFestivalView } from './screenModules'
 import type { FestivalTab } from './ui/festival'
 import { comboTier, highlights, type Highlight } from './core/replay'
@@ -35,9 +35,9 @@ import { loadTrials, trialAt } from './ui/lazyTrials'
 import { acceptRun, challengeUrl, cleanName, decodeChallenge, encodeChallenge, fromResult, LinkError,
   rememberChallenge, verifyHighlight, verifyTrial } from './core/challenge'
 import { duelView, ghostHUD, historyView, letterView, overtake, type Letter } from './ui/challenge'
-import { esc } from './ui/controls'
-
-import { labelled } from './ui/controls'
+import { esc, iconControl, labelled } from './ui/controls'
+import { nodeX, nodeY, siteColor, trail } from './render/atlas'
+import './ui/pause.css'
 import { setCounts, themesByElement } from './core/relics'
 import { chooseNode, nearestPlacement } from './core/game'
 import { camp, collect, nodeKind, ordinary } from './core/route'
@@ -117,7 +117,7 @@ let makingPostcard = false
 let mapFocus = -1
 let pendingGift = -1
 let firstCut = -1
-let tapPreview: { x: number; y: number; hit: number; cells: number[] } | null = null
+let tapPreview: { x: number; y: number; cells: number[] } | null = null
 const onTray = (item: string) => item === 'turn' || item === 'pebble'
 let board: import('./render/board').Board | undefined,
   selected = -1,
@@ -740,12 +740,35 @@ function pause() {
   stopDrag()
   const tutorial = screen === 'tutorial'
   const destination = screen === 'trial' ? 'trials' : tutorial && lessonBack ? 'settings' : 'home'
-  sheet(
-    tr('paused'),
-    tutorial ? '' : '<p>' + tr(saveError ? (journal.issue ?? 'saveFail') : 'saved') + '</p>',
-    btn('close', tr('continue'), 'primary') +
-      (tutorial ? btn('skip', tr('skip'), 'btn') : btn('settings', tr('settings'), 'btn')) +
-      btn(destination === 'settings' ? 'exitLesson' : destination, tr(destination === 'trials' ? 'trialMap' : destination), 'textbtn'),
+  const r = getRun()
+  const store = tr(saveError ? (journal.issue ?? 'saveFail') : 'saved')
+  let recap = ''
+  if (r) {
+    const score = tr('score') + ' ' + fmt(r.score) + ' / ' + fmt(r.target)
+    const pct = Math.min(100, Math.round(r.score * 100 / Math.max(1, r.target)))
+    const nodes = r.route.rows.flatMap((row, depth) => row.map((kind, col) => {
+      const x = nodeX(depth, col), y = nodeY(depth)
+      const parents = depth ? r.route.rows[depth - 1].map((_, i) => i).filter(i => depth === 2 || Math.abs(i - col) <= 1) : [-1]
+      const visited = r.route.path[depth] === col
+      const roads = parents.map(i => trail(depth ? nodeX(depth - 1, i) : 50, depth ? nodeY(depth - 1) : 93,
+        x, y, visited && (depth === 0 || r.route.path[depth - 1] === i) ? 'visited' : '')).join('')
+      return roads + `<circle cx="${x}" cy="${y}" r="5" fill="${visited ? siteColor[kind] : '#53606a'}"/>`
+    })).join('')
+    recap = '<div class="pause-recap">' +
+      (screen === 'play' && !r.endless ? labelled('<svg viewBox="0 0 100 100" aria-hidden="true">' + nodes + '</svg>',
+        journey.views.floor(r) + ' / ' + r.route.path.map((col, depth) => txt(journey.nodeText[r.route.rows[depth][col]])).join(' · ')) : '') +
+      labelled(`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="41" class="pause-ring-track"/><circle cx="50" cy="50" r="41" pathLength="100" stroke-dasharray="${pct} 100" class="pause-ring-fill"/><text x="50" y="55" text-anchor="middle">${pct}%</text></svg>`, score) +
+      (tutorial ? '' : iconControl('pauseSave', saveError ? 'info' : 'check', store)) + '</div>' +
+      (r.relics.length ? '<div class="pause-relics" role="group" aria-label="' + tr('relic') + '">' +
+        r.relics.map(it => labelled(journey.views.badge(journey.relicIcon(it.id)), txt(journey.relicText[it.id]))).join('') + '</div>' : '')
+  }
+  sheet(tr('paused'), recap,
+    iconControl('close', 'play', tr('continue'), 'primary pause-key', undefined, 34) +
+      (tutorial ? iconControl('skip', 'next', tr('skip'), 'btn pause-key', undefined, 34)
+        : iconControl('settings', 'gear', tr('settings'), 'btn pause-key', undefined, 34)) +
+      iconControl(destination === 'settings' ? 'exitLesson' : destination,
+        destination === 'trials' ? 'compass' : destination === 'settings' ? 'back' : 'home',
+        tr(destination === 'trials' ? 'trialMap' : destination), 'btn pause-key', undefined, 34),
     'pause',
   )
 }
@@ -1467,6 +1490,16 @@ function action(a: string, n: number) {
     case 'about':
       sheet(tr('about'), preferences.about(), '', 'info')
       break
+    case 'aboutDetail': {
+      const key = preferences.aboutDetails[n]
+      if (key) sheet(tr('details'), '<p>' + tr(key) + '</p>', '', 'info')
+      break
+    }
+    case 'statInfo': {
+      const entry = preferences.statEntries(save)[n]
+      if (entry) sheet(entry.label, '<p>' + fmt(entry.value) + '</p>', '', 'stats')
+      break
+    }
     case 'skip':
       afterLesson()
       break
@@ -1797,6 +1830,9 @@ function action(a: string, n: number) {
       track()
       if (r!.boss) synth.play('boss')
       phase()
+      break
+    case 'pauseSave':
+      sheet(tr('saveStatus'), '<p>' + tr(saveError ? (journal.issue ?? 'saveFail') : 'saved') + '</p>', '', 'check')
       break
     case 'pause':
       pause()
@@ -2232,6 +2268,12 @@ function project(e: PointerEvent, d: Drag) {
     est.textContent = ''
   }
 }
+let labelPress: { id: number; x: number; y: number; clock: ReturnType<typeof setTimeout> } | undefined
+let holdLabel: HTMLElement | undefined
+function clearLabelPress() {
+  clearTimeout(labelPress?.clock)
+  labelPress = undefined
+}
 app.addEventListener('pointerdown', (e) => {
   companions?.activity()
   consumedGesture = false
@@ -2242,7 +2284,26 @@ app.addEventListener('pointerdown', (e) => {
     anim.end()
     return
   }
-  if (modal || drag || e.button !== 0) return
+  holdLabel?.remove()
+  if (drag || e.button !== 0) return
+  const labelledButton = (e.target as Element).closest<HTMLElement>('button[data-hold-label], button.label-on-hold, button.iconbtn[title], a.btn[title]')
+  const label = labelledButton?.getAttribute('aria-label')
+  if (label && labelledButton && !labelledButton.hasAttribute('disabled')) {
+    clearLabelPress()
+    const clock = setTimeout(() => {
+      if (!labelledButton.isConnected) return
+      consumedGesture = true
+      holdLabel = document.createElement('div')
+      holdLabel.className = 'hold-label'
+      holdLabel.setAttribute('aria-hidden', 'true')
+      holdLabel.textContent = label
+      app.append(holdLabel)
+      const message = holdLabel
+      setTimeout(() => message.remove(), 2200)
+    }, 500)
+    labelPress = { id: e.pointerId, x: e.clientX, y: e.clientY, clock }
+  }
+  if (modal) return
   const node = (e.target as Element).closest<HTMLElement>('[data-act="focusNode"]')
   if (node && !nodePress) {
     const clock = setTimeout(() => {
@@ -2282,9 +2343,11 @@ app.addEventListener('pointerdown', (e) => {
   }, 350)
 })
 app.addEventListener('contextmenu', (e) => {
-  if ((e.target as Element).closest('[data-tile],.atlas-node')) e.preventDefault()
+  if ((e.target as Element).closest('[data-tile],.atlas-node,[data-hold-label],.label-on-hold,.iconbtn[title],a.btn[title]')) e.preventDefault()
 })
 window.addEventListener('pointermove', (e) => {
+  if (labelPress?.id === e.pointerId && Math.hypot(e.clientX - labelPress.x, e.clientY - labelPress.y) > 8)
+    clearLabelPress()
   if (nodePress?.id === e.pointerId && Math.hypot(e.clientX - nodePress.x, e.clientY - nodePress.y) > 8)
     releaseNode()
   const d = drag
@@ -2304,6 +2367,7 @@ window.addEventListener('pointermove', (e) => {
   project(e, d)
 })
 window.addEventListener('pointerup', (e) => {
+  if (labelPress?.id === e.pointerId) clearLabelPress()
   if (nodePress?.id === e.pointerId) releaseNode()
   const d = drag
   if (!d || e.pointerId !== d.id) return
@@ -2347,7 +2411,8 @@ window.addEventListener('pointerup', (e) => {
     notify(tr('invalid'))
   }
 })
-window.addEventListener('pointercancel', () => {
+window.addEventListener('pointercancel', (e) => {
+  if (labelPress?.id === e.pointerId) clearLabelPress()
   releaseNode()
   stopDrag()
   board?.select(getRun()?.tray[selected] ?? undefined)
@@ -2380,6 +2445,7 @@ app.addEventListener('click', (e) => {
     const rect = board.el.getBoundingClientRect(),
       x = Math.floor((width * (e.clientX - rect.left)) / rect.width),
       y = Math.floor((width * (e.clientY - rect.top)) / rect.height)
+    if (x < 0 || y < 0 || x >= width || y >= width) return
     if (aim >= 0) {
       targeted(y * width + x)
       return
@@ -2388,7 +2454,7 @@ app.addEventListener('click', (e) => {
       piece = r?.tray[selected],
       hit = y * width + x
     if (r && piece) {
-      if (tapPreview && (tapPreview.hit === hit || tapPreview.cells.includes(hit))) {
+      if (tapPreview && tapPreview.cells.includes(hit)) {
         const { x: left, y: top } = tapPreview
         board.preview()
         tapPreview = null
@@ -2400,14 +2466,18 @@ app.addEventListener('click', (e) => {
             : undefined
         const pos =
           lessonAnchor === undefined
-            ? nearestPlacement(r, piece, x, y)
+            ? screen === 'tutorial' ? null : nearestPlacement(r, piece, x, y)
             : { x: lessonAnchor % 8, y: lessonAnchor >> 3 }
         if (!pos) {
+          tapPreview = null
+          board.preview()
+          screenEl.querySelector('#estimate')!.textContent = ''
+          screenEl.querySelector('#hint')!.textContent = tr('firstTap')
           notify(tr('invalid'))
           return
         }
         const res = evaluate(r, piece, pos.x, pos.y)
-        tapPreview = { ...pos, hit, cells: res.drop }
+        tapPreview = { ...pos, cells: res.drop }
         board.preview(piece, res)
         screenEl.querySelector('#estimate')!.textContent =
           screen === 'zen'
@@ -2514,7 +2584,12 @@ async function refreshFestival() {
   }
   for (const el of screenEl.querySelectorAll<HTMLElement>('time[data-end]')) {
     const event = schedules.find(e => e.id === Number(el.dataset.end))
-    if (event) el.textContent = countdown(event,now)
+    if (!event) continue
+    el.textContent = clockFace(event,now)
+    const label = fw('left') + ' ' + countdown(event,now)
+    el.setAttribute('aria-label', label)
+    if (el.closest('.feast-banner') instanceof HTMLButtonElement)
+      el.closest('.feast-banner')!.setAttribute('aria-label', wordsFor(event).name[lng] + ' · ' + label)
   }
 }
 function scheduleTick() {

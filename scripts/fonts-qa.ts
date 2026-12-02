@@ -8,6 +8,7 @@ import { localBrowser } from './mode-browser'
 
 const before = process.argv.includes('--before')
 const stage = before ? 'before' : 'after'
+const round = process.env.QA_ROUND ?? 'r19'
 const dir = before ? '.qa/r19-baseline' : 'dist'
 const port = before ? 4520 : 4521
 const day = '2026-12-02'
@@ -72,10 +73,11 @@ try {
       await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
       await document.fonts.ready
     })
-    mkdirSync('docs/screenshots', { recursive: true })
+    const captures = round === 'r19' ? 'docs/screenshots' : '.qa/' + round + '-fonts'
+    mkdirSync(captures, { recursive: true })
     async function shot(name: string) {
       await settled()
-      await page.screenshot({ path: `docs/screenshots/r19-${stage}-${name}.png` })
+      await page.screenshot({ path: `${captures}/${round}-${stage}-${name}.png` })
     }
     async function check(screen: string, selector: string, heavy = false) {
       if (before) return
@@ -233,7 +235,7 @@ try {
     assert.deepEqual(errors, [])
     const report = { firstHome, initialJs, fontSizes, totalFonts, fonts, digits, workshop: fit, errors }
     mkdirSync('docs/audit', { recursive: true })
-    writeFileSync(`docs/audit/r19-fonts-${stage}.json`, JSON.stringify(report, null, 2) + '\n')
+    writeFileSync(`docs/audit/${round}-fonts-${stage}.json`, JSON.stringify(report, null, 2) + '\n')
     console.log(JSON.stringify({ firstHome, initialJs, fontSizes, totalFonts, fit, errors }))
   } finally { await context.close() }
 } finally { server.close() }

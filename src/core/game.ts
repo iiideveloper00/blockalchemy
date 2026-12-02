@@ -329,15 +329,23 @@ function fitsSomewhere(r: Run, t: Tile) {
 }
 export function nearestPlacement(r: Run, tile: Tile, x: number, y: number) {
   const shape = form(tile, r.boss === 'mirror')
-  let nearest: { x: number; y: number } | null = null,
-    best = Infinity
   const width = boardWidth(r)
-  for (let i = 0; i < r.board.length; i++) {
-    const left = i % width,
-      top = Math.floor(i / width)
-    const distance = (left + (shape.w - 1) / 2 - x) ** 2 + (top + (shape.h - 1) / 2 - y) ** 2
-    if (distance < best && legal(r, tile, left, top)) {
-      best = distance
+  if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x >= width || y >= width) return null
+  const distance = (cx: number, cy: number) => (2 * cx - shape.w + 1) ** 2 + (2 * cy - shape.h + 1) ** 2
+  const [anchorX, anchorY] = [...shape.cells].sort(([ax, ay], [bx, by]) =>
+    distance(ax, ay) - distance(bx, by) || ay - by || ax - bx,
+  )[0]
+  let nearest: { x: number; y: number } | null = null
+  let best = Infinity
+  // Each filled cell offers one alignment that covers the tap. Choose the smallest
+  // shift from the center anchor, with top-left breaking ties on both axes.
+  for (const [cx, cy] of shape.cells) {
+    const left = x - cx, top = y - cy
+    const shift = Math.abs(cx - anchorX) + Math.abs(cy - anchorY)
+    if (!legal(r, tile, left, top)) continue
+    if (shift < best || (shift === best && nearest &&
+        (top < nearest.y || (top === nearest.y && left < nearest.x)))) {
+      best = shift
       nearest = { x: left, y: top }
     }
   }

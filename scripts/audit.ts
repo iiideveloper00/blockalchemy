@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { textReport } from './text-report'
+import { measureTextDensity } from './text-density'
 import { localBrowser } from './mode-browser'
 import { auditServer } from './audit-server'
 import { inspectLayout, type Finding } from './audit-layout'
@@ -12,25 +14,29 @@ import { grant } from '../src/core/shop'
 import { openTrial, trialMove } from '../src/core/modes'
 import { trialCatalog } from '../src/core/trialCatalog'
 
-const before = process.argv[2] === 'before'
-const preset = process.argv[2]
-const fontAudit = preset === 'r19'
+const preset = process.argv.slice(2).at(-1)
+const before = preset === 'before'
+const fontAudit = preset === 'r19' || preset === 'r20-layout' || preset === 'r20b-layout'
 const access = ({
   'left-large': {leftHand:true,largeText:true},
   contrast: {highContrast:true},
   'red-green': {colors:'redGreen'},
   'blue-yellow': {colors:'blueYellow'},
 } as const)[preset as 'left-large' | 'contrast' | 'red-green' | 'blue-yellow']
-const stage = fontAudit ? 'r19-layout' : access ? 'r14-' + preset : before ? 'before' : 'after'
-const compact = !!access || fontAudit
-const worker = process.env.QA_WORKER === '2' || before || (access && ['contrast','blue-yellow'].includes(preset)) ? 2 : 1
+const stage = fontAudit ? (preset === 'r19' ? 'r19-layout' : preset) : access ? 'r14-' + preset : before ? 'before' : 'after'
+const textAudit = preset === 'text-before' || preset === 'text-after'
+const textBefore = preset === 'text-before'
+const compact = !!access || fontAudit || textAudit
+const verifyR20b = preset === 'r20b-layout' || (textAudit && !textBefore)
+const worker = process.env.QA_WORKER === '2' || before || textAudit || (access && ['contrast','blue-yellow'].includes(preset ?? '')) ? 2 : 1
 const port = before ? 4490 : 4490 + worker
 const folder = 'docs/audit'
 mkdirSync(folder, { recursive: true })
 const day = '2026-12-02'
-const server = await auditServer(before, port)
+const server = await auditServer(before, port, textBefore ? '.qa/r20-baseline' : undefined)
 type Entry = { id: string; name: string; lang: string; width: number; height: number; image?: string; headerGap?: number; issues: Finding[] }
 const entries: Entry[] = []
+const density: ({ id: string; lang: string } & ReturnType<typeof measureTextDensity>)[] = []
 try {
   const { page, context, url } = await localBrowser(worker, port)
   try {
@@ -56,14 +62,76 @@ try {
     const tap = (a: string, n?: number) => page.locator('[data-act="' + a + '"]' + (n === undefined ? '' : '[data-n="' + n + '"]')).last().tap()
     for (const lang of ['zh','en'] as const) {
       let lastId = ''
+      async function checkR20b(id: string) {
+        if (['home', 'welcome', 'festival-home', 'festival-resume', 'festival-preview'].includes(id)) {
+          const cards = page.locator('.studio-launch button')
+          const labels = (await cards.locator('b,strong').allTextContents()).map(text => text.trim())
+          assert.deepEqual(labels, lang === 'zh'
+            ? [id === 'festival-resume' ? '繼續煉成' : '冒險煉成', '煉金試煉', '月夜慢煉', '每日挑戰']
+            : [id === 'festival-resume' ? 'Resume' : 'Adventure', 'Trials', 'Zen', 'Daily'])
+          for (const card of await cards.all()) {
+            assert(await card.locator(':scope > svg').isVisible())
+            assert(await card.getAttribute('aria-label'))
+          }
+          assert(await page.locator('.studio-launch .daily-card > svg svg').isVisible(), 'Daily calendar badge')
+        }
+        if (id === 'stats') {
+          const cards = page.locator('.stat-panel .stat-tile')
+          assert.equal(await cards.count(), 15)
+          for (const card of await cards.all()) {
+            assert(await card.locator('svg').isVisible())
+            const label = (await card.locator('span').innerText()).trim()
+            assert(label && (lang === 'en' || [...label].length <= 4))
+            assert.match(await card.locator('strong').innerText(), /\d/)
+            assert(await card.getAttribute('aria-label'))
+          }
+        }
+        if (id === 'festival-shop' || id === 'festival-ended') {
+          const cards = page.locator('.feast-archive button')
+          assert.equal(await cards.count(), 2)
+          const artwork = await cards.locator('img').evaluateAll(async (images: HTMLImageElement[]) => {
+            await Promise.all(images.map(img => img.decode()))
+            return images.map(img => img.getAttribute('src'))
+          })
+          assert.equal(new Set(artwork).size, 2)
+          if (preset === 'r20b-layout') {
+            const card = cards.first()
+            const label = await card.getAttribute('aria-label')
+            assert(label)
+            const box = (await card.boundingBox())!
+            await dev.send('Input.dispatchTouchEvent', {
+              type:'touchStart', touchPoints:[{ x:box.x + box.width / 2, y:box.y + box.height / 2 }],
+            })
+            await page.locator('.hold-label').waitFor()
+            assert.equal(await page.locator('.hold-label').innerText(), label)
+            await dev.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]})
+            const title = page.locator('.v-festival .bar strong')
+            const original = await title.innerText()
+            assert.notEqual(original, label)
+            await card.tap()
+            await title.filter({hasText:label}).waitFor()
+            await tap('festival', eventSchedules[0].id)
+            await title.filter({hasText:original}).waitFor()
+            if (id === 'festival-shop') await tap('feast-shop')
+          }
+        }
+      }
       async function shot(id: string, name: string) {
         lastId = id
         if(compact && id === 'large') await page.locator('.round-banner').waitFor({state:'detached'})
         await page.waitForTimeout(350) // Inspect the settled text, after entering or flipping a card.
-        for (const [width,height] of (compact ? [[360,640]] : [[360,640],[390,844],[430,932]])) {
+        for (const [width,height] of (textAudit ? [[390,844]] : compact ? [[360,640]] : [[360,640],[390,844],[430,932]])) {
           await page.setViewportSize({width,height})
           await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
           await page.evaluate(() => document.fonts.ready.then(() => undefined))
+          if (textAudit) {
+            density.push({id, lang, ...await page.evaluate(measureTextDensity)})
+            const path = '.qa/r20-text/' + preset
+            mkdirSync(path, {recursive:true})
+            if (lang === 'zh') await page.screenshot({path: path + '/' + id + '.png'})
+            if (verifyR20b) await checkR20b(id)
+            continue
+          }
           const image = (before ? 'baseline' : 'screens') + '/' + lang + '-' + id + '-' + width + '.jpg'
           const dest = compact ? '.qa/audit/' + stage : before && !id.startsWith('looks-') ? '.qa/audit' : folder
           mkdirSync(dest + '/' + image.split('/')[0], { recursive: true })
@@ -77,22 +145,26 @@ try {
           const headerGap = id.startsWith('looks-') ? await page.locator('.cab-tabs').evaluate(tabs =>
             Math.round(tabs.getBoundingClientRect().top - document.querySelector('.bar')!.getBoundingClientRect().bottom)) : undefined
           entries.push({ id, name, lang, width, height, image: dest === folder ? image : undefined, headerGap, issues })
+          if (verifyR20b) await checkR20b(id)
         }
       }
-      async function load(r: Run | null = null, configure?: (s: Save) => void) {
+      async function load(r: Run | null = null, configure?: (s: Save) => void, newProfile = false) {
         const s = fresh(day)
-        s.profile.tutorial = true
-        s.profile.tips = ['hud','potion','shop','route','boss']
-        Object.assign(s.profile.settings, { language: lang, speed: 4, music: 0, sound: 0 },access)
-        s.profile.sky.xp = 77
-        s.profile.sand = 80
+        Object.assign(s.profile.settings, { language: lang, music: 0, sound: 0 },access)
+        if (!newProfile) {
+          s.profile.tutorial = true
+          s.profile.tips = ['hud','potion','shop','route','boss']
+          s.profile.settings.speed = 4
+          s.profile.sky.xp = 77
+          s.profile.sand = 80
+        }
         s.run = r
         if (r) sync(s, day)
         configure?.(s)
         await page.goto('about:blank')
         await page.goto(url + '/#save=' + encodeURIComponent(JSON.stringify(s)))
         await page.locator('.studio').waitFor()
-        if (fontAudit) {
+        if (fontAudit || textAudit) {
           await page.locator('.workshop-ready').waitFor()
           await page.locator('.workshop-panel > :is(.workshop-stage, .familiar-picker)').evaluate(async el => {
             await Promise.allSettled(el.getAnimations().map(animation => animation.finished))
@@ -155,8 +227,15 @@ try {
           await load(); await shot('festival-preview','下一檔預告')
           await page.clock.setFixedTime(new Date(day+'T07:00:00Z'))
         }
-        await load()
+        const newHome = verifyR20b && textAudit
+        await load(null, undefined, newHome)
         await shot('home','工坊')
+        if (newHome) await load()
+        if (textAudit) {
+          await tap('decorateWorkshop'); await page.locator('.workshop-editor').waitFor()
+          await shot('workshop','Workshop')
+          await tap('back')
+        }
         await detail('weekly','本週異變')
         await detail('loginInfo','登入獎勵')
         await tap('new')
@@ -186,6 +265,7 @@ try {
           await tap(id)
           await shot(id,name)
           if (a) await detail(a,name+'詳情',0)
+          if (id === 'settings' && textAudit) await detail('about', 'About')
           await tap('back')
         }
         await tap('trials')
@@ -305,13 +385,20 @@ try {
       } catch(error) { throw new Error(lang+' after '+lastId,{cause:error}) }
     }
     assert.deepEqual(errors,[])
-    writeFileSync(folder+'/'+stage+'.json',JSON.stringify(entries)+'\n')
-    if (compact) {
-      const required = new Set(['overflow', 'truncation', 'small', 'overlap'])
-      const findings = entries.flatMap(e => fontAudit ? e.issues.filter(issue => required.has(issue.kind)) : e.issues)
-      assert.equal(findings.length, 0, 'Layout findings in ' + stage)
+    if (textAudit) {
+      const ranked = density.sort((a,b) => a.lang.localeCompare(b.lang) || b.count - a.count || a.id.localeCompare(b.id))
+      writeFileSync(folder+'/r20-'+preset+'.json', JSON.stringify(ranked, null, 2)+'\n')
+      if (!textBefore) textReport(ranked)
+      console.log(ranked.length + ' screen states, zero console errors.')
+    } else {
+      writeFileSync(folder+'/'+stage+'.json',JSON.stringify(entries)+'\n')
+      if (compact) {
+        const required = new Set(['overflow', 'truncation', 'small', 'overlap'])
+        const findings = entries.flatMap(e => fontAudit && preset !== 'r20b-layout' ? e.issues.filter(issue => required.has(issue.kind)) : e.issues)
+        assert.equal(findings.length, 0, 'Layout findings in ' + stage)
+      }
+      console.log(entries.length+' screenshots, '+entries.reduce((n,e)=>n+e.issues.length,0)+' findings, zero console errors.')
     }
-    console.log(entries.length+' screenshots, '+entries.reduce((n,e)=>n+e.issues.length,0)+' findings, zero console errors.')
   } finally {
     await context.close()
   }
