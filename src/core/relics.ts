@@ -1,10 +1,12 @@
 import { potionSlots, boardWidth, type Run, type Tile, type Gem, type Relic } from './model'
+import { firstSage } from './fusion'
 export interface ScoreContext {
   r: Run
   tile: Tile
   cells: Gem[]
   indices: number[]
   lines: number[][]
+  scored: number[][]
   cleared: boolean
   pure: number[]
   empty: number
@@ -293,6 +295,55 @@ const entries: [Hook, number, Effect?, StageEffect?][] = [
       if (r.items.length < potionSlots(r)) r.items.push('bomb')
     },
   ],
+  ['onPlace', 3, (c) => {
+    if (c.tile.element === 0) c.chips += 27
+    c.mult += 8 * c.pure.filter(e => e === 0).length
+  }],
+  ['onPlace', 3, (c) => {
+    if (c.tile.element !== 1) return
+    c.mult += 4.5
+    if (c.r.lastElement >= 0 && c.r.lastElement !== 1) c.scale *= 1.3
+  }],
+  ['onCellScored', 3, addChips(c => c.cells.reduce(
+    (total, g) => total + (g.element === 2 ? 5 + 2 * Math.min(8, c.r.turn - g.born) : 0), 0))],
+  ['onPlace', 3, (c) => {
+    c.chips += 8 * count(c, 3)
+    if (c.scored.length && c.tile.element === 3) {
+      c.goldBonus = Math.min(15 - c.r.golden, 5)
+      c.coins += c.goldBonus
+    }
+    c.scale *= 1 + 0.1 * Math.min(4, Math.floor(c.r.gold / 10))
+  }],
+  ['onClear', 3, (c) => {
+    c.mult += 2.75 * c.scored.length
+    const across = c.scored.filter(l => l[1] === l[0] + 1).length
+    if (across && across < c.scored.length) c.scale *= 2
+  }],
+  ['onClear', 3, multiply(c => c.scored.length >= 3 ? 3.5 : c.scored.length === 2 ? 2.6 : 1)],
+  ['onClear', 3, addChips(c => 10 * Math.min(11, c.combo))],
+  ['onPlace', 3, (c) => {
+    if (c.placed > 2) return
+    c.chips += 55
+    if (c.scored.length) c.mult += 8
+  }],
+  ['onPlace', 3, (c) => {
+    if (c.placed >= 4) c.chips += c.placed >= 5 ? 45 : 30
+    if (c.placed >= 5 && c.scored.length) c.mult += 7
+  }],
+  ['onCellScored', 3, (c) => {
+    const stones = count(c, 4)
+    c.chips += 25 * stones
+    c.coins += 3 * stones
+  }],
+  ['onClear', 3, (c) => {
+    if (c.scored.length >= 4) c.scale *= 6
+    if (c.empty === activeSize(c.r) ** 2) {
+      c.scale *= 8
+      c.coins += 9
+    }
+  }],
+  ['onClear', 3, multiply(c =>
+    (c.combo >= 3 ? 1.5 * 1.1 ** Math.min(40, c.combo - 3) : 1) * (c.combo % 2 === 0 ? 1.85 : 1))],
 ]
 export const relics: RelicDef[] = entries.map(([hook, rarity, effect, stageEffect], id) => ({
   id,
@@ -302,6 +353,7 @@ export const relics: RelicDef[] = entries.map(([hook, rarity, effect, stageEffec
   stageEffect,
   price: [4, 6, 8, 12][rarity],
 }))
+export const randomRelics = relics.slice(0, firstSage).map(({ id }) => id)
 export function stageEffects(r: Run, hook: StageHook) {
   for (const item of r.relics) {
     const def = relics[item.id]
@@ -319,10 +371,10 @@ function edgeCount(r: Run, i: number) {
   return Number(x === edge || x === width - 1 - edge) + Number(y === edge || y === width - 1 - edge)
 }
 export const themesByElement = [
-  [0, 19, 42, 46, 50, 63],
-  [15, 43, 47, 51, 64],
-  [16, 44, 48, 52, 60],
-  [14, 29, 45, 49, 53, 66],
+  [0, 19, 42, 46, 50, 63, 72],
+  [15, 43, 47, 51, 64, 73],
+  [16, 44, 48, 52, 60, 74],
+  [14, 29, 45, 49, 53, 66, 75],
 ]
 export const relicElement = (id: number) => themesByElement.findIndex((group) => group.includes(id))
 export function setCounts(r: Run) {

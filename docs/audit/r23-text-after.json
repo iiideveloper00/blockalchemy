@@ -1,0 +1,3452 @@
+[
+  {
+    "id": "modeInfo",
+    "lang": "en",
+    "count": 45,
+    "longest": [
+      {
+        "text": "Fit the pieces into the outlined sockets in order. Drag a piece, or select it and tap the board twice.",
+        "count": 20
+      },
+      {
+        "text": "Three hints are free each day. Then spend a hint ticket or one stardust. Reopen the same hint for free.",
+        "count": 20
+      },
+      {
+        "text": "Clear the board",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "weekly",
+    "lang": "en",
+    "count": 36,
+    "longest": [
+      {
+        "text": "Fire, water, wood and gold take turns. Match the element for +2 multiplier.",
+        "count": 12
+      },
+      {
+        "text": "Changes Monday at midnight in Taiwan. Each run keeps its anomaly.",
+        "count": 11
+      },
+      {
+        "text": "Clear a stage under this anomaly to collect its seal.",
+        "count": 10
+      }
+    ]
+  },
+  {
+    "id": "stats",
+    "lang": "en",
+    "count": 30,
+    "longest": [
+      {
+        "text": "Runs started",
+        "count": 2
+      },
+      {
+        "text": "Best floor",
+        "count": 2
+      },
+      {
+        "text": "Best hand",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "inspectDeal",
+    "lang": "en",
+    "count": 27,
+    "longest": [
+      {
+        "text": "Gain a random potion and add a lead square. Needs a potion slot.",
+        "count": 13
+      },
+      {
+        "text": "The salvaged bottle is still tethered to a weight.",
+        "count": 9
+      },
+      {
+        "text": "The Sunken Chest",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "offer",
+    "lang": "en",
+    "count": 24,
+    "longest": [
+      {
+        "text": "Start a stage with no potions to gain a redraw.",
+        "count": 10
+      },
+      {
+        "text": "Read from left to right, from condition to effect.",
+        "count": 9
+      },
+      {
+        "text": "Empty Rack",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "feastDaily",
+    "lang": "en",
+    "count": 23,
+    "longest": [
+      {
+        "text": "Clear a petal-marked cell in Adventure or Daily to collect one cherry petal.",
+        "count": 14
+      },
+      {
+        "text": "Chain token clears · Progress 0 / 1 · Reward 7 Cherry petals",
+        "count": 7
+      },
+      {
+        "text": "Daily requests",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "feastMilestone",
+    "lang": "en",
+    "count": 23,
+    "longest": [
+      {
+        "text": "Clear a petal-marked cell in Adventure or Daily to collect one cherry petal.",
+        "count": 14
+      },
+      {
+        "text": "Collect token cells · Progress 0 / 4 · Reward 4 Cherry petals",
+        "count": 7
+      },
+      {
+        "text": "Festival milestones",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "feastRule",
+    "lang": "en",
+    "count": 23,
+    "longest": [
+      {
+        "text": "Clear a petal-marked cell in Adventure or Daily to collect one cherry petal.",
+        "count": 14
+      },
+      {
+        "text": "At closing, every 3 tokens become 1 stardust",
+        "count": 6
+      },
+      {
+        "text": "Sakura Alchemy Festival",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "tutorial-2",
+    "lang": "en",
+    "count": 20,
+    "longest": [
+      {
+        "text": "Fit the gold square into both gaps to clear two rows at once.",
+        "count": 13
+      },
+      {
+        "text": "Clear two rows",
+        "count": 3
+      },
+      {
+        "text": "First brew 2 / 3",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "tutorial-1",
+    "lang": "en",
+    "count": 19,
+    "longest": [
+      {
+        "text": "Drag the water piece into the glowing gap to complete the row.",
+        "count": 12
+      },
+      {
+        "text": "Complete a row",
+        "count": 3
+      },
+      {
+        "text": "First brew 1 / 3",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "chest",
+    "lang": "en",
+    "count": 18,
+    "longest": [
+      {
+        "text": "Choose a catalyst for your build.",
+        "count": 6
+      },
+      {
+        "text": "Treasure vault",
+        "count": 2
+      },
+      {
+        "text": "Cinder Wick",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "relic",
+    "lang": "en",
+    "count": 18,
+    "longest": [
+      {
+        "text": "Equip three themed catalysts for +4 multiplier when placing their element.",
+        "count": 10
+      },
+      {
+        "text": "Water placements add 2 multiplier.",
+        "count": 4
+      },
+      {
+        "text": "Tide Flask",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "settings",
+    "lang": "en",
+    "count": 18,
+    "longest": [
+      {
+        "text": "Left-handed",
+        "count": 2
+      },
+      {
+        "text": "Large text",
+        "count": 2
+      },
+      {
+        "text": "High contrast",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "loginInfo",
+    "lang": "en",
+    "count": 17,
+    "longest": [
+      {
+        "text": "Collect seven gems in a row for 15 stardust on day seven.",
+        "count": 11
+      },
+      {
+        "text": "1-day streak · +1 stardust today",
+        "count": 4
+      },
+      {
+        "text": "Login gems",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "elite-reward",
+    "lang": "en",
+    "count": 16,
+    "longest": [
+      {
+        "text": "Choose a catalyst for your build.",
+        "count": 6
+      },
+      {
+        "text": "Elite spoils",
+        "count": 2
+      },
+      {
+        "text": "Root Net",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "tutorial-3",
+    "lang": "en",
+    "count": 16,
+    "longest": [
+      {
+        "text": "Finish the green row while your combo is active.",
+        "count": 9
+      },
+      {
+        "text": "Chain a clear",
+        "count": 3
+      },
+      {
+        "text": "First brew 3 / 3",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "festival-shop",
+    "lang": "en",
+    "count": 15,
+    "longest": [
+      {
+        "text": "Sakura Alchemy Festival",
+        "count": 3
+      },
+      {
+        "text": "Blossom Glass",
+        "count": 2
+      },
+      {
+        "text": "Ripple Glaze",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "resultInfo",
+    "lang": "en",
+    "count": 15,
+    "longest": [
+      {
+        "text": "Floor 1 · Small crucible",
+        "count": 3
+      },
+      {
+        "text": "Out of moves",
+        "count": 3
+      },
+      {
+        "text": "Alchemist mastery · Lv. 1",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "shop",
+    "lang": "en",
+    "count": 15,
+    "longest": [
+      {
+        "text": "Return to atlas",
+        "count": 3
+      },
+      {
+        "text": "Traveling shop",
+        "count": 2
+      },
+      {
+        "text": "Empty Rack",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "tasks",
+    "lang": "en",
+    "count": 15,
+    "longest": [
+      {
+        "text": "Reach floor 2 as Kilnsmith or in the daily",
+        "count": 8
+      },
+      {
+        "text": "Score 1,000 in one hand",
+        "count": 4
+      },
+      {
+        "text": "Clear 17 lines",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "claim",
+    "lang": "en",
+    "count": 14,
+    "longest": [
+      {
+        "text": "Song of the Tide Whale",
+        "count": 5
+      },
+      {
+        "text": "Star path",
+        "count": 2
+      },
+      {
+        "text": "30 days left",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "festival-home",
+    "lang": "en",
+    "count": 14,
+    "longest": [
+      {
+        "text": "Sakura Alchemy Festival",
+        "count": 3
+      },
+      {
+        "text": "Star path",
+        "count": 2
+      },
+      {
+        "text": "Star Owl",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "festival-preview",
+    "lang": "en",
+    "count": 14,
+    "longest": [
+      {
+        "text": "Sakura Alchemy Festival",
+        "count": 3
+      },
+      {
+        "text": "Star path",
+        "count": 2
+      },
+      {
+        "text": "Star Owl",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "road",
+    "lang": "en",
+    "count": 14,
+    "longest": [
+      {
+        "text": "Song of the Tide Whale",
+        "count": 5
+      },
+      {
+        "text": "Star path",
+        "count": 2
+      },
+      {
+        "text": "30 days left",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "stopInfo",
+    "lang": "en",
+    "count": 14,
+    "longest": [
+      {
+        "text": "Find a bargain or a wager, or take a travel coin and leave.",
+        "count": 13
+      },
+      {
+        "text": "Encounter",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "endless",
+    "lang": "en",
+    "count": 13,
+    "longest": [
+      {
+        "text": "Run records",
+        "count": 2
+      },
+      {
+        "text": "Run complete",
+        "count": 2
+      },
+      {
+        "text": "Best hand",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "forecast",
+    "lang": "en",
+    "count": 13,
+    "longest": [
+      {
+        "text": "Every fourth placement sprouts two stones if it clears no line.",
+        "count": 11
+      },
+      {
+        "text": "Fossil Grove",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "lost",
+    "lang": "en",
+    "count": 13,
+    "longest": [
+      {
+        "text": "Run records",
+        "count": 2
+      },
+      {
+        "text": "Run complete",
+        "count": 2
+      },
+      {
+        "text": "Best hand",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "won",
+    "lang": "en",
+    "count": 13,
+    "longest": [
+      {
+        "text": "2 XP to Lv.3",
+        "count": 3
+      },
+      {
+        "text": "Run records",
+        "count": 2
+      },
+      {
+        "text": "Grand transmutation",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "festival-resume",
+    "lang": "en",
+    "count": 12,
+    "longest": [
+      {
+        "text": "Sakura Alchemy Festival",
+        "count": 3
+      },
+      {
+        "text": "Star Owl",
+        "count": 2
+      },
+      {
+        "text": "Blockalchemy",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "hint",
+    "lang": "en",
+    "count": 12,
+    "longest": [
+      {
+        "text": "Place the piece on the glowing cells",
+        "count": 7
+      },
+      {
+        "text": "Clear the board",
+        "count": 3
+      },
+      {
+        "text": "Crossing Bridges · 1",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "trial-result",
+    "lang": "en",
+    "count": 12,
+    "longest": [
+      {
+        "text": "Crossing Bridges · 30 stars",
+        "count": 3
+      },
+      {
+        "text": "Crossing Bridges · 1",
+        "count": 2
+      },
+      {
+        "text": "Trial complete",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "home",
+    "lang": "en",
+    "count": 11,
+    "longest": [
+      {
+        "text": "Star path",
+        "count": 2
+      },
+      {
+        "text": "Star Owl",
+        "count": 2
+      },
+      {
+        "text": "Blockalchemy",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "inspectGift",
+    "lang": "en",
+    "count": 11,
+    "longest": [
+      {
+        "text": "Gain 1 multiplier per 10 coins held, up to +3.",
+        "count": 7
+      },
+      {
+        "text": "Take catalyst",
+        "count": 2
+      },
+      {
+        "text": "Hoarder",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "install-iPhone",
+    "lang": "en",
+    "count": 11,
+    "longest": [
+      {
+        "text": "Add to Home Screen",
+        "count": 4
+      },
+      {
+        "text": "Add to Home Screen",
+        "count": 4
+      },
+      {
+        "text": "Got it",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "welcome",
+    "lang": "en",
+    "count": 11,
+    "longest": [
+      {
+        "text": "Star path",
+        "count": 2
+      },
+      {
+        "text": "Star Owl",
+        "count": 2
+      },
+      {
+        "text": "Blockalchemy",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "install-Android",
+    "lang": "en",
+    "count": 10,
+    "longest": [
+      {
+        "text": "Add to Home Screen",
+        "count": 4
+      },
+      {
+        "text": "Add to Home Screen",
+        "count": 4
+      },
+      {
+        "text": "Install",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "opponents",
+    "lang": "en",
+    "count": 10,
+    "longest": [
+      {
+        "text": "Send your first challenge from a result screen.",
+        "count": 8
+      },
+      {
+        "text": "Challenge history",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "outcome",
+    "lang": "en",
+    "count": 10,
+    "longest": [
+      {
+        "text": "The Sunken Chest",
+        "count": 3
+      },
+      {
+        "text": "Travel coin collected",
+        "count": 3
+      },
+      {
+        "text": "Return to atlas",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "potion",
+    "lang": "en",
+    "count": 10,
+    "longest": [
+      {
+        "text": "Tap an occupied cell to remove it.",
+        "count": 7
+      },
+      {
+        "text": "Stone Hammer",
+        "count": 2
+      },
+      {
+        "text": "Use",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "share",
+    "lang": "en",
+    "count": 10,
+    "longest": [
+      {
+        "text": "Press and hold to save",
+        "count": 5
+      },
+      {
+        "text": "Copy result text",
+        "count": 3
+      },
+      {
+        "text": "Share result",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "trial-fail",
+    "lang": "en",
+    "count": 10,
+    "longest": [
+      {
+        "text": "Crossing Bridges · 30 stars",
+        "count": 3
+      },
+      {
+        "text": "Crossing Bridges · 5",
+        "count": 2
+      },
+      {
+        "text": "Try again",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "zenSummary",
+    "lang": "en",
+    "count": 10,
+    "longest": [
+      {
+        "text": "End this brew",
+        "count": 3
+      },
+      {
+        "text": "This session",
+        "count": 2
+      },
+      {
+        "text": "Peak combo",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "event",
+    "lang": "en",
+    "count": 9,
+    "longest": [
+      {
+        "text": "The Sunken Chest",
+        "count": 3
+      },
+      {
+        "text": "Accept deal",
+        "count": 2
+      },
+      {
+        "text": "Potion +1 · lead +1",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "codexInfo",
+    "lang": "en",
+    "count": 8,
+    "longest": [
+      {
+        "text": "A balanced pouch and a stone hammer.",
+        "count": 7
+      },
+      {
+        "text": "Apprentice",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "daily",
+    "lang": "en",
+    "count": 8,
+    "longest": [
+      {
+        "text": "Alchemy atlas",
+        "count": 2
+      },
+      {
+        "text": "Fluorite Vale",
+        "count": 2
+      },
+      {
+        "text": "Elite crucible",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "masterInfo",
+    "lang": "en",
+    "count": 8,
+    "longest": [
+      {
+        "text": "Alchemist mastery · Lv. 1",
+        "count": 3
+      },
+      {
+        "text": "Alchemist mastery",
+        "count": 2
+      },
+      {
+        "text": "Apprentice",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "route",
+    "lang": "en",
+    "count": 8,
+    "longest": [
+      {
+        "text": "Alchemy atlas",
+        "count": 2
+      },
+      {
+        "text": "Fluorite Vale",
+        "count": 2
+      },
+      {
+        "text": "Fossil Grove",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "challenge",
+    "lang": "en",
+    "count": 7,
+    "longest": [
+      {
+        "text": "Challenge a friend",
+        "count": 3
+      },
+      {
+        "text": "Challenge nickname",
+        "count": 2
+      },
+      {
+        "text": "Create challenge",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "festival-overview",
+    "lang": "en",
+    "count": 7,
+    "longest": [
+      {
+        "text": "Sakura Alchemy Festival",
+        "count": 3
+      },
+      {
+        "text": "Daily requests",
+        "count": 2
+      },
+      {
+        "text": "Festival milestones",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "letter",
+    "lang": "en",
+    "count": 7,
+    "longest": [
+      {
+        "text": "Challenge letter",
+        "count": 2
+      },
+      {
+        "text": "Accept challenge",
+        "count": 2
+      },
+      {
+        "text": "Nova",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "trial-9",
+    "lang": "en",
+    "count": 7,
+    "longest": [
+      {
+        "text": "Pure line + clear all stones",
+        "count": 5
+      },
+      {
+        "text": "Twin Seals · 1",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "camp",
+    "lang": "en",
+    "count": 6,
+    "longest": [
+      {
+        "text": "Remove piece",
+        "count": 2
+      },
+      {
+        "text": "Floor 1",
+        "count": 1
+      },
+      {
+        "text": "Campfire",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "choose",
+    "lang": "en",
+    "count": 6,
+    "longest": [
+      {
+        "text": "Choose alchemist",
+        "count": 2
+      },
+      {
+        "text": "Enter crucible",
+        "count": 2
+      },
+      {
+        "text": "Apprentice",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "elite",
+    "lang": "en",
+    "count": 6,
+    "longest": [
+      {
+        "text": "Stage briefing",
+        "count": 2
+      },
+      {
+        "text": "Elite crucible",
+        "count": 2
+      },
+      {
+        "text": "Enter crucible",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "looks-0",
+    "lang": "en",
+    "count": 6,
+    "longest": [
+      {
+        "text": "Bevelled glass",
+        "count": 2
+      },
+      {
+        "text": "Themes",
+        "count": 1
+      },
+      {
+        "text": "Material",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "looks-1",
+    "lang": "en",
+    "count": 6,
+    "longest": [
+      {
+        "text": "Midnight atelier",
+        "count": 2
+      },
+      {
+        "text": "Themes",
+        "count": 1
+      },
+      {
+        "text": "Board",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "looks-2",
+    "lang": "en",
+    "count": 6,
+    "longest": [
+      {
+        "text": "Bronze kettle",
+        "count": 2
+      },
+      {
+        "text": "Themes",
+        "count": 1
+      },
+      {
+        "text": "Cauldron",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "looks-3",
+    "lang": "en",
+    "count": 6,
+    "longest": [
+      {
+        "text": "Brass bezel",
+        "count": 2
+      },
+      {
+        "text": "Themes",
+        "count": 1
+      },
+      {
+        "text": "Frame",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "trial-5",
+    "lang": "en",
+    "count": 6,
+    "longest": [
+      {
+        "text": "Lines in one move",
+        "count": 4
+      },
+      {
+        "text": "Keeper Gates · 1",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "boss",
+    "lang": "en",
+    "count": 5,
+    "longest": [
+      {
+        "text": "Stage briefing",
+        "count": 2
+      },
+      {
+        "text": "Enter crucible",
+        "count": 2
+      },
+      {
+        "text": "Mist",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "clear",
+    "lang": "en",
+    "count": 5,
+    "longest": [
+      {
+        "text": "Stage cleared",
+        "count": 2
+      },
+      {
+        "text": "Visit shop",
+        "count": 2
+      },
+      {
+        "text": "Cleared",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "duel-history",
+    "lang": "en",
+    "count": 5,
+    "longest": [
+      {
+        "text": "Challenge history",
+        "count": 2
+      },
+      {
+        "text": "Received",
+        "count": 1
+      },
+      {
+        "text": "Nova",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "festival-atlas",
+    "lang": "en",
+    "count": 5,
+    "longest": [
+      {
+        "text": "Sakura Alchemy Festival",
+        "count": 3
+      },
+      {
+        "text": "Blossom Almanac",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "festival-trial",
+    "lang": "en",
+    "count": 5,
+    "longest": [
+      {
+        "text": "Clear the board",
+        "count": 3
+      },
+      {
+        "text": "Blossom Almanac · 1",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "trial-1",
+    "lang": "en",
+    "count": 5,
+    "longest": [
+      {
+        "text": "Clear the board",
+        "count": 3
+      },
+      {
+        "text": "Crossing Bridges · 1",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "trial-3",
+    "lang": "en",
+    "count": 5,
+    "longest": [
+      {
+        "text": "Clear the board",
+        "count": 3
+      },
+      {
+        "text": "Etched Gardens · 1",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "trial-6",
+    "lang": "en",
+    "count": 5,
+    "longest": [
+      {
+        "text": "Reach the score",
+        "count": 3
+      },
+      {
+        "text": "Resonance Spires · 1",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "trial-8",
+    "lang": "en",
+    "count": 5,
+    "longest": [
+      {
+        "text": "Reach the score",
+        "count": 3
+      },
+      {
+        "text": "Ninth Heaven · 1",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "zen",
+    "lang": "en",
+    "count": 5,
+    "longest": [
+      {
+        "text": "End this brew",
+        "count": 3
+      },
+      {
+        "text": "Moonlit Brew",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "awardInfo",
+    "lang": "en",
+    "count": 4,
+    "longest": [
+      {
+        "text": "First spark",
+        "count": 2
+      },
+      {
+        "text": "Pieces placed · 0 / 1",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "chapter-1",
+    "lang": "en",
+    "count": 4,
+    "longest": [
+      {
+        "text": "Trial atlas",
+        "count": 2
+      },
+      {
+        "text": "Crossing Bridges",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "chapter-2",
+    "lang": "en",
+    "count": 4,
+    "longest": [
+      {
+        "text": "Trial atlas",
+        "count": 2
+      },
+      {
+        "text": "Prismatic Springs",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "chapter-3",
+    "lang": "en",
+    "count": 4,
+    "longest": [
+      {
+        "text": "Trial atlas",
+        "count": 2
+      },
+      {
+        "text": "Etched Gardens",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "chapter-4",
+    "lang": "en",
+    "count": 4,
+    "longest": [
+      {
+        "text": "Trial atlas",
+        "count": 2
+      },
+      {
+        "text": "Fossil Veins",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "chapter-5",
+    "lang": "en",
+    "count": 4,
+    "longest": [
+      {
+        "text": "Trial atlas",
+        "count": 2
+      },
+      {
+        "text": "Keeper Gates",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "chapter-6",
+    "lang": "en",
+    "count": 4,
+    "longest": [
+      {
+        "text": "Trial atlas",
+        "count": 2
+      },
+      {
+        "text": "Resonance Spires",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "chapter-7",
+    "lang": "en",
+    "count": 4,
+    "longest": [
+      {
+        "text": "Trial atlas",
+        "count": 2
+      },
+      {
+        "text": "Falling Stars",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "chapter-8",
+    "lang": "en",
+    "count": 4,
+    "longest": [
+      {
+        "text": "Trial atlas",
+        "count": 2
+      },
+      {
+        "text": "Ninth Heaven",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "chapter-9",
+    "lang": "en",
+    "count": 4,
+    "longest": [
+      {
+        "text": "Trial atlas",
+        "count": 2
+      },
+      {
+        "text": "Twin Seals",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "duel-play",
+    "lang": "en",
+    "count": 4,
+    "longest": [
+      {
+        "text": "Small crucible",
+        "count": 2
+      },
+      {
+        "text": "Fluorite Vale",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "elite-play",
+    "lang": "en",
+    "count": 4,
+    "longest": [
+      {
+        "text": "Elite crucible",
+        "count": 2
+      },
+      {
+        "text": "Fluorite Vale",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "large",
+    "lang": "en",
+    "count": 4,
+    "longest": [
+      {
+        "text": "Grand crucible",
+        "count": 2
+      },
+      {
+        "text": "Fluorite Vale",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "missionInfo",
+    "lang": "en",
+    "count": 4,
+    "longest": [
+      {
+        "text": "Clear 17 lines · 0 / 17",
+        "count": 2
+      },
+      {
+        "text": "Missions",
+        "count": 1
+      },
+      {
+        "text": "Claim",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "small",
+    "lang": "en",
+    "count": 4,
+    "longest": [
+      {
+        "text": "Small crucible",
+        "count": 2
+      },
+      {
+        "text": "Fluorite Vale",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "titles",
+    "lang": "en",
+    "count": 4,
+    "longest": [
+      {
+        "text": "Star path · Tier 10",
+        "count": 3
+      },
+      {
+        "text": "Title",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "trial-2",
+    "lang": "en",
+    "count": 4,
+    "longest": [
+      {
+        "text": "Prismatic Springs · 1",
+        "count": 2
+      },
+      {
+        "text": "Pure lines",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "trial-4",
+    "lang": "en",
+    "count": 4,
+    "longest": [
+      {
+        "text": "Fossil Veins · 1",
+        "count": 2
+      },
+      {
+        "text": "Clear stones",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "trial-7",
+    "lang": "en",
+    "count": 4,
+    "longest": [
+      {
+        "text": "Falling Stars · 1",
+        "count": 2
+      },
+      {
+        "text": "Gravity lines",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "boss-play",
+    "lang": "en",
+    "count": 3,
+    "longest": [
+      {
+        "text": "Fluorite Vale",
+        "count": 2
+      },
+      {
+        "text": "Mist",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "campCut",
+    "lang": "en",
+    "count": 3,
+    "longest": [
+      {
+        "text": "Remove two pieces",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "festival-ended",
+    "lang": "en",
+    "count": 3,
+    "longest": [
+      {
+        "text": "Sakura Alchemy Festival",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "bag",
+    "lang": "en",
+    "count": 2,
+    "longest": [
+      {
+        "text": "Piece pouch",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "codex-0",
+    "lang": "en",
+    "count": 2,
+    "longest": [
+      {
+        "text": "Codex",
+        "count": 1
+      },
+      {
+        "text": "Catalysts",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "codex-1",
+    "lang": "en",
+    "count": 2,
+    "longest": [
+      {
+        "text": "Codex",
+        "count": 1
+      },
+      {
+        "text": "Enchant",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "codex-2",
+    "lang": "en",
+    "count": 2,
+    "longest": [
+      {
+        "text": "Codex",
+        "count": 1
+      },
+      {
+        "text": "Boss",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "codex-3",
+    "lang": "en",
+    "count": 2,
+    "longest": [
+      {
+        "text": "Codex",
+        "count": 1
+      },
+      {
+        "text": "Alchemist",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "departure",
+    "lang": "en",
+    "count": 2,
+    "longest": [
+      {
+        "text": "Set forth!",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "pause",
+    "lang": "en",
+    "count": 2,
+    "longest": [
+      {
+        "text": "Run paused",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "about",
+    "lang": "en",
+    "count": 1,
+    "longest": [
+      {
+        "text": "About",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "awards",
+    "lang": "en",
+    "count": 1,
+    "longest": [
+      {
+        "text": "Awards",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "workshop",
+    "lang": "en",
+    "count": 0,
+    "longest": []
+  },
+  {
+    "id": "modeInfo",
+    "lang": "zh",
+    "count": 68,
+    "longest": [
+      {
+        "text": "每天前三次提示免費，用完優先扣星路提示券，再扣一顆星砂。同一步可重看。",
+        "count": 31
+      },
+      {
+        "text": "依序將方塊放入亮框，達成圖示目標。點方塊再點棋盤兩次，或直接拖曳。",
+        "count": 29
+      },
+      {
+        "text": "煉金試煉",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "stats",
+    "lang": "zh",
+    "count": 62,
+    "longest": [
+      {
+        "text": "開始局數",
+        "count": 4
+      },
+      {
+        "text": "通關次數",
+        "count": 4
+      },
+      {
+        "text": "最佳層數",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "weekly",
+    "lang": "zh",
+    "count": 56,
+    "longest": [
+      {
+        "text": "台灣時間每週一零時更換異變，開局後固定。",
+        "count": 18
+      },
+      {
+        "text": "每手依序輪到火、水、木、金。放對元素加 2 倍率。",
+        "count": 17
+      },
+      {
+        "text": "在這個異變通過一鍋，即可收藏星章。",
+        "count": 15
+      }
+    ]
+  },
+  {
+    "id": "feastMilestone",
+    "lang": "zh",
+    "count": 42,
+    "longest": [
+      {
+        "text": "在冒險或每日挑戰中消除櫻花標記格，每格收一片櫻花瓣。",
+        "count": 24
+      },
+      {
+        "text": "收集活動代幣 · 進度 0 / 4 · 獎勵 4 櫻花瓣",
+        "count": 13
+      },
+      {
+        "text": "祭典里程碑",
+        "count": 5
+      }
+    ]
+  },
+  {
+    "id": "offer",
+    "lang": "zh",
+    "count": 42,
+    "longest": [
+      {
+        "text": "每關開場若兩個藥劑欄都空著，獲得重抽藥。",
+        "count": 18
+      },
+      {
+        "text": "從左往右讀，先看觸發條件，再看效果。",
+        "count": 15
+      },
+      {
+        "text": "購入 · 4 金幣",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "feastDaily",
+    "lang": "zh",
+    "count": 41,
+    "longest": [
+      {
+        "text": "在冒險或每日挑戰中消除櫻花標記格，每格收一片櫻花瓣。",
+        "count": 24
+      },
+      {
+        "text": "連續消除代幣 · 進度 0 / 1 · 獎勵 7 櫻花瓣",
+        "count": 13
+      },
+      {
+        "text": "今日委託",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "feastRule",
+    "lang": "zh",
+    "count": 39,
+    "longest": [
+      {
+        "text": "在冒險或每日挑戰中消除櫻花標記格，每格收一片櫻花瓣。",
+        "count": 24
+      },
+      {
+        "text": "閉幕時每 3 枚代幣換 1 星砂",
+        "count": 10
+      },
+      {
+        "text": "春櫻煉金祭",
+        "count": 5
+      }
+    ]
+  },
+  {
+    "id": "settings",
+    "lang": "zh",
+    "count": 39,
+    "longest": [
+      {
+        "text": "左手模式",
+        "count": 4
+      },
+      {
+        "text": "大字模式",
+        "count": 4
+      },
+      {
+        "text": "元素記號",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "festival-home",
+    "lang": "zh",
+    "count": 36,
+    "longest": [
+      {
+        "text": "方塊煉金術",
+        "count": 5
+      },
+      {
+        "text": "春櫻煉金祭",
+        "count": 5
+      },
+      {
+        "text": "冒險煉成",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "festival-preview",
+    "lang": "zh",
+    "count": 36,
+    "longest": [
+      {
+        "text": "方塊煉金術",
+        "count": 5
+      },
+      {
+        "text": "春櫻煉金祭",
+        "count": 5
+      },
+      {
+        "text": "冒險煉成",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "inspectDeal",
+    "lang": "zh",
+    "count": 35,
+    "longest": [
+      {
+        "text": "獲得隨機藥劑，袋中加入一個鉛塊方形",
+        "count": 16
+      },
+      {
+        "text": "撈網裡的藥瓶還拴著鉛錘。",
+        "count": 11
+      },
+      {
+        "text": "沉船藥箱",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "elite-reward",
+    "lang": "zh",
+    "count": 34,
+    "longest": [
+      {
+        "text": "挑選一件觸媒加入配方。",
+        "count": 10
+      },
+      {
+        "text": "菁英鍋戰利品",
+        "count": 6
+      },
+      {
+        "text": "永動星盤",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "festival-resume",
+    "lang": "zh",
+    "count": 34,
+    "longest": [
+      {
+        "text": "方塊煉金術",
+        "count": 5
+      },
+      {
+        "text": "春櫻煉金祭",
+        "count": 5
+      },
+      {
+        "text": "繼續煉成",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "chest",
+    "lang": "zh",
+    "count": 33,
+    "longest": [
+      {
+        "text": "挑選一件觸媒加入配方。",
+        "count": 10
+      },
+      {
+        "text": "開啟寶箱",
+        "count": 4
+      },
+      {
+        "text": "餘燼芯",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "home",
+    "lang": "zh",
+    "count": 31,
+    "longest": [
+      {
+        "text": "方塊煉金術",
+        "count": 5
+      },
+      {
+        "text": "冒險煉成",
+        "count": 4
+      },
+      {
+        "text": "煉金試煉",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "relic",
+    "lang": "zh",
+    "count": 31,
+    "longest": [
+      {
+        "text": "同元素觸媒集滿三件，放置該元素時倍率 +4。",
+        "count": 17
+      },
+      {
+        "text": "放置水元素時，倍率 +2。",
+        "count": 8
+      },
+      {
+        "text": "潮汐瓶",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "tutorial-2",
+    "lang": "zh",
+    "count": 31,
+    "longest": [
+      {
+        "text": "把金色方塊放進兩列共用的缺口，一手消兩條。",
+        "count": 19
+      },
+      {
+        "text": "入門教學 2 / 3",
+        "count": 4
+      },
+      {
+        "text": "雙重煉成",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "tutorial-3",
+    "lang": "zh",
+    "count": 31,
+    "longest": [
+      {
+        "text": "把木元素接上最後三格，趁連擊還在，再消一次。",
+        "count": 19
+      },
+      {
+        "text": "入門教學 3 / 3",
+        "count": 4
+      },
+      {
+        "text": "接上連擊",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "welcome",
+    "lang": "zh",
+    "count": 31,
+    "longest": [
+      {
+        "text": "方塊煉金術",
+        "count": 5
+      },
+      {
+        "text": "冒險煉成",
+        "count": 4
+      },
+      {
+        "text": "煉金試煉",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "loginInfo",
+    "lang": "zh",
+    "count": 30,
+    "longest": [
+      {
+        "text": "連續登入七天完成一輪，第七天可領 15 星砂。",
+        "count": 17
+      },
+      {
+        "text": "連續登入 1 天 · 今日星砂 +1",
+        "count": 9
+      },
+      {
+        "text": "登入寶石",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "resultInfo",
+    "lang": "zh",
+    "count": 30,
+    "longest": [
+      {
+        "text": "煉金師熟練度 · Lv. 1",
+        "count": 7
+      },
+      {
+        "text": "見習煉金師",
+        "count": 5
+      },
+      {
+        "text": "煉成紀錄",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "festival-shop",
+    "lang": "zh",
+    "count": 28,
+    "longest": [
+      {
+        "text": "春櫻煉金祭",
+        "count": 5
+      },
+      {
+        "text": "花冠頭像框",
+        "count": 5
+      },
+      {
+        "text": "櫻花琉璃",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "tasks",
+    "lang": "zh",
+    "count": 28,
+    "longest": [
+      {
+        "text": "以火爐匠或每日挑戰抵達第 2 層",
+        "count": 13
+      },
+      {
+        "text": "累計消除 17 條線",
+        "count": 6
+      },
+      {
+        "text": "單手獲得 1,000 分",
+        "count": 5
+      }
+    ]
+  },
+  {
+    "id": "tutorial-1",
+    "lang": "zh",
+    "count": 27,
+    "longest": [
+      {
+        "text": "把水元素拖到發光的缺口，填滿整列。",
+        "count": 15
+      },
+      {
+        "text": "入門教學 1 / 3",
+        "count": 4
+      },
+      {
+        "text": "填滿一列",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "endless",
+    "lang": "zh",
+    "count": 26,
+    "longest": [
+      {
+        "text": "煉成紀錄",
+        "count": 4
+      },
+      {
+        "text": "煉成結束",
+        "count": 4
+      },
+      {
+        "text": "最高一手",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "lost",
+    "lang": "zh",
+    "count": 26,
+    "longest": [
+      {
+        "text": "煉成紀錄",
+        "count": 4
+      },
+      {
+        "text": "煉成結束",
+        "count": 4
+      },
+      {
+        "text": "最高一手",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "won",
+    "lang": "zh",
+    "count": 26,
+    "longest": [
+      {
+        "text": "完成大煉成",
+        "count": 5
+      },
+      {
+        "text": "再 2 經驗升 Lv.3",
+        "count": 5
+      },
+      {
+        "text": "煉成紀錄",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "shop",
+    "lang": "zh",
+    "count": 25,
+    "longest": [
+      {
+        "text": "巡迴商店",
+        "count": 4
+      },
+      {
+        "text": "加入方塊",
+        "count": 4
+      },
+      {
+        "text": "刪除方塊",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "masterInfo",
+    "lang": "zh",
+    "count": 22,
+    "longest": [
+      {
+        "text": "煉金師熟練度 · Lv. 1",
+        "count": 7
+      },
+      {
+        "text": "煉金師熟練度",
+        "count": 6
+      },
+      {
+        "text": "見習煉金師",
+        "count": 5
+      }
+    ]
+  },
+  {
+    "id": "trial-result",
+    "lang": "zh",
+    "count": 22,
+    "longest": [
+      {
+        "text": "交叉星橋 · 30 星",
+        "count": 5
+      },
+      {
+        "text": "交叉星橋 · 1",
+        "count": 4
+      },
+      {
+        "text": "試煉達成",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "forecast",
+    "lang": "zh",
+    "count": 21,
+    "longest": [
+      {
+        "text": "未清線的第四、八、十二手等會長出兩顆石格。",
+        "count": 18
+      },
+      {
+        "text": "化石林",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "inspectGift",
+    "lang": "zh",
+    "count": 20,
+    "longest": [
+      {
+        "text": "每持有 10 金幣，增加 1 倍率，上限 +3。",
+        "count": 11
+      },
+      {
+        "text": "收下觸媒",
+        "count": 4
+      },
+      {
+        "text": "吝嗇鬼",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "claim",
+    "lang": "zh",
+    "count": 19,
+    "longest": [
+      {
+        "text": "月潮鯨歌",
+        "count": 4
+      },
+      {
+        "text": "潮汐水晶",
+        "count": 4
+      },
+      {
+        "text": "已領取",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "stopInfo",
+    "lang": "zh",
+    "count": 19,
+    "longest": [
+      {
+        "text": "旅途中的交換與賭注，也可收下路費離開。",
+        "count": 17
+      },
+      {
+        "text": "奇遇",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "trial-fail",
+    "lang": "zh",
+    "count": 19,
+    "longest": [
+      {
+        "text": "交叉星橋 · 30 星",
+        "count": 5
+      },
+      {
+        "text": "交叉星橋 · 5",
+        "count": 4
+      },
+      {
+        "text": "再試一次",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "road",
+    "lang": "zh",
+    "count": 18,
+    "longest": [
+      {
+        "text": "月潮鯨歌",
+        "count": 4
+      },
+      {
+        "text": "潮汐水晶",
+        "count": 4
+      },
+      {
+        "text": "星路",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "zenSummary",
+    "lang": "zh",
+    "count": 18,
+    "longest": [
+      {
+        "text": "本次煉成",
+        "count": 4
+      },
+      {
+        "text": "最高連擊",
+        "count": 4
+      },
+      {
+        "text": "累計消除",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "choose",
+    "lang": "zh",
+    "count": 17,
+    "longest": [
+      {
+        "text": "選擇煉金師",
+        "count": 5
+      },
+      {
+        "text": "見習煉金師",
+        "count": 5
+      },
+      {
+        "text": "進入煉金鍋",
+        "count": 5
+      }
+    ]
+  },
+  {
+    "id": "codexInfo",
+    "lang": "zh",
+    "count": 17,
+    "longest": [
+      {
+        "text": "均衡方塊袋，攜帶一把碎石錘。",
+        "count": 12
+      },
+      {
+        "text": "見習煉金師",
+        "count": 5
+      }
+    ]
+  },
+  {
+    "id": "hint",
+    "lang": "zh",
+    "count": 17,
+    "longest": [
+      {
+        "text": "將方塊放入發光位置",
+        "count": 9
+      },
+      {
+        "text": "交叉星橋 · 1",
+        "count": 4
+      },
+      {
+        "text": "清空棋盤",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "letter",
+    "lang": "zh",
+    "count": 17,
+    "longest": [
+      {
+        "text": "見習煉金師",
+        "count": 5
+      },
+      {
+        "text": "冒險煉成",
+        "count": 4
+      },
+      {
+        "text": "接受挑戰",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "opponents",
+    "lang": "zh",
+    "count": 17,
+    "longest": [
+      {
+        "text": "從結算畫面發出第一封挑戰書。",
+        "count": 13
+      },
+      {
+        "text": "對手紀錄",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "camp",
+    "lang": "zh",
+    "count": 16,
+    "longest": [
+      {
+        "text": "休息營火",
+        "count": 4
+      },
+      {
+        "text": "刻上附魔",
+        "count": 4
+      },
+      {
+        "text": "刪除方塊",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "event",
+    "lang": "zh",
+    "count": 16,
+    "longest": [
+      {
+        "text": "沉船藥箱",
+        "count": 4
+      },
+      {
+        "text": "接受交換",
+        "count": 4
+      },
+      {
+        "text": "藥劑 +1 · 鉛塊 +1",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "potion",
+    "lang": "zh",
+    "count": 16,
+    "longest": [
+      {
+        "text": "點擊棋盤上一格將它移除。",
+        "count": 11
+      },
+      {
+        "text": "碎石錘",
+        "count": 3
+      },
+      {
+        "text": "使用",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "share",
+    "lang": "zh",
+    "count": 16,
+    "longest": [
+      {
+        "text": "長按圖卡儲存",
+        "count": 6
+      },
+      {
+        "text": "複製成績文字",
+        "count": 6
+      },
+      {
+        "text": "分享成績",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "install-iPhone",
+    "lang": "zh",
+    "count": 15,
+    "longest": [
+      {
+        "text": "加入主畫面",
+        "count": 5
+      },
+      {
+        "text": "加入主畫面",
+        "count": 5
+      },
+      {
+        "text": "知道了",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "outcome",
+    "lang": "zh",
+    "count": 15,
+    "longest": [
+      {
+        "text": "已收下路費",
+        "count": 5
+      },
+      {
+        "text": "沉船藥箱",
+        "count": 4
+      },
+      {
+        "text": "返回航圖",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "daily",
+    "lang": "zh",
+    "count": 14,
+    "longest": [
+      {
+        "text": "煉金航圖",
+        "count": 4
+      },
+      {
+        "text": "螢石谷",
+        "count": 3
+      },
+      {
+        "text": "菁英鍋",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "festival-overview",
+    "lang": "zh",
+    "count": 14,
+    "longest": [
+      {
+        "text": "春櫻煉金祭",
+        "count": 5
+      },
+      {
+        "text": "祭典里程碑",
+        "count": 5
+      },
+      {
+        "text": "今日委託",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "install-Android",
+    "lang": "zh",
+    "count": 14,
+    "longest": [
+      {
+        "text": "加入主畫面",
+        "count": 5
+      },
+      {
+        "text": "加入主畫面",
+        "count": 5
+      },
+      {
+        "text": "安裝",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "looks-0",
+    "lang": "zh",
+    "count": 14,
+    "longest": [
+      {
+        "text": "切角玻璃",
+        "count": 4
+      },
+      {
+        "text": "使用中",
+        "count": 3
+      },
+      {
+        "text": "使用中",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "looks-1",
+    "lang": "zh",
+    "count": 14,
+    "longest": [
+      {
+        "text": "月夜工坊",
+        "count": 4
+      },
+      {
+        "text": "使用中",
+        "count": 3
+      },
+      {
+        "text": "使用中",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "looks-3",
+    "lang": "zh",
+    "count": 14,
+    "longest": [
+      {
+        "text": "頭像框",
+        "count": 3
+      },
+      {
+        "text": "黃銅環",
+        "count": 3
+      },
+      {
+        "text": "使用中",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "route",
+    "lang": "zh",
+    "count": 14,
+    "longest": [
+      {
+        "text": "煉金航圖",
+        "count": 4
+      },
+      {
+        "text": "螢石谷",
+        "count": 3
+      },
+      {
+        "text": "化石林",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "trial-9",
+    "lang": "zh",
+    "count": 14,
+    "longest": [
+      {
+        "text": "純淨線與清除全部石格",
+        "count": 10
+      },
+      {
+        "text": "雙印天儀 · 1",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "challenge",
+    "lang": "zh",
+    "count": 13,
+    "longest": [
+      {
+        "text": "製作挑戰書",
+        "count": 5
+      },
+      {
+        "text": "發起挑戰",
+        "count": 4
+      },
+      {
+        "text": "挑戰暱稱",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "looks-2",
+    "lang": "zh",
+    "count": 13,
+    "longest": [
+      {
+        "text": "青銅鍋",
+        "count": 3
+      },
+      {
+        "text": "使用中",
+        "count": 3
+      },
+      {
+        "text": "使用中",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "elite",
+    "lang": "zh",
+    "count": 12,
+    "longest": [
+      {
+        "text": "進入煉金鍋",
+        "count": 5
+      },
+      {
+        "text": "關卡預告",
+        "count": 4
+      },
+      {
+        "text": "菁英鍋",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "missionInfo",
+    "lang": "zh",
+    "count": 12,
+    "longest": [
+      {
+        "text": "累計消除 17 條線 · 0 / 17",
+        "count": 6
+      },
+      {
+        "text": "每日任務",
+        "count": 4
+      },
+      {
+        "text": "領取",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "boss",
+    "lang": "zh",
+    "count": 11,
+    "longest": [
+      {
+        "text": "進入煉金鍋",
+        "count": 5
+      },
+      {
+        "text": "關卡預告",
+        "count": 4
+      },
+      {
+        "text": "迷霧",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "duel-history",
+    "lang": "zh",
+    "count": 10,
+    "longest": [
+      {
+        "text": "對手紀錄",
+        "count": 4
+      },
+      {
+        "text": "已收到",
+        "count": 3
+      },
+      {
+        "text": "平手",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "clear",
+    "lang": "zh",
+    "count": 9,
+    "longest": [
+      {
+        "text": "煉成成功",
+        "count": 4
+      },
+      {
+        "text": "逛商店",
+        "count": 3
+      },
+      {
+        "text": "過關",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "festival-atlas",
+    "lang": "zh",
+    "count": 9,
+    "longest": [
+      {
+        "text": "春櫻煉金祭",
+        "count": 5
+      },
+      {
+        "text": "花信星圖",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "chapter-1",
+    "lang": "zh",
+    "count": 8,
+    "longest": [
+      {
+        "text": "試煉星圖",
+        "count": 4
+      },
+      {
+        "text": "交叉星橋",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "chapter-2",
+    "lang": "zh",
+    "count": 8,
+    "longest": [
+      {
+        "text": "試煉星圖",
+        "count": 4
+      },
+      {
+        "text": "純色泉眼",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "chapter-3",
+    "lang": "zh",
+    "count": 8,
+    "longest": [
+      {
+        "text": "試煉星圖",
+        "count": 4
+      },
+      {
+        "text": "刻印花園",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "chapter-4",
+    "lang": "zh",
+    "count": 8,
+    "longest": [
+      {
+        "text": "試煉星圖",
+        "count": 4
+      },
+      {
+        "text": "化石礦脈",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "chapter-5",
+    "lang": "zh",
+    "count": 8,
+    "longest": [
+      {
+        "text": "試煉星圖",
+        "count": 4
+      },
+      {
+        "text": "鍋主之門",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "chapter-6",
+    "lang": "zh",
+    "count": 8,
+    "longest": [
+      {
+        "text": "試煉星圖",
+        "count": 4
+      },
+      {
+        "text": "共鳴星塔",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "chapter-7",
+    "lang": "zh",
+    "count": 8,
+    "longest": [
+      {
+        "text": "試煉星圖",
+        "count": 4
+      },
+      {
+        "text": "墜星瀑布",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "chapter-8",
+    "lang": "zh",
+    "count": 8,
+    "longest": [
+      {
+        "text": "試煉星圖",
+        "count": 4
+      },
+      {
+        "text": "九宮天穹",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "chapter-9",
+    "lang": "zh",
+    "count": 8,
+    "longest": [
+      {
+        "text": "試煉星圖",
+        "count": 4
+      },
+      {
+        "text": "雙印天儀",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "festival-trial",
+    "lang": "zh",
+    "count": 8,
+    "longest": [
+      {
+        "text": "花信星圖 · 1",
+        "count": 4
+      },
+      {
+        "text": "清空棋盤",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "trial-1",
+    "lang": "zh",
+    "count": 8,
+    "longest": [
+      {
+        "text": "交叉星橋 · 1",
+        "count": 4
+      },
+      {
+        "text": "清空棋盤",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "trial-3",
+    "lang": "zh",
+    "count": 8,
+    "longest": [
+      {
+        "text": "刻印花園 · 1",
+        "count": 4
+      },
+      {
+        "text": "清空棋盤",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "trial-4",
+    "lang": "zh",
+    "count": 8,
+    "longest": [
+      {
+        "text": "化石礦脈 · 1",
+        "count": 4
+      },
+      {
+        "text": "清除石格",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "trial-5",
+    "lang": "zh",
+    "count": 8,
+    "longest": [
+      {
+        "text": "鍋主之門 · 1",
+        "count": 4
+      },
+      {
+        "text": "一手清線",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "trial-6",
+    "lang": "zh",
+    "count": 8,
+    "longest": [
+      {
+        "text": "共鳴星塔 · 1",
+        "count": 4
+      },
+      {
+        "text": "累計得分",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "trial-7",
+    "lang": "zh",
+    "count": 8,
+    "longest": [
+      {
+        "text": "墜星瀑布 · 1",
+        "count": 4
+      },
+      {
+        "text": "重力消線",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "trial-8",
+    "lang": "zh",
+    "count": 8,
+    "longest": [
+      {
+        "text": "九宮天穹 · 1",
+        "count": 4
+      },
+      {
+        "text": "累計得分",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "zen",
+    "lang": "zh",
+    "count": 8,
+    "longest": [
+      {
+        "text": "月夜慢煉",
+        "count": 4
+      },
+      {
+        "text": "結束慢煉",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "trial-2",
+    "lang": "zh",
+    "count": 7,
+    "longest": [
+      {
+        "text": "純色泉眼 · 1",
+        "count": 4
+      },
+      {
+        "text": "純淨線",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "awardInfo",
+    "lang": "zh",
+    "count": 6,
+    "longest": [
+      {
+        "text": "放置方塊 · 0 / 1",
+        "count": 4
+      },
+      {
+        "text": "初燃",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "campCut",
+    "lang": "zh",
+    "count": 6,
+    "longest": [
+      {
+        "text": "刪除兩個方塊",
+        "count": 6
+      }
+    ]
+  },
+  {
+    "id": "elite-play",
+    "lang": "zh",
+    "count": 6,
+    "longest": [
+      {
+        "text": "菁英鍋",
+        "count": 3
+      },
+      {
+        "text": "螢石谷",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "titles",
+    "lang": "zh",
+    "count": 6,
+    "longest": [
+      {
+        "text": "星路 · 第 10 階",
+        "count": 4
+      },
+      {
+        "text": "稱號",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "boss-play",
+    "lang": "zh",
+    "count": 5,
+    "longest": [
+      {
+        "text": "螢石谷",
+        "count": 3
+      },
+      {
+        "text": "迷霧",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "codex-3",
+    "lang": "zh",
+    "count": 5,
+    "longest": [
+      {
+        "text": "煉金師",
+        "count": 3
+      },
+      {
+        "text": "圖鑑",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "duel-play",
+    "lang": "zh",
+    "count": 5,
+    "longest": [
+      {
+        "text": "螢石谷",
+        "count": 3
+      },
+      {
+        "text": "小鍋",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "festival-ended",
+    "lang": "zh",
+    "count": 5,
+    "longest": [
+      {
+        "text": "春櫻煉金祭",
+        "count": 5
+      }
+    ]
+  },
+  {
+    "id": "large",
+    "lang": "zh",
+    "count": 5,
+    "longest": [
+      {
+        "text": "螢石谷",
+        "count": 3
+      },
+      {
+        "text": "大鍋",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "pause",
+    "lang": "zh",
+    "count": 5,
+    "longest": [
+      {
+        "text": "煉成已暫停",
+        "count": 5
+      }
+    ]
+  },
+  {
+    "id": "small",
+    "lang": "zh",
+    "count": 5,
+    "longest": [
+      {
+        "text": "螢石谷",
+        "count": 3
+      },
+      {
+        "text": "小鍋",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "codex-0",
+    "lang": "zh",
+    "count": 4,
+    "longest": [
+      {
+        "text": "圖鑑",
+        "count": 2
+      },
+      {
+        "text": "觸媒",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "codex-1",
+    "lang": "zh",
+    "count": 4,
+    "longest": [
+      {
+        "text": "圖鑑",
+        "count": 2
+      },
+      {
+        "text": "附魔",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "codex-2",
+    "lang": "zh",
+    "count": 4,
+    "longest": [
+      {
+        "text": "圖鑑",
+        "count": 2
+      },
+      {
+        "text": "鍋主",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "bag",
+    "lang": "zh",
+    "count": 3,
+    "longest": [
+      {
+        "text": "方塊袋",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "about",
+    "lang": "zh",
+    "count": 2,
+    "longest": [
+      {
+        "text": "關於",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "awards",
+    "lang": "zh",
+    "count": 2,
+    "longest": [
+      {
+        "text": "成就",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "departure",
+    "lang": "zh",
+    "count": 2,
+    "longest": [
+      {
+        "text": "出發！",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "workshop",
+    "lang": "zh",
+    "count": 0,
+    "longest": []
+  }
+]

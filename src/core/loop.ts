@@ -40,8 +40,9 @@ export function nextGoals(s: Save, hero: number, trialChapter?: number): Goal[] 
     if (value < target) goals.push({ kind: 'mission', id, value, target })
   })
   achievementRules.forEach(([stat, target], id) => {
-    if (!p.achievements.includes(id) && p.stats[stat] < target)
-      goals.push({ kind: 'achievement', id, value: p.stats[stat], target })
+    const value = stat === 'recipes' ? p.recipes.length : p.stats[stat]
+    if (!p.achievements.includes(id) && value < target)
+      goals.push({ kind: 'achievement', id, value, target })
   })
   for (let id = 0; id < s.modes.stars.length / 10; id++) {
     const value = s.modes.stars.slice(id * 10, id * 10 + 10).reduce((sum, n) => sum + n, 0)

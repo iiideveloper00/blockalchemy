@@ -11,6 +11,7 @@ import { frameArt } from '../render/regalia'
 import { icon } from '../render/icons'
 import { bar, btn, fmt, lng, tr, txt } from './common'
 import { esc, emblem } from './controls'
+import { sageResults } from './fusion'
 import './challenge.css'
 
 export type Letter = { token: string; data: Challenge } | { error: LinkError['reason'] | 'invalidReplay' }
@@ -55,7 +56,7 @@ export function duelView(c: Challenge, r: Run, s: Save, trial: boolean) {
   return bar(tr('duelResult'), trial ? 'trials' : 'finish') + '<main class="duel-results scroll"><div class="duel-verdict">' +
     badge(outcome) + '<h1>' + tr(outcome) + '</h1></div><section class="duel-pair">' +
     side(tr('myScore'), r.total, s.profile.sky.frame) + icon('duel', 26) + side(c.name, c.total, c.frame) +
-    '</section><h2>' + icon('stats', 17) + tr('roundDuel') + '</h2><ol class="duel-bars">' + bars +
+    '</section>' + sageResults(r) + '<h2>' + icon('stats', 17) + tr('roundDuel') + '</h2><ol class="duel-bars">' + bars +
     '</ol></main><footer>' + btn('challenge', icon('duel') + tr('rematch'), 'primary') +
     (trial ? btn('trialReset', icon('rotate') + tr('retryTrial')) : '') +
     (!trial && r.phase === 'won' ? btn('endless', icon('infinity') + tr('endless')) : '') +

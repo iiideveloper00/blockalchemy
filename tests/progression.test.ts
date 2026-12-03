@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { dayKey, type Tile } from '../src/core/model'
 import { mutations, weekly, seasonDate } from '../src/core/calendar'
-import { encode, fresh, sync } from '../src/core/profile'
+import { encode, fresh, SAVE_VERSION, sync } from '../src/core/profile'
 import { SaveJournal, saveKey } from '../src/core/storage'
 import { chooseNode, comboLimit, draw, evaluate, newRun, resolveRound, startRound } from '../src/core/game'
 import {
@@ -119,7 +119,7 @@ describe('star almanac', () => {
     )
     const loaded = journal.load()
     expect(journal.issue).toBeUndefined()
-    expect(loaded.version).toBe(8)
+    expect(loaded.version).toBe(SAVE_VERSION)
     expect(loaded.modes).toStrictEqual(s.modes)
     expect(loaded.run).toStrictEqual(r)
     expect(loaded.undoProfile?.sky).toEqual(s.profile.sky)

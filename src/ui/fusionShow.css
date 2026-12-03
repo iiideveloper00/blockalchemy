@@ -1,0 +1,98 @@
+.shelf-tabs:has([data-n="5"].active) [data-n="5"] { min-width: 74px; white-space: nowrap; }
+.recipe-grid .recipe-tile {
+  min-width: 0;
+  min-height: 58px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #6d665f;
+  border-radius: 9px;
+  background: #252338;
+  color: #b7abc2;
+}
+.recipe-grid .discovered {
+  color: #ffdf9c;
+  border-color: #bc975c;
+  background: linear-gradient(140deg, #3d2b44, #282239);
+}
+.recipe-parts { display: flex; gap: 3px; align-items: center; justify-content: center; font-size: .75rem; }
+.recipe-part {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--rim, #6f6a71);
+  border-radius: 5px;
+}
+.recipe-part i { width: 7px; height: 7px; border-radius: 50%; background: var(--recipe-element); }
+.recipe-arrow { display: grid; place-items: center; transform: rotate(90deg); }
+.recipe-unknown {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 38px;
+  clip-path: polygon(50% 0, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+  background: #141625;
+  color: #b5a9c5;
+}
+.recipe-lock { position: absolute; inset: 1px 1px auto auto; }
+.fusion-scene {
+  border: 0;
+  border-radius: 28px;
+  padding: 0;
+  overflow: hidden;
+  color: #fff0bf;
+  background: radial-gradient(ellipse at 50% 55%, #654154, #271e38 57%, #17172a);
+  box-shadow: 0 0 52px #ddad6266, inset 0 0 0 1px #e4b6718c;
+}
+.fusion-scene::backdrop { background: #101322d9; }
+.fusion-stage {
+  position: relative;
+  display: block;
+  width: min(320px, 88vw);
+  height: min(320px, 79vh);
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.fusion-stage > span { position: absolute; display: grid; place-items: center; }
+.fusion-material { top: 22%; left: calc(50% - 32px); animation: fusion-in .53s ease-in both; }
+.fusion-material.a { --from: -88px; --spin: -32deg; }
+.fusion-material.b { --from: 88px; --spin: 32deg; }
+.fusion-pot { left: calc(50% - 53px); top: 48%; color: #eec595; filter: drop-shadow(0 0 18px #d5925a); }
+.fusion-flash {
+  inset: 22% 15%;
+  background: radial-gradient(ellipse, #fff7ca 0%, #ffca6780 42%, transparent 67%);
+  animation: fusion-flash .36s .38s both;
+}
+.fusion-sage { left: calc(50% - 55px); top: 20%; animation: fusion-up .64s .52s both; }
+.fusion-sparks { left: 50%; top: 51%; }
+.fusion-sparks i {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: #ffd484;
+  box-shadow: 0 0 7px #fc9;
+  animation: fusion-spark .63s .48s both;
+}
+.fusion-caption { width: 100%; bottom: 6%; gap: 5px; animation: fusion-up .26s .79s both; }
+.fusion-caption small {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  border: 1px solid #e3ae62;
+  border-radius: 20px;
+  padding: 2px 9px;
+}
+.fusion-familiar { width: 65px; right: 7%; top: 55%; }
+.fusion-familiar svg { width: 100%; height: auto; }
+.fusion-scene.still .fusion-stage * { animation: none; }
+.fusion-scene.still :is(.fusion-material, .fusion-sparks, .fusion-flash) { display: none; }
+@keyframes fusion-in { from { transform: translateX(var(--from)) rotate(var(--spin)); } 90% { opacity: 1; } to { transform: translateY(98px) scale(.36); opacity: 0; } }
+@keyframes fusion-flash { 0%, 100% { opacity: 0; } 45% { opacity: 1; } }
+@keyframes fusion-up { from { transform: translateY(52px) scale(.65); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fusion-spark { from { transform: scale(.3); opacity: 0; } 20% { opacity: 1; } to { transform: translate(var(--x), var(--y)) rotate(60deg); opacity: 0; } }

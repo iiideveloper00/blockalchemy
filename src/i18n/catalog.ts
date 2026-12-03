@@ -280,6 +280,20 @@ relicText.push(
     'Gain a blast pack at stage start if space allows. Clears remove all stones. A scoring clear gains 18 power per stone, up to 48.',
   ],
 )
+relicText.push(
+  ['不滅爐心', 'Undying Hearth', '放置火方塊＋27 藥力。火格過半即為火純淨線，每條火純淨線＋8 倍率。', 'Fire placements add 27 power. A fire majority counts as pure fire. Gain 8 multiplier per pure fire line.'],
+  ['潮汐之心', 'Heart of the Tide', '放置水方塊＋4.5 倍率。若接續其他元素，再乘 1.3。', 'Water placements add 4.5 multiplier. After another element, multiply by 1.3.'],
+  ['世界樹', 'World Tree', '每個計分木格＋5 藥力，每留一手再＋2，最多計 8 手。', 'Scored wood adds 5 power plus 2 per move on the board, up to 8 moves.'],
+  ['點金石', 'Philosopher’s Stone', '計分金格＋8 藥力。放置金方塊清線＋5 金幣，每關最多 15。每持有 10 金幣，倍數增加 0.1，最高乘 1.4。', 'Scored metal adds 8 power. Clear with metal to earn 5 coins, up to 15 per stage. Multiply by 1.1–1.4 at 10–40 coins.'],
+  ['十字星盤', 'Cross Astrolabe', '每條計分線＋2.75 倍率。同時消除橫列與直行時乘 2。', 'Gain 2.75 multiplier per scored line. Multiply by 2 on a row and column clear.'],
+  ['三相共鳴', 'Trifold Resonance', '同時消除 2 條計分線乘 2.6，3 條以上乘 3.5。', 'Multiply by 2.6 on exactly two scored lines, or 3.5 on three or more.'],
+  ['永恆節拍', 'Eternal Tempo', '每關前 5 手保護連擊。清線時每連擊＋10 藥力，最多計 11 連擊。', 'Protect the combo for the first 5 moves. On clears, gain 10 power per combo, up to 11.'],
+  ['微光群星', 'Glimmering Stars', '放置 1–2 格方塊＋55 藥力，若計分消除再＋8 倍率。', 'Place a 1–2 cell piece for 55 power. A scored clear also adds 8 multiplier.'],
+  ['巨人之錘', 'Giant’s Hammer', '放置 4 格方塊＋30 藥力，5 格以上＋45，且計分消除時＋7 倍率。', 'Place a 4-cell piece for 30 power or a larger piece for 45. Scored clears with 5+ cells add 7 multiplier.'],
+  ['點石成金', 'Stone to Gold', '每個計分石格＋25 藥力及 3 金幣。判定純淨線時略過石格。', 'Scored stone adds 25 power and 3 coins. Ignore stones when testing purity.'],
+  ['創世', 'Genesis', '消除至少 4 條計分線乘 6。清空棋盤再乘 8，並獲得 9 金幣。', 'Multiply by 6 on 4+ scored lines. An empty board also multiplies by 8 and grants 9 coins.'],
+  ['無盡迴響', 'Endless Echo', '3 連擊乘 1.5，此後每多一連擊再乘 1.1（最多 40 次）。偶數連擊另乘 1.85。', 'Multiply by 1.5 at combo 3, then by 1.1 per extra combo, up to 40 times. Even combos also multiply by 1.85.'],
+)
 export const enchantText: Entry[] = [
   ['金箔', 'Gold Foil', '每個被消除的格子獲得 1 金幣。', 'Earn a coin for each removed cell.'],
   [

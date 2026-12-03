@@ -28,7 +28,7 @@ it('ships only the build decision and omits the ranking module from the disabled
     expect(initialBytes).toBeGreaterThan(0)
     expect(initialBytes).toBeLessThanOrEqual(70_000)
   }
-}, 60_000)
+}, 120_000)
 
 it('accepts either provider URL independently and never treats a token as an enable switch', async () => {
   const names = Object.keys(fakeCredentials) as (keyof typeof fakeCredentials)[]

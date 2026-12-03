@@ -1,6 +1,8 @@
 import { enchants, hash, pick, shuffle, type NodeKind, type Run, type Route } from './model'
 import { grant, slots } from './shop'
-import { has, relics } from './relics'
+import { relics } from './relics'
+import { firstSage, pruneBrewing, reserved } from './fusion'
+import { equipRelic } from './relicSeats'
 
 const stops = ['chest', 'shop', 'event', 'camp'] as const
 export const ordinary = (kind?: NodeKind) => kind === 'small' || kind === 'large'
@@ -25,15 +27,16 @@ export const nodeKind = (r: Run) => r.route.rows[r.route.path.length - 1]?.[r.ro
 export function giftOptions(r: Run, minimum: number) {
   return shuffle(
     r,
-    r.pool.filter((id) => !has(r, id) && relics[id].rarity >= minimum),
+    r.pool.filter((id) => !reserved(r, id) && relics[id].rarity >= minimum),
   ).slice(0, 3)
 }
 export function equipGift(r: Run, id: number, replace?: number) {
-  if (has(r, id)) return false
+  if (id >= firstSage || reserved(r, id)) return false
   if (r.relics.length >= slots(r)) {
     if (replace === undefined || !r.relics[replace]) return false
     r.relics.splice(replace, 1, grant(id))
-  } else r.relics.push(grant(id))
+  } else equipRelic(r, grant(id))
+  pruneBrewing(r)
   if (!r.owned.includes(id)) r.owned.push(id)
   return true
 }

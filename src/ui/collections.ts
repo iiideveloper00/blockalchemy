@@ -13,6 +13,7 @@ import { bar, btn, fmt, lng, set, tr, txt, type Screen } from './views'
 import { control, labelled, rarityName, rim } from './illustrations'
 import { furnishings } from '../core/workshop'
 import { workshopWords } from '../i18n/workshop'
+import { fw } from './fusion'
 
 type WorkshopGrid = Pick<typeof import('./workshopEditor'), 'collectionTiles'>
 
@@ -37,6 +38,7 @@ const statIcons = [
   'leaf',
   'fire',
   'fire',
+  'pot',
 ]
 export function awardArt(i: number) {
   const [key] = achievementRules[i]
@@ -78,13 +80,14 @@ const missionArt = (i: number) =>
     74,
   )
 export const pageSize = 12
-export function walls(screen: Screen, s: Save, tab: number, page: number, workshop?: WorkshopGrid) {
+export function walls(screen: Screen, s: Save, tab: number, page: number, workshop?: WorkshopGrid, book?: { count: number; status: string; cells: string }) {
   const p = s.profile,
     codex = screen === 'codex',
     awards = screen === 'awards',
     tasks = screen === 'tasks'
   const furniture = codex && tab === 4 && workshop
-  const count = codex ? furniture ? furnishings.length : shelves[tab].length : awards ? achievementRules.length + mutations.length : 3
+  const count = codex ? book ? book.count : furniture ? furnishings.length : codexTotals[tab] :
+    awards ? achievementRules.length + mutations.length : 3
   const pages = Math.ceil(count / pageSize)
   const wallet = labelled(icon('gemdust') + ' ' + fmt(p.sand), tr('sand') + ' ' + p.sand, 'counter')
   let header = '',
@@ -93,12 +96,12 @@ export function walls(screen: Screen, s: Save, tab: number, page: number, worksh
     const total = Math.floor((100 * p.seen.flat().length) / codexTotals.reduce((a, b) => a + b, 0))
     header =
       '<div class="shelf-tabs">' +
-      (['relic', 'enchant', 'boss', 'hero', 'workshop'] as const)
+      (['relic', 'enchant', 'boss', 'hero', 'workshop', 'recipes'] as const)
         .map((k, i) => {
-          const title = k === 'workshop' ? workshopWords.collection[lng] : tr(k)
+          const title = k === 'recipes' ? fw('book') : k === 'workshop' ? workshopWords.collection[lng] : tr(k)
           return control(
             'tab',
-            icon(['gem', 'wand', 'citadel', 'flask', 'hammer'][i], 21) + (i === tab ? '<b>' + title + '</b>' : ''),
+            icon(['gem', 'wand', 'citadel', 'flask', 'hammer', 'pot'][i], 21) + (i === tab ? '<b>' + title + '</b>' : ''),
             title,
             'tab-key ' + (i === tab ? 'active' : ''),
             i,
@@ -107,8 +110,8 @@ export function walls(screen: Screen, s: Save, tab: number, page: number, worksh
         .join('') +
       '</div>' +
       '<div class="shelf-status">' +
-      labelled(icon('journal', 18) + ' ' + total + '%', tr('collection')) +
-      (furniture ? labelled(icon('hammer', 18) + ' ' + p.workshop.owned.length + ' / ' + count, tr('workshop')) : control(
+      (book ? '' : labelled(icon('journal', 18) + ' ' + total + '%', tr('collection'))) +
+      (book ? book.status : furniture ? labelled(icon('hammer', 18) + ' ' + p.workshop.owned.length + ' / ' + count, tr('workshop')) : control(
         'codexPrize',
         icon('award', 18) +
           ' ' +
@@ -131,7 +134,8 @@ export function walls(screen: Screen, s: Save, tab: number, page: number, worksh
     header =
       '<div class="shelf-status">' + labelled(icon('moon') + ' ' + p.daily.day, tr('tasks')) + '</div>'
   const goals = missionGoals(p.daily.day)
-  if (furniture) cells = workshop.collectionTiles(s, page * pageSize, pageSize)
+  if (book) cells = book.cells
+  else if (furniture) cells = workshop.collectionTiles(s, page * pageSize, pageSize)
   else for (let i = page * pageSize; i < Math.min(count, (page + 1) * pageSize); i++) {
     const stamp = awards ? mutations[i - achievementRules.length] : undefined
     const known = codex
@@ -182,7 +186,7 @@ export function walls(screen: Screen, s: Save, tab: number, page: number, worksh
     '<main class="cabinet">' +
     header +
     '<div class="specimen-wall ' +
-    (count === 3 ? 'triptych' : '') +
+    (book ? 'recipe-grid' : count === 3 ? 'triptych' : '') +
     '">' +
     cells +
     '</div></main>' +
@@ -225,7 +229,7 @@ export function wallDetail(screen: Screen, s: Save, tab: number, i: number) {
       body:
         set('stats', achievementStatKeys.indexOf(k)) +
         ' · ' +
-        fmt(Math.min(goal, p.stats[k])) +
+        fmt(Math.min(goal, k === 'recipes' ? p.recipes.length : p.stats[k])) +
         ' / ' +
         fmt(goal) +
         (bonus < 0 ? '' : ' · ' + txt(relicText[38 + bonus])),

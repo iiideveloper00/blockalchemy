@@ -13,6 +13,8 @@ import { portrait, restingMood, horizon, chainLabel, instrumentFormula } from '.
 import { waymark } from '../render/atlas'
 import { relicElement, setCounts } from '../core/relics'
 import { slots } from '../core/shop'
+import { relicAtSeat } from '../core/relicSeats'
+import { fusionLinks } from './fusion'
 import { masteryLevel, masteryThresholds, type Save } from '../core/profile'
 import { enchantText, heroText, potionText, relicText } from '../i18n/catalog'
 import { icon, tileSvg } from '../render/art'
@@ -94,14 +96,15 @@ export function game(s: Save, r: Run, step: number, targeting: string, lessonCou
   const p = s.profile,
     progress = Math.min(100, (100 * r.score) / r.target),
     isBlocked = !anyMove(r)
-  const relicButtons = Array.from({ length: slots(r) }, (_, i) => {
+  const relicButtons = Array.from({ length: slots(r) }, (_, seat) => {
+    const i = relicAtSeat(r, seat)
     const it = r.relics[i]
     const element = it ? relicElement(it.id) : -1
     return (
       '<button class="slot ' +
       (it ? 'filled' + rim(it.id) : '') +
       '" data-act="relic" data-n="' +
-      i +
+      (i < 0 ? r.relics.length : i) +
       '" ' +
       (it
         ? 'data-relic="' +
@@ -151,6 +154,7 @@ export function game(s: Save, r: Run, step: number, targeting: string, lessonCou
     tr('relic') +
     '">' +
     relicButtons +
+    (tutorial ? '' : fusionLinks(r)) +
     '</div><div class="slots potions" role="group" aria-label="' +
     tr('item') +
     '">' +

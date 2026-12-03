@@ -42,10 +42,13 @@ import { esc, iconControl, labelled } from './ui/controls'
 import { nodeX, nodeY, siteColor, trail } from './render/atlas'
 import './ui/pause.css'
 import { setCounts, themesByElement } from './core/relics'
+import { firstSage, fuse, paired, readyToFuse, recipes } from './core/fusion'
+import { fw as fusionWord, fusionOrigin } from './ui/fusion'
 import { chooseNode, nearestPlacement } from './core/game'
 import { camp, collect, nodeKind, ordinary } from './core/route'
 import {
   claim,
+  discoverRecipe,
   loginRewards,
   lastHighlight,
   missionGoals,
@@ -147,6 +150,8 @@ function stopFilm() {
 let lookFocus = 0, starFocus = 0, displayedSeason = 0, received = false
 let wallPage = 0
 let editor: typeof import('./ui/workshopEditor') | undefined
+let fusionShow: typeof import('./ui/fusionShow') | undefined
+let fusionHint: Screen | undefined
 let workshopDraft: number[] = []
 let workshopSlot = -1
 let workshopFit: ResizeObserver | undefined
@@ -181,7 +186,10 @@ function track() {
   if (r.phase === 'camp') seen(p, 1, enchants.indexOf(r.route.enchant))
   if (r.boss) seen(p, 2, bosses.indexOf(r.boss))
   seen(p, 3, alchemists.indexOf(r.hero))
-  for (const it of r.relics) seen(p, 0, it.id)
+  for (const it of r.relics) {
+    seen(p, 0, it.id)
+    if (it.id < firstSage && !p.equipped.includes(it.id)) p.equipped.push(it.id)
+  }
   for (const o of r.shop) {
     if (o.kind === 'relic') seen(p, 0, o.id)
     if (o.kind === 'enchant') seen(p, 1, o.id)
@@ -415,6 +423,19 @@ function drawUI() {
   let html = ''
   const opponent = r && opponentOf(r)
   const duel = opponent ? decodeChallenge(opponent) : undefined
+  if (fusionHint !== screen) fusionHint = undefined
+  if (r && ['route', 'reward', 'shop'].includes(screen)) {
+    const ready = recipes.some((_, i) => readyToFuse(r, i))
+    const hasPair = recipes.some((_, i) => paired(r, i))
+    if ((p.fusionTip === 0 && hasPair) || (p.fusionTip === 1 && ready)) {
+      fusionHint = screen
+      p.fusionTip = ready ? 2 : 1
+      if (save.undoProfile) save.undoProfile.fusionTip = p.fusionTip
+      persist()
+    }
+    if (!hasPair) fusionHint = undefined
+  }
+  const fusionGuide = fusionHint ? Math.max(0, p.workshop.familiar) : -1
   switch (screen) {
     case 'festival':
       html = festivalView.festivalPage(feast!,p,feastTab,Date.now())
@@ -460,12 +481,12 @@ function drawUI() {
       html = journey.gallery.choose(save, hero, heat)
       break
     case 'route':
-      html = journey.atlas(r!, mapFocus, routeGuide())
+      html = journey.atlas(r!, mapFocus, routeGuide(), fusionGuide)
       break
     case 'camp':
     case 'reward':
     case 'event':
-      html = journey.encounterScreen(r!)
+      html = journey.encounterScreen(r!, p.recipes, fusionGuide)
       break
     case 'intro':
       html = journey.gallery.intro(r!)
@@ -481,7 +502,7 @@ function drawUI() {
       )
       break
     case 'shop':
-      html = journey.gallery.shop(r!, !!save.undo && !r!.boss && r!.items.includes('sand'))
+      html = journey.gallery.shop(r!, !!save.undo && !r!.boss && r!.items.includes('sand'), p.recipes, fusionGuide)
       break
     case 'clear':
       html = journey.gallery.clearance(r!, save)
@@ -499,7 +520,8 @@ function drawUI() {
       html = preferences.stats(save)
       break
     default:
-      html = collection.walls(screen, save, tab, wallPage, editor)
+      html = collection.walls(screen, save, tab, wallPage, editor,
+        screen === 'codex' && tab === 5 ? fusionShow?.recipeBook(p) : undefined)
   }
   const focusedOption = screen === 'settings' && document.activeElement?.closest<HTMLButtonElement>('button.pref')?.dataset.act
   screenEl.innerHTML = html
@@ -821,6 +843,8 @@ function undo() {
   save.profile = save.undoProfile
   save.profile.settings = prefs
   save.profile.tips = current.tips
+  save.profile.equipped = current.equipped
+  save.profile.fusionTip = current.fusionTip
   save.profile.seals = current.seals
   save.profile.workshop.owned = current.workshop.owned
   if (r.endless) save.sandEarned -= Math.max(0, (r.paidStageDust ?? 0) - (old.paidStageDust ?? 0))
@@ -915,7 +939,8 @@ function relicInfo(i: number) {
     txt(journey.relicText[it.id]),
     journey.vista(journey.relicArt(it.id, 106), '#d5bb8c') +
       labelled(journey.relicRecipe(it.id), txt(journey.relicText[it.id], true)) +
-      journey.views.tag('gem', set('rarity', relics[it.id].rarity)) +
+      journey.views.tag('gem', it.id >= firstSage ? fusionWord('sage') : set('rarity', relics[it.id].rarity)) +
+      fusionOrigin(it.id) +
       (journey.relicTheme(it.id) ? journey.views.tag('star', journey.relicTheme(it.id)) : '') +
       '<p>' +
       txt(journey.relicText[it.id], true) +
@@ -956,7 +981,7 @@ function purchase(target?: number) {
   track()
   close()
   drawUI()
-  if (source) journey.animatePurchase(screenEl, source, o, r.relics.length - 1)
+  if (source) journey.animatePurchase(screenEl, source, o, r.relics.findIndex(it => it.id === o.id))
 }
 function offer(i: number) {
   shopIndex = i
@@ -1235,6 +1260,7 @@ export async function dispatch(a: string, n: number, earlyIntent?: number) {
     await prepareAction(a)
     if (a === 'decorateWorkshop' || (a === 'tab' && n === 4))
       editor ??= await import('./ui/workshopEditor')
+    if (a === 'fuse' || (a === 'tab' && n === 5)) fusionShow ??= await import('./ui/fusionShow')
     if (a === 'decorateWorkshop' || a === 'pickFamiliar' || a === 'petFamiliar' ||
       save.profile.workshop.familiar >= 0 && ['resume', 'new', 'daily', 'learn', 'zen', 'openTrial', 'acceptDuel'].includes(a))
       await loadCompanions().catch(() => {})
@@ -1795,6 +1821,12 @@ function action(a: string, n: number) {
       wallPage = n
       drawUI()
       break
+    case 'recipeInfo':
+      if (screen === 'codex' && tab === 5 && p.recipes.includes(n)) {
+        const detail = fusionShow!.recipeDetail(firstSage + n)
+        sheet(detail.title, detail.body, '', 'pot')
+      }
+      break
     case 'codexPrize':
       if (tab < 4) sheet(tr('progressInfo'), '<p>' + collection.prizeText(save, tab) + '</p>', '', 'award')
       break
@@ -2026,6 +2058,26 @@ function action(a: string, n: number) {
     }
     case 'relic':
       relicInfo(n)
+      break
+    case 'dismissFusionTip':
+      p.fusionTip = 2
+      if (save.undoProfile) save.undoProfile.fusionTip = 2
+      fusionHint = undefined
+      persist()
+      drawUI()
+      break
+    case 'fuse':
+      if (r && ['route', 'reward', 'shop'].includes(screen) && fuse(r, n)) {
+        recordRank(r, RankOp.Fuse, n)
+        invalidateUndo()
+        const fresh = discoverRecipe(save, n)
+        fusionHint = undefined
+        p.fusionTip = 2
+        synth.play('fusion')
+        track()
+        drawUI()
+        fusionShow!.showFusion(n, fresh, p.workshop.familiar, reduced())
+      }
       break
     case 'potion':
       itemInfo(n)

@@ -9,6 +9,7 @@ import { encounters, nodeText, regionNames } from '../i18n/atlas'
 import { atlasPaper, nodeX, nodeY, siteColor, trail } from '../render/atlas'
 import { iconControl, control } from './controls'
 import { labelled, relicRecipe } from './illustrations'
+import { fusionBadge, fusionStation } from './fusion'
 import { specimen } from '../render/specimens'
 import { icon, tileSvg } from '../render/art'
 import { bar, btn, floor, fmt, lng, set, tag, tr, txt } from './views'
@@ -30,7 +31,7 @@ function medallion(kind: NodeKind, size = 36) {
     '</span>'
   )
 }
-export function atlas(r: Run, focus: number, guide = false) {
+export function atlas(r: Run, focus: number, guide = false, fusionGuide = -1) {
   const route = r.route,
     depth = route.path.length,
     choices = route.rows[depth]
@@ -112,6 +113,7 @@ export function atlas(r: Run, focus: number, guide = false) {
     '<div><h2>' + txt(nodeText[selected]) + '</h2></div>' +
     iconControl('stopInfo', 'book', tr('details') + ' · ' + nodeBadges[selected][lng], 'pill', col) +
     '</section>' +
+    fusionStation(r, fusionGuide) +
     '<footer>' +
     (focus >= 0 && !ordinary(selected)
       ? btn('travel', tr('sail') + ' · ' + txt(nodeText[selected]) + icon('arrow'), 'primary', col)
@@ -132,7 +134,7 @@ function siteHeader(kind: NodeKind, title: string, art: string) {
     '</h1></section>'
   )
 }
-export function encounterScreen(r: Run) {
+export function encounterScreen(r: Run, discovered: number[] = [], fusionGuide = -1) {
   const kind = nodeKind(r)
   const top = bar(floor(r), 'home', tag('coin', fmt(r.gold)))
   if (r.phase === 'reward') {
@@ -156,7 +158,7 @@ export function encounterScreen(r: Run) {
               txt(relicText[id]) +
               '</b><em>' +
               labelled(relicRecipe(id), txt(relicText[id], true)) +
-              '</em>',
+              '</em>' + fusionBadge(r, id, discovered),
             'relic-card rarity-' + def.rarity,
             id,
           )
@@ -164,7 +166,7 @@ export function encounterScreen(r: Run) {
         .join('') +
       '</div><small class="cabinet-help">' +
       tr('pickRelic') +
-      '</small></div>' +
+      '</small>' + fusionStation(r, fusionGuide) + '</div>' +
       (!elite ? '<footer>' + btn('gift', icon('coin') + tr('takeCoins'), 'btn', -1) + '</footer>' : '')
     )
   }

@@ -132,6 +132,9 @@ export type Route = {
   enchant: Enchant
 }
 export type Run = {
+  brewed?: number
+  fusions?: number[]
+  relicSeats?: number[]
   fuse?: number
   blooms?: number
   blasts?: number

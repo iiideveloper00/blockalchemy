@@ -47,7 +47,7 @@ describe('workshop', () => {
     expect(w.owned).not.toContain(id)
     expect(equipFurnishing(w, slotFor(id), id)).toBe(false)
     if (kind === 'award') {
-      const [stat, target] = profile.achievementRules[goal]
+      const [stat, target] = profile.statAchievementRules[goal]
       p.stats[stat] = target
       s.run = newRun(1)
       profile.sync(s, day)
@@ -101,7 +101,7 @@ describe('workshop', () => {
     const raw = JSON.stringify({ ...s, version, profile: { ...s.profile, workshop: undefined },
       undoProfile: { ...s.undoProfile, workshop: undefined } })
     const upgraded = profile.decodeSave(raw, day)
-    expect(upgraded.version).toBe(8)
+    expect(upgraded.version).toBe(profile.SAVE_VERSION)
     expect(upgraded.profile.sand).toBe(53)
     expect(upgraded.run).toEqual(s.run)
     expect(upgraded.undo).toEqual(s.undo)

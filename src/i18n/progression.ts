@@ -53,6 +53,7 @@ export const starTitles = [
   ['引翅人', 'Wing Caller'],
   ['銀河領航員', 'Skyway Navigator'],
   ['八境掌爐人', 'Keeper of the Eight Flames'],
+  ['賢者掌爐人', 'Keeper of the Sage Flame'],
 ] as const
 export const skyWords = {
   road: ['星路', 'Star path'],

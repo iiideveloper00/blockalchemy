@@ -1,6 +1,8 @@
 import { potionSlots, enchants, pick, potions, random, shuffle, type Run } from './model'
 import { equipGift, giftOptions } from './route'
 import { slots } from './shop'
+import { pruneBrewing } from './fusion'
+import { removeRelic } from './relicSeats'
 
 type Bargain = { available?: (r: Run) => boolean; take: (r: Run) => void }
 const pay = (cost: number, effect: (r: Run) => void): Bargain => ({
@@ -18,10 +20,8 @@ export const events: Bargain[] = [
   {
     available: (r) => r.relics.some((it) => !it.temporary) && freeSlot(r),
     take(r) {
-      r.relics.splice(
-        r.relics.findIndex((it) => !it.temporary),
-        1,
-      )
+      removeRelic(r, r.relics.findIndex(it => !it.temporary))
+      pruneBrewing(r)
       for (const id of giftOptions(r, 1).slice(0, 2)) equipGift(r, id)
     },
   },

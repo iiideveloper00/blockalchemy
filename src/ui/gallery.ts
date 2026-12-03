@@ -4,6 +4,7 @@ export { heroReveal } from './heroRules'
 import { clearStars, level } from '../core/game'
 import { nodeKind } from '../core/route'
 import { slots, rollCost } from '../core/shop'
+import { fw, fusionBadge, fusionStation, sageResults } from './fusion'
 import {
   endlessFloor,
   endlessScore,
@@ -13,7 +14,7 @@ import {
 import { bossText, heroText, potionText, relicText } from '../i18n/catalog'
 import { keeperRules } from '../i18n/symbols'
 import { icon, handThumbnail } from '../render/art'
-import { heroArt, keeperArt, landmarkArt, relicArt } from '../render/portraits'
+import { heroArt, keeperArt, landmarkArt } from '../render/portraits'
 
 import { stall, chamber, outcome } from '../render/galleryScenes'
 import { stageName } from './atlas'
@@ -135,11 +136,12 @@ export function intro(r: Run) {
     foot('enter', tr('begin'))
   )
 }
-export function shop(r: Run, canUndo: boolean) {
+export function shop(r: Run, canUndo: boolean, discovered: number[], guide: number) {
   const offers = r.shop
     .map((o, i) => {
       const rarity = o.kind === 'relic' ? rim(o.id) : ''
       const name = offerName(o)
+      const badge = o.kind === 'relic' && !o.sold ? fusionBadge(r, o.id, discovered) : ''
       return control(
         'offer',
         '<span class="stock-art">' +
@@ -151,27 +153,17 @@ export function shop(r: Run, canUndo: boolean) {
           icon(o.sold ? 'check' : 'coin', 15) +
           (o.sold ? '' : fmt(o.cost)) +
           '</i></span>' +
-          offerRecipe(o),
+          offerRecipe(o) + badge,
         name +
           (o.kind === 'relic' ? ' · ' + rarityName(o.id) : '') +
           ' · ' +
-          (o.sold ? tr('bought') : fmt(o.cost) + ' ' + tr('gold')),
+          (o.sold ? tr('bought') : fmt(o.cost) + ' ' + tr('gold')) + (badge ? ' · ' + fw('book') : ''),
         'stock-card' + rarity,
         i,
         !!o.sold,
       )
     })
     .join('')
-  const held = Array.from({ length: slots(r) }, (_, i) => {
-    const item = r.relics[i]
-    return control(
-      'relic',
-      item ? relicArt(item.id, 32) : icon('gem', 14),
-      item ? txt(relicText[item.id]) : tr('emptySlot'),
-      'held-tile' + (item ? rim(item.id) : ' vacant'),
-      i,
-    )
-  }).join('')
   return (
     bar(
       tr('shop'),
@@ -190,13 +182,8 @@ export function shop(r: Run, canUndo: boolean) {
       undefined,
       r.gold < rollCost(r),
     ) +
-    '</div><div class="held" aria-label="' +
-    tr('equipped') +
-    '">' +
-    held +
-    control('stockBag', icon('bag'), tr('bag'), 'held-tile bag-target') +
-    (canUndo ? ib('undo', 'sand', tr('undo')) : '') +
-    '</div></main>' +
+    '</div>' + fusionStation(r, guide, control('stockBag', icon('bag'), tr('bag'), 'held-tile bag-target') +
+    (canUndo ? ib('undo', 'sand', tr('undo')) : '')) + '</main>' +
     foot('next', tr(r.endless ? 'next' : 'mapNext'))
   )
 }
@@ -358,7 +345,8 @@ export function result(s: Save, r: Run) {
     '</div></div>' +
     '<div class="medal-grid">' +
     metrics +
-    '</div>' + goalCards(s, alchemists.indexOf(r.hero)) + '</main><footer class="result-actions">' +
+    '</div>' + sageResults(r) +
+    goalCards(s, alchemists.indexOf(r.hero)) + '</main><footer class="result-actions">' +
     btn('retry', icon('rotate') + tr('retry'), 'primary') +
     (won ? control('endless', icon('infinity'), tr('endless'), 'action-tile') : '') +
     control('challenge', icon('duel'), tr('challenge'), 'action-tile') +

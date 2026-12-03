@@ -6,7 +6,8 @@ import { schedules } from './eventSchedules'
 import { advance, anyMove, chooseNode, newRun, normalizeMist, place, restoreSand, rotate, useItem } from './game'
 import { alchemists, dailyHeroes, dayKey, hash, RULES_VERSION, type Run } from './model'
 import { absentArg, RankOp, type BoardKind } from './ranking'
-import { relics } from './relics'
+import { randomRelics } from './relics'
+import { fuse } from './fusion'
 import { camp, collect } from './route'
 import { buy, rollShop, sell } from './shop'
 
@@ -34,7 +35,7 @@ export function boardExpiry(board: BoardKind, key: string) {
 
 export function weeklyRun(key: string) {
   const seed = hash('weekly/' + key)
-  return newRun(seed, dailyHeroes[seed % dailyHeroes.length], 0, '', relics.map(r => r.id), false, weekly(key))
+  return newRun(seed, dailyHeroes[seed % dailyHeroes.length], 0, '', randomRelics, false, weekly(key))
 }
 export function dailyRankRun(key: string) {
   return newRun(0, undefined, 0, key, undefined, false, weekly(key), ruleFor(activeAt(schedules, taiwanMidnight(key))))
@@ -108,6 +109,10 @@ export function verifyRank(board: BoardKind, key: string, token: string, clock =
           break
         case RankOp.Sell:
           if (!sell(r, a)) return
+          undo = null
+          break
+        case RankOp.Fuse:
+          if (other !== undefined || !fuse(r, a)) return
           undo = null
           break
         case RankOp.Reroll:

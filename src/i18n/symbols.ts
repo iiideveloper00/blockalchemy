@@ -73,6 +73,20 @@ export const relicFormula = [
   '1 cell → lines / sand ≤3 → 0 sand',
   'lines → 0 rock +18 flask ≤48',
 ]
+relicFormula.push(
+  'fire → +27 flask / fire >½ → star +8 mult',
+  'drop → +4.5 mult / prism → drop ×1.3 mult',
+  'leaf → +5 flask / sand ≤8 → +2 flask',
+  'metal → +8 flask / lines +5 coin ≤15 / 10 coin → ×1.1 mult ≤1.4',
+  'lines → +2.75 mult / crossing → ×2 mult',
+  '2 lines → ×2.6 mult / ≥3 → ×3.5 mult',
+  '5 sand → chain lock / chain ≤11 → +10 flask',
+  '1–2 cell → +55 flask / lines → +8 mult',
+  '4 cell → +30 flask / ≥5 cell → +45 flask / lines +7 mult',
+  'rock → +25 flask +3 coin / rock → star',
+  '≥4 lines → ×6 mult / 0 cell → ×8 mult +9 coin',
+  '3 chain → ×1.5 mult / +1 chain → ×1.1 mult / ÷2 → ×1.85 mult',
+)
 export const enchantRecipe = [
   'lines +1 coin',
   'cell ×2 flask',

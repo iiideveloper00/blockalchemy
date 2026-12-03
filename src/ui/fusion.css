@@ -1,0 +1,64 @@
+.fusion-inventory { min-width: 0; }
+.fusion-slots, .inventory .slots { position: relative; }
+.fusion-slots { display: grid; grid-template-columns: repeat(var(--fusion-slots), 44px); gap: 3px; }
+.fusion-station { margin-block: 1px; align-items: flex-start; }
+.fusion-slots:has(.fusion-links) { margin-bottom: 9px; }
+.fusion-slots:has(.fusion-actions) { margin-bottom: 0; }
+.fusion-links {
+  position: absolute;
+  top: 42px;
+  left: 0;
+  width: 100%;
+  height: 12px;
+  overflow: visible;
+  pointer-events: none;
+}
+.inventory .fusion-links { top: auto; bottom: -4px; height: 9px; }
+.fusion-links path { fill: none; vector-effect: non-scaling-stroke; stroke-width: 2px; stroke-linecap: round; }
+.brewing { stroke: #80cbbf; stroke-dasharray: 3 5; animation: brew-drift 2s linear infinite; }
+.brewed { stroke: #ffde95; filter: drop-shadow(0 0 3px #ffbb45); }
+@keyframes brew-drift { to { stroke-dashoffset: -16; } }
+.fusion-actions { grid-column: 1 / -1; display: flex; gap: 4px; justify-content: center; padding-top: 7px; }
+.fusion-key, .fusion-tip {
+  min-height: 44px;
+  padding-inline: 9px;
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d8a854;
+  border-radius: 30px;
+  background: #3d2e35;
+  color: #ffdf9c;
+  font-size: .84rem;
+}
+.fusion-tip { color: #a6ead5; border-color: #77ab9e; }
+.guide-familiar { display: grid; place-items: center; }
+.guide-familiar svg { width: 28px; height: 26px; }
+.inventory .fusion-actions { position: absolute; z-index: 2; top: 100%; right: 0; padding: 0; }
+.fusion-badge {
+  position: absolute;
+  inset: 4px 4px auto auto;
+  z-index: 2;
+  display: flex;
+  gap: 1px;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 23px;
+  border-radius: 16px;
+  border: 1px solid #ffd58a;
+  background: #29223f;
+  color: #ffe1a6;
+  box-shadow: 0 0 7px #ffc2768c;
+  pointer-events: none;
+}
+.fusion-badge b { font-size: .8rem; padding-inline: 2px; }
+.reward-cabinet .fusion-badge { top: 25px; }
+.sage-orbit { transform-origin: 32px 32px; animation: sage-orbit 9s linear infinite; }
+@keyframes sage-orbit { to { transform: rotate(1turn); } }
+.fusion-origin, .sage-results { display: flex; gap: 4px; align-items: center; justify-content: center; }
+.fusion-origin { font-size: .8rem; }
+.sage-results { flex-wrap: wrap; }
+[data-reduced-motion] :is(.brewing, .sage-orbit) { animation: none; }
+@media (prefers-reduced-motion: reduce) { :is(.brewing, .sage-orbit) { animation: none; } }

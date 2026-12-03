@@ -1,0 +1,45 @@
+{
+  "adventure": {
+    "hash": 943852379,
+    "token": "QwABAwDT0tQJARAAAANSMjKI1QEOAMUDAaUGAPQDAY8IAukKAMQIAaMOAocRAKcMAbUYAOURAbUaAIIaAcwhcbVwsw",
+    "total": 27272
+  },
+  "trial": {
+    "id": 37,
+    "hash": 4166213259,
+    "stars": 3,
+    "token": "HgABAwolABgAJQADUjIy-QEBAPkBBBUjEBMETk1y"
+  },
+  "ranked": [
+    {
+      "board": "daily",
+      "key": "2026-12-02",
+      "token": "XwAEAwGitvvwCwIIAQAAtaIBEARSYW5rkwEBAJMBD5CA_H-BgPx_kYj8f7GQ_H_RgPx_4Yj8f6GR_H-Bg_x_0Yv8f6GV_H_xgPx_kYj8f-GT_H-BgPx_sYj8f_2HgjI",
+      "score": 147
+    },
+    {
+      "board": "weekly",
+      "key": "2026-11-30",
+      "token": "twEEAwPqkfKKAQIQAQAAEARSYW5rqhcGAMcDAOsCAM4DAP0EAL0GAPABYqCA_H-BgPx_sYj8f4GT_H_BgPx_gYz8f-GQ_H_Rgvx_8Yj8f4GQ_H-Bhfx_wYz8f6GU_H-hgPx_0Yz8f4uA_H-ggPx_gYD8f7GI_H_BkPx_gYD8f6GI_H_hkfx_0YL8f4GK_H-Rkvx_sYL8f7GM_H_BlPx_8YD8f8GI_H-BkPx_0YD8f4uA_H-AgPx_gYD8f6GI_H_RkPx_4YD8f4GI_H_BkPx_kYH8f4GJ_H_hkPx_oYL8f6GL_H-xkPx_wYT8f4GK_H-LgPx_kID8f4GA_H-RiPx_wZD8f9GA_H-Rifx_oZL8f9GC_H-BjPx_oZT8f_GB_H_BjPx_gZb8f5GS_H-LgPx_gID8f4GA_H-hiPx_0ZD8f4GC_H_hiPx_8ZD8f4GA_H-RiPx_gZL8f_GA_H-xivx_4ZL8f4GD_H-hi_x_8ZL8f7GC_H-Bifx_4ZD8f8iG_H-AgPx_gYD8f5GI_H_BkPx_kYL8f6GL_H_Rk_x_oYL8f4GN_H_Rk_x_0YX8f9GI_H_Blfx_Uq7rbA",
+      "score": 2986
+    },
+    {
+      "board": "daily",
+      "key": "2026-12-15",
+      "token": "3gIEAwGmsITpCwYAAwABGMKiARAEUmFua4BfDACEBgCaBQC2BwDLBQDYBwDrBwDmBgGFCADPDACyCADfCgDTCKYBgID8f6GA_H-BiPx_wZD8f6GC_H_hiPx_wZL8f4GD_H-xjPx_oZX8f4GF_H_hivx_i4D8f4CA_H-BgPx_oYj8f9GQ_H-Bgvx_sYr8f4GT_H_xgPx_oYj8f9GQ_H_Rgvx_gYn8f7GQ_H_hgPx_oYv8f7GR_H_xgvx_yIP8f4CA_H-hgfx_wYn8f5GT_H-xgvx_kY38f7GV_H-LgPx_oID8f4GA_H_BiPx_gZH8f7GB_H-Bi_x_oZP8f9GD_H_xiPx_i4D8f5CA_H-BgPx_oYj8f8GQ_H_hgfx_oYr8f4GT_H-hg_x_wYv8f4GT_H_xgPx_qIj8f4CA_H-BgPx_oYj8f7GQ_H-BgPx_wYj8f9GR_H-Bgfx_wYv8f6GQ_H-BhPx_0Yv8f9GQ_H-Rgvx_i4D8f4CA_H-BgPx_sYj8f8GQ_H_RgPx_4Yj8f4GR_H-Rgfx_kYv8f4GU_H_RhPx_8Yj8f7GQ_H_hgPx_sYr8f_GQ_H-LgPx_gID8f6mA_H-AgPx_kYD8f8GI_H-BkPx_sYD8f4uA_H-QgPx_gYD8f7GI_H_RkPx_gYL8f8GJ_H-Bk_x_oYP8f-GM_H-Blfx_oYb8f8GN_H_xkfx_gY78f_GT_H-LgPx_oID8f4GA_H-hiPx_sZD8f-GA_H_Bifx_8ZD8f5GA_H-hiPx_oZH8f8GA_H-BjPx_0ZH8f-GA_H_BjPx_gZX8f4GP_H-LgPx_gID8f4GA_H_BiPx_4ZD8f4GA_H_RiPx_8ZD8f4GA_H-RiPx_0ZD8f6GB_H-LgPx_gID8f4GA_H-RiPx_sZH8f5GC_H_xiPx_sZH8f-GA_H_Bivx_gZP8f_GB_H-hjfx_0ZX8f4GG_H-Bkfx_oYj8f7GA_H_Rifx_oZP8fwOqSV4",
+      "score": 12160
+    },
+    {
+      "board": "daily",
+      "key": "2027-02-16",
+      "token": "HAIEAwG3pO_7BwcIBAACGIGjARAEUmFua7MqCQC4AgDPBQCrAwDpAwDJBAC-BQDoBAC2BgDzBXiQgPx_gYD8f6GI_H-hkfx_4YD8f_GI_H-Bkfx_sYH8f4uA_H-QgPx_gYD8f5GI_H-xkPx_kYL8f8GI_H-Bk_x_wYH8f_GI_H-LgPx_gID8f5GB_H_Bifx_kZH8f9GB_H-Rifx_wZH8f4uA_H-QgPx_gYD8f7GI_H-hkfx_gYL8f-GI_H_xkPx_4YD8f4GI_H-RkPx_sYL8f8GK_H-BlPx_0YT8f_GK_H-LgPx_gID8f4GA_H-hiPx_sZD8f8GA_H_Bifx_gZL8f7GD_H-BjPx_4ZD8f_GA_H-xjPx_gZD8f7GA_H_xiPx_i4D8f4CA_H-xgPx_gYj8f4GS_H_Rgfx_oYn8f_GQ_H-Bg_x_0Yr8f-GQ_H-Bgfx_gYr8f9GR_H-xgPx_i4D8f5CA_H-BgPx_oYj8f_GQ_H-BgPx_gYn8f9GQ_H-Bgvx_4Yj8f7GR_H_BhPx_8Yv8f4GV_H-xhfx_i4D8f5CA_H-BgPx_wYj8f4GR_H_hgPx_gYr8f4GT_H-Rg_x_wYv8f7GV_H_RgPx_wY38f_GQ_H-LgPx_gID8f4GA_H-hiPx_wZD8f4GA_H-xiPx_wZD8f9GA_H-BiPx_kZD8f9GB_H-Bi_x_sZP8f4GF_H-xjPx_4ZP8f_GA_H_9qvT0",
+      "score": 5427
+    },
+    {
+      "board": "daily",
+      "key": "2027-03-20",
+      "token": "igAEAwG3_JZABwAIAAMYoaMBEARSYW5r-QUCAMADAbkCGYCA_H-BgPx_kYj8f7GR_H_BgPx_kYj8f4uA_H-AgPx_moD8f4uA_H-AgPx_gYD8f7GI_H_Bkfx_kYH8f5GK_H-xkvx_gYT8f_GI_H_BkPx_wYT8f_GJ_H-hlPx_gYn8f-GV_H-xwmMr",
+      "score": 761
+    }
+  ]
+}

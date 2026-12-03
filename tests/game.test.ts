@@ -23,7 +23,7 @@ import { buy, grant, rollShop, sell } from '../src/core/shop'
 import { form } from '../src/core/shapes'
 import { activeSize, cellValue, relics } from '../src/core/relics'
 import { aiStep, bestMove } from '../src/core/ai'
-import { claim, encode, fresh, migrate, poolFor, selectTheme, sync, visit } from '../src/core/profile'
+import { claim, encode, fresh, migrate, poolFor, SAVE_VERSION, selectTheme, sync, visit } from '../src/core/profile'
 import { lesson, lessonDrops } from '../src/core/lesson'
 import { relicText } from '../src/i18n/catalog'
 const dot = (element: Element = 0): Tile => ({ id: 1, element, shape: 0, spin: 0 })
@@ -637,12 +637,12 @@ describe('存檔、遷移與長期進度', () => {
       }),
       '2026-12-01',
     )
-    expect(s.version).toBe(8)
+    expect(s.version).toBe(SAVE_VERSION)
     expect(s.profile.sand).toBe(18)
     expect(s.profile.settings.speed).toBe(4)
     expect(s.profile.daily.progress).toEqual([0, 0, 0])
     expect(migrate('{').run).toBeNull()
-    expect(migrate('{"version":333}').version).toBe(8)
+    expect(migrate('{"version":333}').version).toBe(SAVE_VERSION)
   })
   it('每局及達成獎勵只發一次，解鎖角色、觸媒與逐級火候', () => {
     const s = fresh()

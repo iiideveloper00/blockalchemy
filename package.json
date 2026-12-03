@@ -20,6 +20,7 @@
     "qa:loop": "tsx scripts/loop-qa.ts",
     "test": "node scripts/api.mjs --check && vitest run",
     "sim": "tsx scripts/sim.ts",
+    "sim:fusion": "tsx scripts/fusion-sim.ts",
     "sim:matrix": "tsx scripts/balance.ts",
     "qa:replay": "tsx scripts/replay-qa.ts",
     "qa:lantern": "tsx scripts/lantern-qa.ts",
@@ -36,6 +37,7 @@
     "qa:familiar": "tsx scripts/familiar-qa.ts",
     "qa:alchemists": "tsx scripts/r21-qa.ts",
     "qa:navigation": "tsx scripts/audit-navigation.ts",
+    "qa:fusion": "tsx scripts/fusion-qa.ts",
     "qa:workshop": "tsx scripts/workshop-qa.ts",
     "qa:report": "tsx scripts/audit-report.ts"
   },

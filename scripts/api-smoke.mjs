@@ -50,7 +50,7 @@ try {
   const fixtureModule = Buffer.from(fixtures.outputFiles[0].contents).toString('base64')
   const { localLeaderboard, rankFixture } = await import('data:text/javascript;base64,' + fixtureModule)
   const key = '2026-12-02'
-  const stamp = Date.parse(key + 'T13:00:00+08:00')
+  let stamp = Date.parse(key + 'T13:00:00+08:00')
   Date.now = () => stamp
   const local = await localLeaderboard()
   try {
@@ -76,6 +76,18 @@ try {
     assert.deepEqual(ranks, result)
     assert.equal(local.fake.boards.size, 1)
     console.log(`Pure Node ESM, enabled POST and GET 200, score ${score}, rank 1`)
+
+    const fused = JSON.parse(await readFile(new URL('../tests/r23-ranked-fusion.json', import.meta.url), 'utf8'))
+    stamp = Date.parse(fused.key + 'T13:00:00+08:00')
+    const fusionResponse = await enabled.fetch(new Request(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-vercel-forwarded-for': '127.0.0.1' },
+      body: JSON.stringify({ board: 'daily', key: fused.key, token: fused.token, device, name: 4 }),
+    }))
+    const fusionRank = await fusionResponse.json()
+    assert.equal(fusionResponse.status, 200, JSON.stringify(fusionRank))
+    assert.equal(fusionRank.mine?.score, fused.score)
+    console.log(`Pure Node ESM, fused daily POST 200, score ${fused.score}`)
   } finally { await local.close() }
   console.log('API bundle is current, single-file, and contains no build-time Redis credential sentinels')
 } finally {

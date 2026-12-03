@@ -1,5 +1,6 @@
 import { brass, dial, glass, group, ink, metal, oval, path, sparkle, stone, svg } from './engraving'
 import { relicGlyphs } from './relicGlyphs'
+import { materials } from '../core/fusion'
 
 // Eight legendary instruments are composed in a larger coordinate space than the HUD glyphs.
 const legends: Record<number, () => string> = {
@@ -136,6 +137,17 @@ const inlays = [
   'm7 10 9-1-3 3H8Z',
 ]
 export function instrument(id: number, size: number) {
+  const recipe = materials(id)
+  if (recipe) {
+    const hue = ['#ed8d70', '#87d9e5', '#9ddeab', '#ffd880'][id - 72] ?? '#f6bc83'
+    return svg('0 0 64 64',
+      oval(32, 32, 27, 27, '#302046', '#eebe65', 2) +
+      oval(32, 32, 22, 22, '#443152', '#b58c52', 1) +
+      '<g class="sage-orbit">' + sparkle(32, 5, 5) + sparkle(32, 59, 5) + '</g>' +
+      group('translate(15 15) scale(1.4)', path(relicGlyphs[recipe[0]], hue, ink, 1.2)) +
+      sparkle(47, 19, 7) + sparkle(20, 48, 5),
+      size, 'instrument sage-instrument')
+  }
   if (legends[id]) return svg('0 0 64 64', legends[id](), size, 'instrument')
   const d = relicGlyphs[id]
   const tint = ['#6cb6a5', '#9fb8c7', '#9e91c6', '#7ec4cf', '#d68e74', '#cead6f'][id % 6]

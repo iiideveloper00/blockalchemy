@@ -1,4 +1,4 @@
-export type Cue = 'place' | 'clear' | 'relic' | 'coin' | 'boss' | 'win' | 'lose' | 'tap' | 'rest'
+export type Cue = 'place' | 'clear' | 'relic' | 'coin' | 'boss' | 'win' | 'lose' | 'tap' | 'rest' | 'fusion'
 type Score = {
   root: number
   pulse: number
@@ -196,6 +196,10 @@ export class Synth {
       case 'coin':
         this.note(850, 0.1, g)
         this.note(1280, 0.22, g, 'sine', 0.07)
+        break
+      case 'fusion':
+        this.note(210, .42, g, 'triangle', 0, 370)
+        ;[523, 659, 784, 1047].forEach((f, i) => this.note(f, .46, g * .62, 'sine', .35 + i * .07))
         break
       case 'boss':
         this.note(130, 0.65, g, 'triangle', 0, 65)

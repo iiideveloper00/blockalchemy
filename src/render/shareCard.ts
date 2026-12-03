@@ -9,7 +9,8 @@ import { regionNames } from '../i18n/atlas'
 import { heroText } from '../i18n/catalog'
 import { handThumbnail } from './art'
 import { enamelDefs } from './engraving'
-import { heroArt, plateDefs } from './portraits'
+import { heroArt, plateDefs, relicArt } from './portraits'
+import { firstSage } from '../core/fusion'
 import { biomes, landscape } from './biomes'
 import { floor, fmt, formula, lng, tr, txt } from '../ui/views'
 
@@ -81,7 +82,7 @@ export async function shareCard(r: Run, marks: boolean, url = gameUrl, trial?: T
   const score = fmt(r.best)
   const calculation = r.bestHand ? formula(r.bestHand.chips, r.bestHand.mult, r.bestHand.score) : ''
   const footer = url === gameUrl ? tr('brand') : tr('total') + '  ' + fmt(r.total)
-  const [art, figure, hand] = await Promise.all([
+  const [art, figure, hand, sages] = await Promise.all([
     raster(landscape(region).replace('viewBox=', 'width="1080" height="580" viewBox='), 1080, 580),
     raster(heroArt(hero, 530), 530, 530),
     r.bestHand
@@ -91,6 +92,7 @@ export async function shareCard(r: Run, marks: boolean, url = gameUrl, trial?: T
           346,
         )
       : null,
+    Promise.all([...new Set(r.fusions ?? [])].map(i => raster(relicArt(firstSage + i, 40), 40, 40))),
     loadGameFont(500, date + location + grade + calculation + gameUrl),
     loadGameFont(700, kind + regionName + noSnapshot + best + footer),
     loadGameFont(900, title + score),
@@ -187,6 +189,7 @@ export async function shareCard(r: Run, marks: boolean, url = gameUrl, trial?: T
   rule(480, 848, 101)
   type(score, 476, 954, 85, milk, 900, 530)
   if (calculation) type(calculation, 480, 1017, 28, gold, 500, 520)
+  sages.forEach((sage, i) => c.drawImage(sage, 480 + i * 44, 1061))
   rule(62, 1128, 956, '#839084')
   type(footer, 62, 1227, 48, milk)
   type(gameUrl, 63, 1283, 29, gold, 500)

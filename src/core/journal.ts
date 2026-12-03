@@ -9,6 +9,8 @@ import type { Trial } from './modes'
 import { replayTrial } from './modes'
 import { cleanName, decodeChallenge, maxRankActions } from './challenge'
 import { validWorkshop } from './workshop'
+import { firstSage, paired, recipes } from './fusion'
+import { slots } from './shop'
 
 export type Store = { getItem(key: string): string | null; setItem(key: string, value: string): void }
 type Issue = 'staleSave' | 'newerSave' | 'corruptSave' | 'recovered' | 'saveFail'
@@ -50,6 +52,9 @@ function profile(p: Profile) {
   const prize = (id: number) => id >= 100 && ledgers.some(l => l.owned.includes(id))
   return (
     validWorkshop(p.workshop) &&
+    ints(p.recipes, recipes.length) && new Set(p.recipes).size === p.recipes.length &&
+    ints(p.equipped, firstSage) &&
+    idx(p.fusionTip, 3) &&
     primitives(reference.profile, p) &&
     primitives(reference.profile.stats, p.stats) &&
     primitives(reference.profile.settings, p.settings) &&
@@ -64,7 +69,7 @@ function profile(p: Profile) {
     ints(p.sky.claimed, 40) &&
     ints(p.sky.owned, 34) &&
     ints(p.sky.stamps, mutations.length) &&
-    list(p.sky.titles, id => idx(id, 13) || prize(id)) &&
+    list(p.sky.titles, id => idx(id, 14) || prize(id)) &&
     (p.sky.title === -1 || p.sky.titles.includes(p.sky.title)) &&
     (idx(p.sky.material, 12) || prize(p.sky.material)) &&
     (idx(p.sky.pot, 6) || prize(p.sky.pot)) &&
@@ -97,6 +102,7 @@ const nodes = ['small', 'large', 'elite', 'chest', 'event', 'camp', 'shop', 'bos
 function validRun(r: Run) {
   if (
     !primitives(model, r) ||
+    (r.fusions !== undefined && !ints(r.fusions, recipes.length)) ||
     (r.festival !== undefined && (!r.festival || !idx(r.festival.id - 1, 65535) || !idx(r.festival.chance, 101))) ||
     (r.mutation !== undefined && !mutations.includes(r.mutation)) ||
     !phases.includes(r.phase) ||
@@ -106,13 +112,17 @@ function validRun(r: Run) {
     !list(r.order, (b) => bosses.includes(b)) ||
     !r.deck.length ||
     !list(r.deck, piece) ||
-    !ints(r.pool, relics.length) ||
+    !ints(r.pool, firstSage) ||
     !r.pool.length ||
     r.items.length > potionSlots(r) ||
     (r.fuse !== undefined && !idx(r.fuse, fuseLength + 1)) ||
     [r.blooms, r.blasts, r.flowerHands, r.blastHands].some(n => n !== undefined && !nat(n)) ||
     !list(r.items, (p) => potions.includes(p)) ||
     !list(r.relics, (it) => !!it && idx(it.id, relics.length) && finite(it.charge) && finite(it.paid)) ||
+    (r.relicSeats !== undefined && (!ints(r.relicSeats, slots(r)) ||
+      r.relicSeats.length !== r.relics.length || r.relicSeats.some((seat, i) => i > 0 && seat <= r.relicSeats![i - 1]))) ||
+    (r.brewed !== undefined && (!idx(r.brewed, 1 << recipes.length) ||
+      recipes.some((_, i) => !!(r.brewed! & (1 << i)) && !paired(r, i)))) ||
     r.board.length !== 64 ||
     !list(r.board, (g) => g === null || (idx(g.element, 5) && finite(g.born) && finite(g.piece))) ||
     !list(r.tray, (t) => t === null || (piece(t) && idx(t.spin, 4))) ||
@@ -124,7 +134,7 @@ function validRun(r: Run) {
         !!o &&
         finite(o.cost) &&
         (o.kind === 'relic'
-          ? idx(o.id, relics.length)
+          ? idx(o.id, firstSage)
           : o.kind === 'potion'
             ? idx(o.id, potions.length)
             : o.kind === 'enchant'
@@ -148,7 +158,7 @@ function validRun(r: Run) {
     route.path.length > 3 ||
     route.path[2] > 0 ||
     (r.phase === 'route' && route.path.length === 3) ||
-    !ints(route.gifts, relics.length) ||
+    !ints(route.gifts, firstSage) ||
     !enchants.includes(route.enchant) ||
     (r.phase === 'event' && !idx(route.event, 15))
   )

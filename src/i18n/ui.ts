@@ -482,6 +482,7 @@ export const sets = {
     ['單手消除至少三朵花', 'Hands clearing at least three flowers'],
     ['引爆次數', 'Detonations'],
     ['單次炸掉至少八顆寶石', 'Blasts hitting at least eight gems'],
+    ['配方', 'Recipes'],
   ],
   achievement: [
     ['初燃', 'First spark'],
@@ -515,6 +516,9 @@ export const sets = {
     ['三花齊放', 'Three in bloom'],
     ['引信熟手', 'Fuse runner'],
     ['九宮碎響', 'Blast radius'],
+    ['初次煉成', 'First fusion'],
+    ['六方匯流', 'Six discoveries'],
+    ['賢者全書', 'Sage compendium'],
   ],
 } as const
 export const statKeys = [
@@ -538,4 +542,5 @@ export const achievementStatKeys = [
   'flowerHands',
   'blasts',
   'blastHands',
+  'recipes',
 ] as const

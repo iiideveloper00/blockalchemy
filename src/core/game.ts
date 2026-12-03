@@ -20,7 +20,9 @@ import {
   type Tile,
 } from './model'
 import { form, shapes } from './shapes'
-import { activeSize, cellValue, has, relics, stageEffects, type ScoreContext } from './relics'
+import { activeSize, cellValue, has, randomRelics, relics, stageEffects, type ScoreContext } from './relics'
+import { brew, firstSage, materials, reserved } from './fusion'
+import { equipRelic, removeRelic } from './relicSeats'
 import { accessible, chart, campEnchant, giftOptions, nodeKind } from './route'
 import { events } from './events'
 import { themesByElement } from './relics'
@@ -39,7 +41,7 @@ const lines8 = ringLines(8),
 export const roundLines = (r: Run) => (r.boss === 'narrow' ? lines6 : boardWidth(r) === 9 ? lines9 : lines8)
 export const level = (r: Run) => Math.floor(r.round / 3) + 1
 export const elements = [0, 1, 2, 3] as const
-export const basePool = relics.filter((x) => x.id < 38 || x.id >= 42).map((x) => x.id)
+export const basePool = randomRelics.filter(id => id < 38 || id >= 42)
 export function targetFor(round: number, heat: number, hero: Alchemist) {
   const base =
     300 * Math.pow(1.39, Math.min(7, Math.floor(round / 3))) * [1, 1.2, 1.42][Math.min(round, 23) % 3]
@@ -70,7 +72,7 @@ export function newRun(
     seed = hash(daily)
     hero = dailyHeroes[seed % dailyHeroes.length]
     heat = 0
-    pool = relics.map((x) => x.id)
+    pool = randomRelics
   }
   const startingGold = (hero === 'merchant' ? 6 : 4) - (heat >= 9 ? 2 : 0)
   const r: Run = {
@@ -132,7 +134,7 @@ export function newRun(
     rerolls: 0,
     reward: 0,
     golden: 0,
-    pool: [...pool],
+    pool: pool.filter(id => id < firstSage),
     last: null,
   }
   for (let i = 0; i < 20; i++) {
@@ -216,14 +218,15 @@ export function startRound(r: Run) {
   r.last = null
   r.shop = []
   r.rerolls = 0
-  r.relics = r.relics.filter((it) => !it.temporary)
+  for (let i = r.relics.length - 1; i >= 0; i--) if (r.relics[i].temporary) removeRelic(r, i)
   r.relics.forEach((it) => (it.charge = 0))
   if (r.hero === 'scholar' && r.relics.length < slots(r)) {
+    const virtualSlots = r.relics.length + r.relics.filter(it => materials(it.id)).length
     const id = pick(
-      r,
-      r.pool.filter((i) => !has(r, i)),
+      virtualSlots < slots(r) ? r : { rng: r.rng },
+      r.pool.filter((i) => !reserved(r, i)),
     )
-    r.relics.push({ ...grant(id), temporary: true })
+    equipRelic(r, { ...grant(id), temporary: true })
     if (!r.owned.includes(id)) r.owned.push(id)
   }
   const baseRound = r.round - (r.round % 3)
@@ -373,7 +376,7 @@ export function comboLimit(r: Run) {
   return has(r, 68) ? 5 : r.boss === 'winter' || r.heat >= 7 || r.mutation === 'cinder' ? 2 : 3
 }
 export function movesUntilBreak(r: Run) {
-  return Math.max(1, comboLimit(r) - r.misses, has(r, 12) ? 4 - r.turn : 0)
+  return Math.max(1, comboLimit(r) - r.misses, has(r, 78) ? 6 - r.turn : has(r, 12) ? 4 - r.turn : 0)
 }
 function pureElement(gems: Gem[], twoColors: boolean): number {
   if (twoColors) {
@@ -412,7 +415,16 @@ export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], co
       : lines
   const indices = scored.flat(),
     cells = indices.map(gemAt),
-    pure = scored.map((l) => pureElement(l.map(gemAt), has(r, 69))).filter((e) => e >= 0)
+    fireMajority = scored.length && has(r, 72),
+    stonePurity = scored.length && has(r, 81),
+    pure = scored.map(l => {
+      const line = l.map(gemAt)
+      if (!stonePurity && !fireMajority) return pureElement(line, has(r, 69))
+      const gems = stonePurity ? line.filter(g => g.element !== 4) : line
+      if (!gems.length) return -1
+      if (fireMajority && gems.filter(g => g.element === 0).length * 2 > gems.length) return 0
+      return pureElement(gems, has(r, 69))
+    }).filter(e => e >= 0)
   const removed = new Set(lines.flat())
   const blastCells: number[] = []
   const width = boardWidth(r)
@@ -444,7 +456,7 @@ export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], co
   }
   const combo = cleared
     ? r.combo + 1
-    : r.misses + 1 >= comboLimit(r) && !(r.turn < 3 && has(r, 12))
+    : r.misses + 1 >= comboLimit(r) && !(r.turn < 3 && has(r, 12)) && !(r.turn < 5 && has(r, 78))
       ? 0
       : r.combo
   const c: ScoreContext = {
@@ -453,6 +465,7 @@ export function calculate(r: Run, t: Tile, drop: number[], lines: number[][], co
     cells,
     indices,
     lines: blast === undefined ? scored : [...scored, blastCells],
+    scored,
     cleared,
     pure,
     empty: cleared
@@ -610,6 +623,7 @@ export function resolveRound(r: Run, checkpoint?: () => void) {
   if (r.phase !== 'play' && r.phase !== 'intro') return
   if (r.score >= r.target) {
     r.clears++
+    brew(r)
     r.clearPending = true
     const interest = Math.min(
       (r.hero === 'merchant' ? 10 : 5) - (r.heat >= 5 ? 2 : 0),

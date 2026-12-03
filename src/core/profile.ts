@@ -3,9 +3,9 @@ import { freshSky, equipLook, rollSeason, earnLight, markSky, type Sky } from '.
 import { basePool, level } from './game'
 import { chart, nodeKind } from './route'
 import { freshModes, type Modes } from './modes'
-import { relics } from './relics'
 import { alchemists, bosses, dailyHeroes, dayKey, enchants, hash, type Run, type NodeKind } from './model'
 import { freshWorkshop, unlockFurnishings } from './workshop'
+import { firstSage, recipes } from './fusion'
 export type Settings = {
   language: 'zh' | 'en'
   speed: 1 | 2 | 4
@@ -41,6 +41,9 @@ export type Stats = {
 export type Daily = { day: string; progress: number[]; claimed: boolean[]; best: number; played: boolean }
 export type Tip = 'shop' | 'boss' | 'potion' | 'hud' | 'route'
 export type Profile = {
+  recipes: number[]
+  equipped: number[]
+  fusionTip: number
   workshop: import('./workshop').Workshop
   festivals: Record<number, import('./events/festival').Ledger>
   sky: Sky
@@ -63,7 +66,7 @@ export type Profile = {
   seen: number[][]
   daily: Daily
 }
-export const SAVE_VERSION = 8
+export const SAVE_VERSION = 9
 export type Save = {
   challenges: import('./challenge').ChallengeBook
   lastReplay?: import('./replay').Highlight
@@ -85,7 +88,7 @@ export function lastHighlight(s: Save) {
   const r = s.run
   return r && (r.phase === 'won' || r.phase === 'lost') ? r.replay?.best : s.lastReplay
 }
-export const achievementRules: [keyof Stats, number][] = [
+export const statAchievementRules: [keyof Stats, number][] = [
   ['placed', 1],
   ['lines', 1],
   ['combo', 3],
@@ -118,6 +121,13 @@ export const achievementRules: [keyof Stats, number][] = [
   ['blasts', 15],
   ['blastHands', 3],
 ]
+export const achievementRules: [keyof Stats | 'recipes', number][] = [
+  ...statAchievementRules,
+  ['recipes', 1],
+  ['recipes', 6],
+  ['recipes', recipes.length],
+]
+export const sageTitle = 13
 export const gardenerUnlock = 330
 export const sapperUnlock = 165
 function unlockHero(p: Profile, id: number, save?: Save) {
@@ -168,6 +178,9 @@ export function fresh(day = dayKey()): Save {
     unlocks: [],
     pendingHeroReveals: [],
     profile: {
+      recipes: [],
+      equipped: [],
+      fusionTip: 0,
       workshop: freshWorkshop(),
       festivals: {},
       sky: freshSky(day),
@@ -275,6 +288,11 @@ export function decodeSave(raw: string, day = dayKey()): Save {
     }
   }
   if (save.undoProfile) {
+    if (old.version < 9) {
+      save.undoProfile.recipes = []
+      save.undoProfile.equipped = []
+      save.undoProfile.fusionTip = 0
+    }
     if (old.version < 7) save.undoProfile.workshop = freshWorkshop()
     save.undoProfile.festivals ??= {}
     save.undoProfile.sky ??= freshSky(day)
@@ -287,6 +305,11 @@ export function decodeSave(raw: string, day = dayKey()): Save {
     save.undoProfile.endless ??= { floor: 0, score: 0 }
     save.undoProfile.tips ??= []
     save.undoProfile.login ??= { day: '', streak: 0 }
+  }
+  if (old.version < 9) {
+    if (Array.isArray(save.run?.owned)) save.profile.equipped = [...new Set(save.run.owned.filter(id => id < firstSage))]
+    if (save.undoProfile && Array.isArray(save.undo?.owned))
+      save.undoProfile.equipped = [...new Set(save.undo.owned.filter(id => id < firstSage))]
   }
   if (!save.profile.daily?.day || save.profile.daily.day < day) save.profile.daily = today(day)
   else save.profile.daily.played ??= !!save.profile.daily.best || save.run?.daily === day
@@ -334,7 +357,7 @@ export function visit(s: Save, day = dayKey()) {
   }
   return reward
 }
-export const codexTotals = [relics.length, enchants.length, bosses.length, alchemists.length]
+export const codexTotals = [firstSage, enchants.length, bosses.length, alchemists.length]
 export const masteryThresholds = [0, 4, 10, 18, 28, 40, 54, 70, 88, 108]
 export const masteryLevel = (xp: number) => masteryThresholds.filter((n) => xp >= n).length
 export const endlessFloor = (r: Run) => Math.max(0, level(r) - 8)
@@ -351,6 +374,19 @@ export const poolFor = (p: Profile) => [
   ...basePool,
   ...[6, 11, 17, 22].flatMap((a, i) => (p.achievements.includes(a) ? [38 + i] : [])),
 ]
+export function discoverRecipe(s: Save, index: number) {
+  const p = s.profile
+  if (!recipes[index] || p.recipes.includes(index)) return false
+  p.recipes.push(index)
+  p.sand += 5
+  achievementRules.forEach(([key, goal], id) => {
+    if (key !== 'recipes' || p.recipes.length < goal || p.achievements.includes(id)) return
+    p.achievements.push(id)
+    s.unlocks.push('a' + id)
+  })
+  if (p.recipes.length === recipes.length) p.sky.titles.push(sageTitle)
+  return true
+}
 export function missionGoals(day: string) {
   const h = hash(day)
   return [12 + (h % 7), 700 + (h % 4) * 150, 2 + (h % 2)]
@@ -408,7 +444,7 @@ export function sync(s: Save, day = dayKey()) {
     if (r.endless) s.sandEarned += cleared
   }
   s.prior = now
-  achievementRules.forEach(([key, n], i) => {
+  statAchievementRules.forEach(([key, n], i) => {
     if (a[key] >= n && !p.achievements.includes(i)) {
       p.achievements.push(i)
       s.unlocks.push('a' + i)

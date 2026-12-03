@@ -198,6 +198,68 @@ function form(tile, mirror = false) {
   return shapes[tile.shape][tile.spin % 4 + (mirror ? 4 : 0)];
 }
 
+// src/core/relicSeats.ts
+function equipRelic(r, item) {
+  const seats = r.relicSeats;
+  if (!seats) {
+    r.relics.push(item);
+    return;
+  }
+  const vacancy = seats.findIndex((seat, index2) => seat !== index2);
+  const index = vacancy < 0 ? seats.length : vacancy;
+  seats.splice(index, 0, index);
+  r.relics.splice(index, 0, item);
+}
+function removeRelic(r, index) {
+  r.relics.splice(index, 1);
+  r.relicSeats?.splice(index, 1);
+}
+
+// src/core/fusion.ts
+var firstSage = 72;
+var recipes = [
+  [0, 19],
+  [15, 43],
+  [16, 52],
+  [14, 45],
+  [17, 18],
+  [3, 20],
+  [12, 32],
+  [7, 60],
+  [24, 63],
+  [11, 62],
+  [4, 6],
+  [9, 65]
+];
+var materials = (id) => recipes[id - firstSage];
+var ingredients = (r, recipe) => recipes[recipe]?.map((id) => r.relics.findIndex((it) => it.id === id && !it.temporary));
+var paired = (r, recipe) => ingredients(r, recipe)?.every((slot) => slot >= 0) ?? false;
+var canFuseHere = (r) => r.phase === "route" || r.phase === "reward" || r.phase === "shop";
+var readyToFuse = (r, recipe) => canFuseHere(r) && !!(r.brewed && r.brewed & 1 << recipe) && paired(r, recipe) && !r.relics.some((it) => it.id === firstSage + recipe);
+var reserved = (r, id) => r.relics.some((it) => it.id === id || materials(it.id)?.some((part) => part === id));
+function pruneBrewing(r) {
+  if (!r.brewed) return;
+  const stillHeld = recipes.reduce((mask, _, i) => paired(r, i) ? mask | 1 << i : mask, 0);
+  r.brewed &= stillHeld;
+  if (!r.brewed) delete r.brewed;
+}
+function brew(r) {
+  const mask = recipes.reduce((value, _, i) => paired(r, i) ? value | 1 << i : value, 0);
+  if (mask) r.brewed = mask;
+}
+function fuse(r, recipe) {
+  if (!Number.isInteger(recipe) || !readyToFuse(r, recipe)) return false;
+  const [a, b] = ingredients(r, recipe);
+  const id = firstSage + recipe;
+  r.relicSeats ??= r.relics.map((_, index) => index);
+  r.relics[a] = { id, paid: r.relics[a].paid + r.relics[b].paid, charge: 0 };
+  removeRelic(r, b);
+  if (!r.owned.includes(id)) r.owned.push(id);
+  (r.fusions ??= []).push(recipe);
+  pruneBrewing(r);
+  return true;
+}
+
 // src/core/relics.ts
 var count = (c, e) => c.cells.reduce((n, g) => n + Number(g.element === e), 0);
 var addChips = (amount) => (c) => {
@@ -443,7 +505,57 @@ var entries = [
     (r) => {
       if (r.items.length < potionSlots(r)) r.items.push("bomb");
     }
-  ]
+  ],
+  ["onPlace", 3, (c) => {
+    if (c.tile.element === 0) c.chips += 27;
+    c.mult += 8 * c.pure.filter((e) => e === 0).length;
+  }],
+  ["onPlace", 3, (c) => {
+    if (c.tile.element !== 1) return;
+    c.mult += 4.5;
+    if (c.r.lastElement >= 0 && c.r.lastElement !== 1) c.scale *= 1.3;
+  }],
+  ["onCellScored", 3, addChips((c) => c.cells.reduce(
+    (total, g) => total + (g.element === 2 ? 5 + 2 * Math.min(8, c.r.turn - g.born) : 0),
+    0
+  ))],
+  ["onPlace", 3, (c) => {
+    c.chips += 8 * count(c, 3);
+    if (c.scored.length && c.tile.element === 3) {
+      c.goldBonus = Math.min(15 - c.r.golden, 5);
+      c.coins += c.goldBonus;
+    }
+    c.scale *= 1 + 0.1 * Math.min(4, Math.floor(c.r.gold / 10));
+  }],
+  ["onClear", 3, (c) => {
+    c.mult += 2.75 * c.scored.length;
+    const across = c.scored.filter((l) => l[1] === l[0] + 1).length;
+    if (across && across < c.scored.length) c.scale *= 2;
+  }],
+  ["onClear", 3, multiply((c) => c.scored.length >= 3 ? 3.5 : c.scored.length === 2 ? 2.6 : 1)],
+  ["onClear", 3, addChips((c) => 10 * Math.min(11, c.combo))],
+  ["onPlace", 3, (c) => {
+    if (c.placed > 2) return;
+    c.chips += 55;
+    if (c.scored.length) c.mult += 8;
+  }],
+  ["onPlace", 3, (c) => {
+    if (c.placed >= 4) c.chips += c.placed >= 5 ? 45 : 30;
+    if (c.placed >= 5 && c.scored.length) c.mult += 7;
+  }],
+  ["onCellScored", 3, (c) => {
+    const stones2 = count(c, 4);
+    c.chips += 25 * stones2;
+    c.coins += 3 * stones2;
+  }],
+  ["onClear", 3, (c) => {
+    if (c.scored.length >= 4) c.scale *= 6;
+    if (c.empty === activeSize(c.r) ** 2) {
+      c.scale *= 8;
+      c.coins += 9;
+    }
+  }],
+  ["onClear", 3, multiply((c) => (c.combo >= 3 ? 1.5 * 1.1 ** Math.min(40, c.combo - 3) : 1) * (c.combo % 2 === 0 ? 1.85 : 1))]
 ];
 var relics = entries.map(([hook, rarity, effect, stageEffect], id) => ({
   id,
@@ -453,6 +565,7 @@ var relics = entries.map(([hook, rarity, effect, stageEffect], id) => ({
   stageEffect,
   price: [4, 6, 8, 12][rarity]
 }));
+var randomRelics = relics.slice(0, firstSage).map(({ id }) => id);
 function stageEffects(r, hook) {
   for (const item of r.relics) {
     const def = relics[item.id];
@@ -467,10 +580,10 @@ function edgeCount(r, i) {
   return Number(x === edge || x === width - 1 - edge) + Number(y === edge || y === width - 1 - edge);
 }
 var themesByElement = [
-  [0, 19, 42, 46, 50, 63],
-  [15, 43, 47, 51, 64],
-  [16, 44, 48, 52, 60],
-  [14, 29, 45, 49, 53, 66]
+  [0, 19, 42, 46, 50, 63, 72],
+  [15, 43, 47, 51, 64, 73],
+  [16, 44, 48, 52, 60, 74],
+  [14, 29, 45, 49, 53, 66, 75]
 ];
 function has(r, id) {
   return r.relics.some((i) => i.id === id);
@@ -510,7 +623,7 @@ function rollShop(r, first = false) {
   const stock = [];
   const extra = (r.heat >= 3 ? 2 : 0) + (r.mutation === "mint" ? 2 : 0);
   for (let k = 0; k < 2; k++) {
-    const valid = r.pool.filter((id2) => !has(r, id2) && !stock.some((o) => o.id === id2));
+    const valid = r.pool.filter((id2) => !reserved(r, id2) && !stock.some((o) => o.id === id2));
     const n = random(r);
     const tier = n < 0.49 ? 0 : n < 0.8 ? 1 : n < 0.96 ? 2 : 3;
     const subset = valid.filter((id2) => relics[id2].rarity === tier);
@@ -545,8 +658,8 @@ function buy(r, index, target2) {
   const piece = r.deck.find((p) => p.id === target2);
   switch (o.kind) {
     case "relic":
-      if (r.relics.length >= slots(r) || has(r, o.id)) return false;
-      r.relics.push(grant(o.id, o.cost));
+      if (r.relics.length >= slots(r) || o.id >= firstSage || reserved(r, o.id)) return false;
+      equipRelic(r, grant(o.id, o.cost));
       if (!r.owned.includes(o.id)) r.owned.push(o.id);
       break;
     case "add":
@@ -574,7 +687,8 @@ function buy(r, index, target2) {
 function sell(r, index) {
   const item = r.relics[index];
   if (r.phase !== "shop" || !item || item.temporary) return false;
-  r.relics.splice(index, 1);
+  removeRelic(r, index);
+  pruneBrewing(r);
   r.gold += Math.floor(item.paid / 2);
   r.peakGold = Math.max(r.gold, r.peakGold);
   return true;
@@ -600,15 +714,16 @@ var nodeKind = (r) => r.route.rows[r.route.path.length - 1]?.[r.route.path.at(-1
 function giftOptions(r, minimum) {
   return shuffle(
     r,
-    r.pool.filter((id) => !has(r, id) && relics[id].rarity >= minimum)
+    r.pool.filter((id) => !reserved(r, id) && relics[id].rarity >= minimum)
   ).slice(0, 3);
 }
 function equipGift(r, id, replace) {
-  if (has(r, id)) return false;
+  if (id >= firstSage || reserved(r, id)) return false;
   if (r.relics.length >= slots(r)) {
     if (replace === void 0 || !r.relics[replace]) return false;
     r.relics.splice(replace, 1, grant(id));
-  } else r.relics.push(grant(id));
+  } else equipRelic(r, grant(id));
+  pruneBrewing(r);
   if (!r.owned.includes(id)) r.owned.push(id);
   return true;
 }
@@ -656,10 +771,8 @@ var events = [
   {
     available: (r) => r.relics.some((it) => !it.temporary) && freeSlot(r),
     take(r) {
-      r.relics.splice(
-        r.relics.findIndex((it) => !it.temporary),
-        1
-      );
+      removeRelic(r, r.relics.findIndex((it) => !it.temporary));
+      pruneBrewing(r);
       for (const id of giftOptions(r, 1).slice(0, 2)) equipGift(r, id);
     }
   },
@@ -787,7 +900,7 @@ var lines9 = ringLines(9, 9);
 var roundLines = (r) => r.boss === "narrow" ? lines6 : boardWidth(r) === 9 ? lines9 : lines8;
 var level = (r) => Math.floor(r.round / 3) + 1;
 var elements = [0, 1, 2, 3];
-var basePool = relics.filter((x) => x.id < 38 || x.id >= 42).map((x) => x.id);
+var basePool = randomRelics.filter((id) => id < 38 || id >= 42);
 function targetFor(round, heat, hero) {
   const base = 300 * Math.pow(1.39, Math.min(7, Math.floor(round / 3))) * [1, 1.2, 1.42][Math.min(round, 23) % 3];
   return Math.min(
@@ -802,7 +915,7 @@ function newRun(seed, hero = "apprentice", heat = 0, daily = "", pool = basePool
     seed = hash(daily);
     hero = dailyHeroes[seed % dailyHeroes.length];
     heat = 0;
-    pool = relics.map((x) => x.id);
+    pool = randomRelics;
   }
   const startingGold = (hero === "merchant" ? 6 : 4) - (heat >= 9 ? 2 : 0);
   const r = {
@@ -864,7 +977,7 @@ function newRun(seed, hero = "apprentice", heat = 0, daily = "", pool = basePool
     rerolls: 0,
     reward: 0,
     golden: 0,
-    pool: [...pool],
+    pool: pool.filter((id) => id < firstSage),
     last: null
   };
   for (let i = 0; i < 20; i++) {
@@ -943,14 +1056,15 @@ function startRound(r) {
   r.last = null;
   r.shop = [];
   r.rerolls = 0;
-  r.relics = r.relics.filter((it) => !it.temporary);
+  for (let i = r.relics.length - 1; i >= 0; i--) if (r.relics[i].temporary) removeRelic(r, i);
   r.relics.forEach((it) => it.charge = 0);
   if (r.hero === "scholar" && r.relics.length < slots(r)) {
+    const virtualSlots = r.relics.length + r.relics.filter((it) => materials(it.id)).length;
     const id = pick(
-      r,
-      r.pool.filter((i) => !has(r, i))
+      virtualSlots < slots(r) ? r : { rng: r.rng },
+      r.pool.filter((i) => !reserved(r, i))
     );
-    r.relics.push({ ...grant(id), temporary: true });
+    equipRelic(r, { ...grant(id), temporary: true });
     if (!r.owned.includes(id)) r.owned.push(id);
   }
   const baseRound = r.round - r.round % 3;
@@ -1085,7 +1199,14 @@ function calculate(r, t, drop, lines, commit = false, blast) {
   };
   const gemAt = (i) => r.board[i] || gem;
   const scored = r.boss === "picky" ? lines.filter((l) => l.some((i) => gemAt(i).element === r.picky || gemAt(i).enchant === "rainbow")) : lines;
-  const indices = scored.flat(), cells = indices.map(gemAt), pure = scored.map((l) => pureElement(l.map(gemAt), has(r, 69))).filter((e) => e >= 0);
+  const indices = scored.flat(), cells = indices.map(gemAt), fireMajority = scored.length && has(r, 72), stonePurity = scored.length && has(r, 81), pure = scored.map((l) => {
+    const line = l.map(gemAt);
+    if (!stonePurity && !fireMajority) return pureElement(line, has(r, 69));
+    const gems = stonePurity ? line.filter((g) => g.element !== 4) : line;
+    if (!gems.length) return -1;
+    if (fireMajority && gems.filter((g) => g.element === 0).length * 2 > gems.length) return 0;
+    return pureElement(gems, has(r, 69));
+  }).filter((e) => e >= 0);
   const removed = new Set(lines.flat());
   const blastCells = [];
   const width = boardWidth(r);
@@ -1115,13 +1236,14 @@ function calculate(r, t, drop, lines, commit = false, blast) {
         if (r.board[j] || drop.includes(j)) removed.add(j);
       }
   }
-  const combo = cleared ? r.combo + 1 : r.misses + 1 >= comboLimit(r) && !(r.turn < 3 && has(r, 12)) ? 0 : r.combo;
+  const combo = cleared ? r.combo + 1 : r.misses + 1 >= comboLimit(r) && !(r.turn < 3 && has(r, 12)) && !(r.turn < 5 && has(r, 78)) ? 0 : r.combo;
   const c = {
     r,
     tile: t,
     cells,
     indices,
     lines: blast === void 0 ? scored : [...scored, blastCells],
+    scored,
     cleared,
     pure,
     empty: cleared ? activeSize(r) ** 2 - r.board.reduce((n, g) => n + Number(!!g), 0) - drop.length + removed.size : 0,
@@ -1241,6 +1363,7 @@ function resolveRound(r, checkpoint) {
   if (r.phase !== "play" && r.phase !== "intro") return;
   if (r.score >= r.target) {
     r.clears++;
+    brew(r);
     r.clearPending = true;
     const interest = Math.min(
       (r.hero === "merchant" ? 10 : 5) - (r.heat >= 5 ? 2 : 0),
@@ -1428,6 +1551,10 @@ function restoreSand(current, previous) {
   return r;
 }
 
+// src/core/ranking.ts
+var maxRankActions = 900;
+var absentArg = 4095;
+
 // src/core/challenge.ts
 var cleanName = (s) => [...s.normalize("NFC").replace(/[\p{Cc}\p{Cf}]/gu, "").trim()].slice(0, 16).join("");
 var LinkError = class extends Error {
@@ -1444,9 +1571,8 @@ var binary = (bytes) => String.fromCharCode(...bytes);
 function base64(bytes) {
   return btoa(binary(bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }
-var fullPool = relics.map((r) => r.id);
+var fullPool = randomRelics;
 var maxBytes = 1600;
-var maxRankActions = 900;
 var maxRankBytes = 5500;
 var exhibitionTag = 4294967296;
 function decodeChallenge(token) {
@@ -1475,8 +1601,11 @@ function decodeChallenge(token) {
     return invalid();
   }
   const format = byte();
-  if (format < 1 || format > 4 || size > (format === 4 ? maxRankBytes : maxBytes)) invalid();
+  if (format < 1 || format > 5) invalid();
   const wireVersion = uint(), flags = byte(), mode = flags & 3, seed = uint(4294967295);
+  const fusion = format === 5;
+  const ranked = format === 4 || fusion && !!(flags & 32);
+  if (size > (ranked ? maxRankBytes : maxBytes) || fusion && mode === 2) invalid();
   const exhibition = !!(flags & 16) && wireVersion >= exhibitionTag;
   const version = exhibition ? wireVersion - exhibitionTag : wireVersion;
   const heroBits = format >= 3 ? 4 : 3;
@@ -1488,13 +1617,13 @@ function decodeChallenge(token) {
   const festival = eventId ? { id: eventId, chance: uint(100) } : void 0;
   if ((frame & 7) !== (appearance & 7) || festival && mode === 2) invalid();
   const mutation = mutations[sky - 1], firstRun = !!(flags & 4);
-  if (flags > 31 || heat > 10 || col > 3 || sky > mutations.length || mode === 3 && !sky || mode === 0 && sky) invalid();
+  if (flags > (fusion ? 63 : 31) || heat > 10 || col > 3 || sky > mutations.length || mode === 3 && !sky || mode === 0 && sky) invalid();
   const daily = mode === 1 ? new Date(uint(2932896) * 864e5).toISOString().slice(0, 10) : "";
   const trial = mode === 2 ? uint(format >= 2 ? 65535 : 89) : void 0;
   const kind = byte();
   if (kind > 17) invalid();
   const pool = kind === 17 ? Array.from({ length: byte() }, byte) : kind === 16 ? [...fullPool] : [...basePool, ...[38, 39, 40, 41].filter((_, i) => kind & 1 << i)];
-  if (new Set(pool).size !== pool.length || pool.length < 8 || pool.some((id) => id >= relics.length)) invalid();
+  if (new Set(pool).size !== pool.length || pool.length < 8 || pool.some((id) => id >= firstSage)) invalid();
   const len = byte();
   if (len > 64 || pos + len > end) invalid();
   let name;
@@ -1514,7 +1643,8 @@ function decodeChallenge(token) {
   }
   const moves = flags & 8 ? Array.from({ length: byte() }, byte) : void 0;
   const reply = flags & 16 ? uint(4294967295) : void 0;
-  const actions = format === 4 ? Array.from({ length: uint(maxRankActions) }, () => uint(268435455)) : void 0;
+  const actions = ranked ? Array.from({ length: uint(maxRankActions) }, () => uint(268435455)) : void 0;
+  if (actions && fusion !== actions.some((action) => action % 16 === 13 /* Fuse */)) invalid();
   if (pos !== end || !count2 || sum > total || version !== 0 && sum !== total) invalid();
   if (mode === 2 && (seed !== trial || count2 !== 1 || scores[0] !== total || firstRun || sky || heat || hero || col !== 3)) invalid();
   if (moves && (trial === void 0 || moves.length > 80 || moves.some((n) => n >= 81))) invalid();
@@ -1538,7 +1668,8 @@ function decodeChallenge(token) {
     scores,
     moves,
     reply,
-    ...actions ? { actions } : {}
+    ...actions ? { actions } : {},
+    ...fusion ? { fusion } : {}
   };
 }
 
@@ -1624,9 +1755,6 @@ var schedule_default3 = {
 // src/core/eventSchedules.ts
 var schedules = [schedule_default, schedule_default2, schedule_default3].sort((a, b) => Date.parse(b.start) - Date.parse(a.start));
 
-// src/core/ranking.ts
-var absentArg = 4095;
-
 // src/core/leaderboardReplay.ts
 var tenMinutes = 6e5;
 var dayMs2 = 864e5;
@@ -1646,7 +1774,7 @@ function boardExpiry(board, key) {
 }
 function weeklyRun(key) {
   const seed = hash("weekly/" + key);
-  return newRun(seed, dailyHeroes[seed % dailyHeroes.length], 0, "", relics.map((r) => r.id), false, weekly(key));
+  return newRun(seed, dailyHeroes[seed % dailyHeroes.length], 0, "", randomRelics, false, weekly(key));
 }
 function dailyRankRun(key) {
   return newRun(0, void 0, 0, key, void 0, false, weekly(key), ruleFor(activeAt(schedules, taiwanMidnight(key))));
@@ -1708,6 +1836,10 @@ function verifyRank(board, key, token, clock = () => performance.now()) {
           break;
         case 6 /* Sell */:
           if (!sell(r, a)) return;
+          undo = null;
+          break;
+        case 13 /* Fuse */:
+          if (other !== void 0 || !fuse(r, a)) return;
           undo = null;
           break;
         case 7 /* Reroll */:

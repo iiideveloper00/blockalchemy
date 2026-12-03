@@ -1,6 +1,8 @@
 import { potionSlots, enchants, pick, potions, random, seedStage, type Run, type Offer, type Relic } from './model'
 import { has, relics, stageEffects } from './relics'
 import { shapes } from './shapes'
+import { firstSage, pruneBrewing, reserved } from './fusion'
+import { equipRelic, removeRelic } from './relicSeats'
 export const slots = (r: Run) => (r.hero === 'merchant' ? 4 : 5)
 export const rollCost = (r: Run) => 2 + r.rerolls + (r.heat >= 3 ? 1 : 0)
 export function grant(id: number, paid = 0): Relic {
@@ -31,7 +33,7 @@ export function rollShop(r: Run, first = false) {
   const stock: Offer[] = []
   const extra = (r.heat >= 3 ? 2 : 0) + (r.mutation === 'mint' ? 2 : 0)
   for (let k = 0; k < 2; k++) {
-    const valid = r.pool.filter((id) => !has(r, id) && !stock.some((o) => o.id === id))
+    const valid = r.pool.filter((id) => !reserved(r, id) && !stock.some((o) => o.id === id))
     const n = random(r)
     const tier = n < 0.49 ? 0 : n < 0.8 ? 1 : n < 0.96 ? 2 : 3
     const subset = valid.filter((id) => relics[id].rarity === tier)
@@ -69,8 +71,8 @@ export function buy(r: Run, index: number, target?: number) {
   const piece = r.deck.find((p) => p.id === target)
   switch (o.kind) {
     case 'relic':
-      if (r.relics.length >= slots(r) || has(r, o.id)) return false
-      r.relics.push(grant(o.id, o.cost))
+      if (r.relics.length >= slots(r) || o.id >= firstSage || reserved(r, o.id)) return false
+      equipRelic(r, grant(o.id, o.cost))
       if (!r.owned.includes(o.id)) r.owned.push(o.id)
       break
     case 'add':
@@ -98,7 +100,8 @@ export function buy(r: Run, index: number, target?: number) {
 export function sell(r: Run, index: number) {
   const item = r.relics[index]
   if (r.phase !== 'shop' || !item || item.temporary) return false
-  r.relics.splice(index, 1)
+  removeRelic(r, index)
+  pruneBrewing(r)
   r.gold += Math.floor(item.paid / 2)
   r.peakGold = Math.max(r.gold, r.peakGold)
   return true
