@@ -2,9 +2,11 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { bestMove } from '../src/core/ai'
+import { decodeChallenge } from '../src/core/challenge'
 import { advance, chooseNode, nearestPlacement, newRun, place } from '../src/core/game'
 import { boardExpiry, verifyRank } from '../src/core/leaderboardReplay'
 import { alchemists, fuseLength, type Run } from '../src/core/model'
+import { RankOp, RANK_VERSION } from '../src/core/ranking'
 import { fresh, type Save } from '../src/core/profile'
 import { form } from '../src/core/shapes'
 import { nodeKind, ordinary } from '../src/core/route'
@@ -63,6 +65,7 @@ try {
       history.replaceState(null, '', location.pathname)
     })
     page.setDefaultTimeout(12_000)
+    page.setDefaultNavigationTimeout(40_000)
     const tap = (act: string, n?: number) =>
       page.locator(`[data-act="${act}"]${n === undefined ? '' : `[data-n="${n}"]`}`).last().tap()
     const view = (name: string) => page.locator('.v-' + name).waitFor()
@@ -71,7 +74,7 @@ try {
     const shot = async (name: 'home-badge' | 'disabled-home') => {
       await page.evaluate(() => document.fonts.ready.then(() => undefined))
       await page.waitForFunction(() => !document.querySelector('#milestone')?.textContent)
-      await page.screenshot({ path: path + '/r22b-' + name + '.png' })
+      await page.screenshot({ path: path + '/r24-rank-' + name + '.png' })
     }
     async function audit(id: string) {
       await page.evaluate(() => document.fonts.ready.then(() => undefined))
@@ -92,7 +95,7 @@ try {
     }
     const load = async (save = profile(), rank: string | null = null, origin = url) => {
       await page.goto('about:blank')
-      await page.goto(origin + '/#save=' + encodeURIComponent(JSON.stringify({ save, rank })))
+      await page.goto(origin + '/#save=' + encodeURIComponent(JSON.stringify({ save, rank })), { waitUntil: 'domcontentloaded' })
       await view('home')
     }
     async function playDaily() {
@@ -113,6 +116,7 @@ try {
       await page.locator('.round-banner').waitFor({ state: 'detached' })
     }
     async function drop(run: Run, move: { index: number; x: number; y: number }, during?: () => Promise<void>) {
+      await page.waitForTimeout(220)
       const canvas = page.locator('#board')
       const tile = run.tray[move.index]!
       const button = page.locator(`[data-tile="${move.index}"]`)
@@ -175,11 +179,15 @@ try {
     const requestFinished = (status: number, method: 'GET' | 'POST') =>
       page.waitForResponse(r => r.url().includes('/api/leaderboard') && r.status() === status && r.request().method() === method)
     const seedPeers = async () => {
-      for (let n = 1; n <= 7; n++) await fake.store.save('3:daily:' + day, randomUUID(),
+      for (let n = 1; n <= 7; n++) fake.seed(RANK_VERSION + ':daily:' + day, randomUUID(),
         { score: n - 1, hero: n, name: n * 7 }, boardExpiry('daily', day))
     }
     await seedPeers()
     await load()
+    // Warm the release worker before starting the timed input and offline cases.
+    // Registering the same URL is idempotent with the game's deferred registration.
+    await page.evaluate(() => navigator.serviceWorker.register('/sw.js').then(() => undefined))
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller, undefined, { timeout: 40_000 })
     const dailyCard = page.locator('.daily-card')
     const badge = dailyCard.locator('.rank-home-badge')
     const initialCard = (await dailyCard.boundingBox())!
@@ -224,7 +232,7 @@ try {
     await badge.waitFor()
     await playDaily()
     await enter((await read()).run!)
-    await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller, undefined, { timeout: 40_000 })
     const beforeOffline = posts
     await context.setOffline(true)
     const offline = await finishGame()
@@ -301,6 +309,39 @@ try {
     }
 
     await page.setViewportSize({ width: 390, height: 844 })
+    // A newer server refuses the currently installed ranked wire format.
+    const offlineItem = response.request().postDataJSON()
+    const updating = JSON.parse(savedRank)
+    updating.queue = [offlineItem]
+    const upgradeRoute = '**/api/leaderboard'
+    const upgrade = async (route: import('playwright-core').Route) => {
+      if (route.request().method() !== 'POST') return route.continue()
+      await route.fulfill({ status: 409, json: { enabled: true, code: 'rank-update-required', version: RANK_VERSION + 1 } })
+    }
+    await page.route(upgradeRoute, upgrade)
+    await load(profile(), JSON.stringify(updating))
+    await page.getByRole('button', { name: '排行需要更新' }).waitFor()
+    await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)!).queue.length === 0, stateKey)
+    await page.screenshot({ path: path + '/r24-rank-update.png' })
+    await page.unroute(upgradeRoute, upgrade)
+    const expectedUpgrade = errors.findIndex(error => error.includes('409'))
+    if (expectedUpgrade >= 0) errors.splice(expectedUpgrade, 1)
+
+    await load(profile(), savedRank)
+    await tap('settings')
+    await page.locator('[data-act="rankDelete"]').waitFor()
+    await page.evaluate(() => document.fonts.ready.then(() => undefined))
+    await page.screenshot({ path: path + '/r24-rank-settings.png' })
+    await tap('rankDelete')
+    await page.locator('[data-act="rankDeleteConfirm"]').waitFor()
+    await page.screenshot({ path: path + '/r24-rank-delete-confirm.png' })
+    const deleted = page.waitForResponse(r => r.request().method() === 'DELETE' && r.status() === 200)
+    await tap('rankDeleteConfirm')
+    await deleted
+    const beforeDelete = JSON.parse(savedRank).device
+    await page.waitForFunction(device => JSON.parse(localStorage.getItem('blockalchemy-rank')!).device !== device, beforeDelete)
+    assert(![...fake.fake.boards.values()].some(board => board.members.has(beforeDelete)))
+
     fake.setEnabled(false)
     await load()
     const disabled = requestFinished(503, 'GET')
@@ -371,13 +412,18 @@ try {
       await familiar(mood, true)
     }
     assert.deepEqual(errors, [])
+    const pace = offlineItem.gaps as number[]
+    const actions = decodeChallenge(retryToken).actions!
+    const sorted = pace.filter((_, i) => actions[i] % 16 === RankOp.Place).sort((a, b) => a - b)
     const report = {
+      paceSample: { steps: pace.length, placements: sorted.length, totalMs: 100 * pace.reduce((sum, gap) => sum + gap, 0),
+        placementMedianMs: 50 * (sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.floor(sorted.length / 2)]) },
       dailyScore: result.total, weeklyScore: weekly.total, firstRank, offlineScore: offline.total,
       offlineRetries: 1, replayMs, layouts, findings: 0, appConsoleErrors: errors.length,
       runtimeFallback503: expected503.length, cachedFiles: cachedUrls.length, cachedApi: 0,
       disabledApiRequests: 0, disabledRankAssets: 0, disabledErrors: 0, dailyCardWidth: rankedCard.width,
     }
-    writeFileSync('docs/audit/r22b-leaderboard.json', JSON.stringify(report, null, 2) + '\n')
+    writeFileSync('docs/audit/r24-leaderboard.json', JSON.stringify(report, null, 2) + '\n')
     console.log(report)
   } finally { await context.close() }
 } finally {

@@ -17,6 +17,7 @@ try {
   let page = first
   try {
     const day = '2026-12-02'
+    await page.clock.setFixedTime(new Date(day + 'T12:00:00+08:00'))
     const errors: string[] = [], checked: string[] = []
     function watch(p: Page) {
       p.setDefaultTimeout(6500)
@@ -27,11 +28,19 @@ try {
     watch(page)
     await context.addInitScript('window.__name = fn => fn')
     await context.addInitScript(() => {
-      Object.defineProperty(navigator, 'canShare', { value: undefined })
+      const twa = location.search === '?src=twa'
+      Object.defineProperty(navigator, 'canShare', { value: twa ? () => sessionStorage.getItem('qa-native-share') === 'ready' : undefined })
+      if (twa) Object.defineProperty(navigator, 'share', { value: async (data: ShareData) => {
+        if (data.files?.[0]?.type === 'image/png') sessionStorage.setItem('qa-native-share', 'sent')
+      } })
       if (location.hash.startsWith('#save=')) {
         localStorage.clear()
         localStorage.setItem('blockalchemy.save',decodeURIComponent(location.hash.slice(6)))
-        history.replaceState(null,'',location.pathname)
+        history.replaceState(null,'',location.pathname + location.search)
+      }
+      if (location.search === '?src=twa' || location.search === '?src=browser') {
+        Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Linux; Android 14) Chrome/130.0.0.0 Mobile Safari/537.36' })
+        Object.defineProperty(document, 'referrer', { value: 'android-app://io.github.iiideveloper00.blockalchemy' })
       }
     })
     const tap = (a: string, n?: number) => page.locator('[data-act="'+a+'"]'+(n===undefined?'':'[data-n="'+n+'"]')).last().tap()
@@ -102,7 +111,9 @@ try {
     await back('試煉章節','home')
     const completed = save()
     completed.modes.trial = {id:10,moves:[...trialCatalog[10].solution]}
-    await load(completed);await tap('trials');await tap('openTrial',10)
+    await load(completed);await tap('trials')
+    if ((await page.locator('.chapter-turn').innerText()).includes('1 / 9')) await tap('chapterNext')
+    await tap('openTrial',10)
     await page.locator('.trial-verdict').waitFor()
     await back('試煉結算回原章','trials')
     assert((await page.locator('.chapter-turn').innerText()).includes('2 / 9'))
@@ -141,6 +152,45 @@ try {
       await load(save(r));await tap('resume');await at(result==='won'||result==='lost'?'end':result)
       await back(result,'home')
     }
+    const twaRun = node('small')
+    twaRun.phase = 'lost'
+    twaRun.steps = 0
+    twaRun.endReason = 'steps'
+    const twaSave = save(twaRun)
+    twaSave.visits.firstLayer = true
+    const installPrompt = () => page.evaluate(() =>
+      !window.dispatchEvent(new Event('beforeinstallprompt', { cancelable: true })))
+    for (const mode of ['browser', 'twa']) {
+      await page.goto('about:blank')
+      await page.goto(url + '/?src=' + mode + '#save=' + encodeURIComponent(JSON.stringify(twaSave)))
+      await at('home')
+      assert(await installPrompt())
+      if (mode === 'browser') await page.locator('.install-art').waitFor()
+      else {
+        await page.waitForFunction(() => sessionStorage.getItem('twa') === '1')
+        await tap('settings'); await at('settings')
+        await back('TWA settings', 'home')
+        assert.equal(await page.locator('.install-art').count(), 0)
+        await page.evaluate(() => document.fonts.ready.then(() => undefined))
+        await page.screenshot({path:'docs/screenshots/r24-twa.png'})
+        await tap('resume'); await at('end')
+        await tap('share'); await page.locator('.share-print').waitFor()
+        await back('TWA share', 'end')
+        await page.evaluate(() => sessionStorage.setItem('qa-native-share', 'ready'))
+        await tap('share')
+        await page.waitForFunction(() => sessionStorage.getItem('qa-native-share') === 'sent')
+        checked.push('TWA native share payload')
+        await back('TWA result', 'home')
+        await page.waitForFunction(() => history.state?.blockalchemy !== 'inside')
+        await page.goBack({ waitUntil: 'commit' })
+        assert.equal(page.url(), 'about:blank')
+        checked.push('TWA home exits')
+      }
+    }
+    await page.goto(url + '/?daily=1#save=' + encodeURIComponent(JSON.stringify(save())))
+    await at('route')
+    assert((await read()).run?.daily)
+    checked.push('PWA daily shortcut')
     // A new document with an empty renderer/HTTP cache must be able to enter unvisited modes.
     await page.evaluate(()=>navigator.serviceWorker.ready)
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
@@ -151,7 +201,10 @@ try {
     const chunks=readdirSync('dist/assets').filter(f=>f.endsWith('.js'))
     for(const file of chunks)assert(packed.includes('/assets/'+file),file)
     await page.close()
-    await new Promise<void>(done => server.close(()=>done()))
+    await new Promise<void>(done => {
+      server.close(() => done())
+      server.closeAllConnections()
+    })
     await context.setOffline(true)
     async function cold(s: Save) {
       if (!page.isClosed()) await page.close()

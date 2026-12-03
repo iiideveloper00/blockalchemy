@@ -46,6 +46,9 @@
 .rank-week-actions { margin-top: 8px; }
 .rank-week-play { flex: 1; min-width: 44px; }
 .rank-week-link { flex-shrink: 0; }
+.preferences:has(.rank-delete) { overflow-y: auto; }
+.rank-delete { flex: none; align-self: start; }
+.rank-update { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 .rank-header { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; text-align: center; }
 .rank-header h2 { margin: 0; font-size: 1.2rem; }
 .rank-board {

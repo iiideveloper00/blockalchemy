@@ -30,7 +30,7 @@ it('ships only the build decision and omits the ranking module from the disabled
   }
 }, 120_000)
 
-it('accepts either provider URL independently and never treats a token as an enable switch', async () => {
+it('requires a complete environment pair for either provider', async () => {
   const names = Object.keys(fakeCredentials) as (keyof typeof fakeCredentials)[]
   const saved = names.map(name => process.env[name])
   try {
@@ -40,7 +40,7 @@ it('accepts either provider URL independently and never treats a token as an ena
         else delete process.env[name]
       }
       const config = await resolveConfig({}, 'build')
-      expect(config.define?.__RANK_ENABLED__).toBe(only.endsWith('_URL'))
+      expect(config.define?.__RANK_ENABLED__).toBe(false)
     }
   } finally {
     names.forEach((name, i) => {

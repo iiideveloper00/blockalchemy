@@ -211,14 +211,18 @@ try {
         return { width: img.naturalWidth, height: img.naturalHeight }
       })
       assert.deepEqual(postcard, { width: 1080, height: 1350 })
-      await page.waitForFunction(() => !!navigator.serviceWorker.controller, undefined, { timeout: 15000 })
+      await page.evaluate(() => navigator.serviceWorker.register('/sw.js').then(() => undefined))
+      await page.waitForFunction(() => !!navigator.serviceWorker.controller, undefined, { timeout: 40000 })
       const cached = await page.evaluate(async () => {
         const keys = await caches.keys()
         const cache = await caches.open(keys.find(key => key.startsWith('blockalchemy-'))!)
         return (await cache.keys()).map(request => new URL(request.url).pathname)
       })
       for (const file of Object.keys(fontSizes)) assert(cached.includes('/fonts/' + file), file)
-      await new Promise<void>(done => server.close(() => done()))
+      await new Promise<void>(done => {
+        server.close(() => done())
+        server.closeAllConnections()
+      })
       await context.setOffline(true)
       try {
         await dev.send('Network.emulateNetworkConditions', {

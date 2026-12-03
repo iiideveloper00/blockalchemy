@@ -141,3 +141,57 @@
     - 使用者待辦清單。
     - 沒做什麼、已知問題、建議下一步。
     - 更新 `README.md` 與 `CHANGELOG.md`。
+
+## 完成回報
+
+### 實作
+
+- Android TWA 設定以 Bubblewrap 格式交付，沿用目前正式主機。建置從環境變數產生網站綁定檔，支援多張憑證。PWA 新增獨立遮罩圖示、安裝畫面預覽與每日挑戰捷徑，既有 iOS 啟動畫面保留。
+- 設定「關於」的鎖頭連到不載入遊戲程式的中英隱私權政策。另附資料安全、內容分級、目標年齡草稿、上架清單與商店文案。
+- 排行啟用條件是完整的 Redis REST 變數組合。採用獨立 `RANK_VERSION = 1`，包含 R23 觸媒合成。舊格式回 `409 rank-update-required`。更新沿用 service worker，待送成績按版本與榜期處理。遊戲規則維持 `RULES_VERSION = 3`，固定樣本繼續得到相同的好友、試煉、每日、每週和祭典重播結果。
+- 設定可二次確認刪除各期榜單紀錄並更換 UUID。公開前 50 名可用 CDN 快取，個人資料一律不快取。
+
+### 節奏與裝置
+
+以 100 ms 為單位，每步最多計入 30 秒。放置間隔中位數至少 200 ms，累計至少 1.5 秒且至少為「放置次數 × 100 ms」。以 24 個每日種子的合法 AI 操作回放測試（11–125 次放置），固定餵入 0、100、200、300 ms 間隔時，前兩組全數拒絕，後兩組全數通過。瀏覽器驗收使用實際 UI 點放與拖曳，連續操作留至少 220 ms。成功補送的樣本有 14 次放置，放置間隔中位數 400 ms、全局 7.2 秒。這是保守的快速連點篩選，未用真人樣本做誤判率估計。預設每個 IP 雜湊每天 20 個不同裝置，每日榜與每週榜共用，營運可依共用網路的情況調高。[AI 與命令測量](../audit/r24-rank-capacity.json) · [瀏覽器排行驗收](../audit/r24-leaderboard.json)
+
+### 容量
+
+以本機假 Redis 驗證 REST 次數與 Lua 分支命令數。成功的一般送分由 3 次 REST、12–13 道 Lua 內命令降為 1 次 REST、5 道命令。榜首寫入含 TTL 是 7 道，同分重抽是 6 道。外層 EVAL 計費另加一道。以下用 30 天、每位玩家每天送 1 局與平均 14 道計費命令估算。
+
+| 方案 | 每月命令預算 | 每日活躍玩家 |
+| --- | ---: | ---: |
+| 免費 | 500,000 | 1,190 |
+| 按量付費 US$10 | 5,000,000 | 11,904 |
+| 按量付費 US$50 | 25,000,000 | 59,523 |
+| 按量付費 US$100 | 50,000,000 | 119,047 |
+
+完整情境、快取假設及計價來源見 [排行營運文件](../LEADERBOARD.md#容量)。
+
+### 素材
+
+| 檔案 | 尺寸 |
+| --- | --- |
+| [商店圖示](../store/play/icon.png) | 512×512，32 位元 RGBA PNG |
+| [宣傳主視覺](../store/play/feature.jpg) | 1024×500，JPEG |
+| [棋盤爆分](../store/play/01-board.png)、[觸媒](../store/play/02-catalyst.png)、[合成](../store/play/03-fusion.png)、[配方書](../store/play/04-recipes.png)、[每日挑戰](../store/play/05-daily.png)、[好友挑戰](../store/play/06-friends.png) | 各 1170×2070，從遊戲畫面擷取 |
+| [PWA 棋盤預覽](../../public/screenshots/board.png)、[PWA 合成預覽](../../public/screenshots/fusion.png) | 各 540×960 |
+| [PWA 遮罩圖示 192](../../public/icon-maskable-192.png)、[PWA 遮罩圖示 512](../../public/icon-maskable-512.png) | 192×192、512×512 |
+
+### 瀏覽器驗收截圖
+
+- [隱私中文](../screenshots/r24-privacy-zh.png) · [隱私英文](../screenshots/r24-privacy-en.png)
+- [設定刪除按鈕](../screenshots/r24-rank-settings.png) · [二次確認](../screenshots/r24-rank-delete-confirm.png)
+- [排行更新提示](../screenshots/r24-rank-update.png) · [模擬 TWA 工坊](../screenshots/r24-twa.png)
+- [Play 素材總覽](../screenshots/r24-play-overview.png)
+
+### 驗收
+
+- `typecheck`、`test`、`build`、`qa:navigation`、`qa:fonts`、`qa:text`、`qa:api` 和 `qa:leaderboard` 通過。Vitest 共 676 項。首頁入口與靜態預載在停用排行時為 69,442 bytes gzip，啟用時為 69,422 bytes，兩版均低於 70,000 bytes。字型只重新產生 WOFF2 子集。
+- 固定持久 Chrome profile 驗證 TWA 返回、分享和安裝提示，停用排行建置的排行資源與 API 請求均為零。文字稽核覆蓋 204 個畫面狀態，排行在 12 個雙語窄版畫面無版面問題。[導覽](../audit/r24-navigation.json) · [字型](../audit/r24-fonts-after.json) · [文字](../audit/r24-text-ranking.md)
+
+### 使用者待辦與未執行項目
+
+- 使用者確認 packageId、網域、Play 開發者帳號、Play App Signing 與上傳金鑰，再決定啟用排行的資料庫方案及 Play 申報答案。
+- 監督者取得憑證指紋後設定 `ANDROID_CERT_SHA256`，部署正式靜態頁與 API，打包並測試內部軌。實機核對 Digital Asset Links、Android 分享、按鍵、Redis 腳本和 CDN 命中。逐步分工見 [上架清單](../PLAY_STORE.md)。
+- 這輪只交付 TWA 設定與網站端驗證，未安裝 Android 工具、建立帳號或金鑰、打包或部署。Play Integrity 只有設計。操作間隔為客戶端資料，能攔極快的回放，無法證明由真人操作。建議在內測先觀察節奏拒收與 NAT 裝置額度，再決定是否調整門檻或加入完整性驗證。

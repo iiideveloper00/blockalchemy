@@ -9,6 +9,12 @@ export const rankWords = {
   pending: ['等待上傳', 'Upload pending'],
   synced: ['已上傳', 'Uploaded'],
   empty: ['等待首位煉金師', 'Awaiting the first alchemist'],
+  update: ['排行需要更新', 'Update required for rankings'],
+  discarded: ['舊版成績已捨棄', 'Outdated score discarded'],
+  delete: ['刪除排行資料', 'Delete ranking data'],
+  deleteConfirm: ['刪除這台裝置的所有排行紀錄？', 'Delete all ranking records for this device?'],
+  deleted: ['已刪除排行資料', 'Ranking data deleted'],
+  deleteFailed: ['無法刪除，請再試一次', 'Deletion failed. Try again.'],
 } as const
 
 const adjectives = [

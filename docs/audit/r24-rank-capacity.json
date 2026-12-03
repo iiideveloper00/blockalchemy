@@ -1,0 +1,246 @@
+{
+  "redis": {
+    "first": {
+      "rest": 1,
+      "lua": 7
+    },
+    "sameScore": {
+      "rest": 1,
+      "lua": 6
+    },
+    "steady": {
+      "rest": 1,
+      "lua": 5
+    },
+    "publicGet": {
+      "rest": 1,
+      "lua": 3
+    },
+    "personalGet": {
+      "rest": 1,
+      "lua": 6
+    },
+    "unrankedGet": {
+      "rest": 1,
+      "lua": 3
+    }
+  },
+  "ai": [
+    {
+      "steps": 144,
+      "placements": 125,
+      "computeMs": 5.16,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 15,
+      "placements": 14,
+      "computeMs": 0.54,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 59,
+      "placements": 54,
+      "computeMs": 1.04,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 14,
+      "placements": 12,
+      "computeMs": 1.05,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 30,
+      "placements": 27,
+      "computeMs": 0.69,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 111,
+      "placements": 94,
+      "computeMs": 2.71,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 102,
+      "placements": 85,
+      "computeMs": 2.54,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 46,
+      "placements": 41,
+      "computeMs": 1.03,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 118,
+      "placements": 98,
+      "computeMs": 2.69,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 42,
+      "placements": 39,
+      "computeMs": 0.67,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 15,
+      "placements": 14,
+      "computeMs": 0.27,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 32,
+      "placements": 27,
+      "computeMs": 0.48,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 133,
+      "placements": 116,
+      "computeMs": 2.41,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 12,
+      "placements": 11,
+      "computeMs": 0.26,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 12,
+      "placements": 11,
+      "computeMs": 0.6,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 65,
+      "placements": 56,
+      "computeMs": 1.51,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 30,
+      "placements": 26,
+      "computeMs": 0.89,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 120,
+      "placements": 109,
+      "computeMs": 2.24,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 92,
+      "placements": 80,
+      "computeMs": 1.48,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 73,
+      "placements": 64,
+      "computeMs": 1.37,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 64,
+      "placements": 55,
+      "computeMs": 1.09,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 24,
+      "placements": 20,
+      "computeMs": 0.64,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 111,
+      "placements": 97,
+      "computeMs": 1.68,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    },
+    {
+      "steps": 14,
+      "placements": 13,
+      "computeMs": 0.23,
+      "bot0ms": false,
+      "bot100ms": false,
+      "fast200ms": true,
+      "fast300ms": true
+    }
+  ]
+}

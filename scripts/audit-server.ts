@@ -17,15 +17,15 @@ export async function auditServer(before: boolean, port: number, directory: stri
         return
       }
       try {
-        const response = await fetch(api + req.url, req.method === 'POST' ? {
-          method: 'POST', headers: { 'Content-Type': req.headers['content-type'] ?? '' },
+        const response = await fetch(api + req.url, ['POST', 'DELETE'].includes(req.method ?? '') ? {
+          method: req.method, headers: { 'Content-Type': req.headers['content-type'] ?? '' },
           body: Readable.toWeb(req), duplex: 'half',
         } as RequestInit : undefined)
         res.writeHead(response.status, Object.fromEntries(response.headers)).end(Buffer.from(await response.arrayBuffer()))
       } catch { res.writeHead(502).end() }
       return
     }
-    const file = resolve(root, '.' + (path === '/' ? '/index.html' : path))
+    const file = resolve(root, '.' + (path === '/' ? '/index.html' : path === '/privacy' ? '/privacy.html' : path))
     try {
       if (!file.startsWith(root + sep)) throw Error('outside build')
       let data = await readFile(file)

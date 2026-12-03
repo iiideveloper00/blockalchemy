@@ -4,7 +4,7 @@ import { statKeys } from '../i18n/ui'
 import { palette, glyphs } from '../render/palette'
 import { icon } from '../render/icons'
 import { esc, iconControl, labelled } from './controls'
-import { bar, btn, fmt, ib, set, tr } from './common'
+import { bar, btn, fmt, ib, lng, set, tr } from './common'
 
 export function settings(s: Save, backup = false) {
   const st = s.profile.settings
@@ -41,7 +41,9 @@ export function settings(s: Save, backup = false) {
 export const aboutDetails = ['aboutCraft', 'aboutPrivacy', 'aboutFont'] as const
 export function about() {
   return '<div class="about-game">' + labelled(icon('info') + version, tr('version') + ' ' + version, 'about-version') +
-    aboutDetails.map((key,i) => iconControl('aboutDetail', ['wand','lock','book'][i], tr(key), 'btn', i)).join('') +
+    aboutDetails.map((key,i) => i === 1 ? '' : iconControl('aboutDetail', ['wand','lock','book'][i], tr(key), 'btn', i)).join('') +
+    '<a class="btn" aria-label="' + esc(tr('aboutPrivacy')) + '" title="' + esc(tr('aboutPrivacy')) + '" href="/privacy#' +
+    (lng ? 'en' : 'zh') + '">' + icon('lock') + '</a>' +
     '<a class="btn" aria-label="' + esc(tr('aboutSource')) + '" title="' + esc(tr('aboutSource')) + '" href="https://github.com/iiideveloper00/blockalchemy" target="_blank" rel="noopener noreferrer">' +
     icon('chain') + '</a></div>'
 }

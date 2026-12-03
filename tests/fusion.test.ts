@@ -230,7 +230,7 @@ describe('R22 compatibility', () => {
   it.each(legacy.ranked)('keeps the old format 4 $board $key submission byte-for-byte', ({ board, key, token, score }) => {
     const kind = board as 'daily' | 'weekly'
     expect(verifyRank(kind, key, token, () => 0)?.score).toBe(score)
-    expect(rankFixture(kind, key)).toEqual({ score, token })
+    expect(rankFixture(kind, key)).toMatchObject({ score, token })
   })
 
   it('replays the new operation from a real daily seed and rejects a premature fusion', () => {

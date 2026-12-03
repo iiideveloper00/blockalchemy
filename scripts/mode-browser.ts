@@ -18,7 +18,7 @@ export async function localBrowser(worker: 1 | 2, port: number, deviceScaleFacto
       hasTouch: true,
       isMobile: true,
       deviceScaleFactor,
-      args: ['--disable-breakpad', '--disable-crash-reporter', '--no-first-run'],
+      args: ['--disable-background-networking', '--disable-component-update', '--disable-breakpad', '--disable-crash-reporter', '--no-first-run'],
     },
   )
   const url = 'http://127.0.0.1:' + port

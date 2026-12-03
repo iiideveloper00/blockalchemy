@@ -137,18 +137,15 @@ try {
 
     await click('home')
     await click('settings')
-    for (const [name, privacy, source] of [
-      ['關於', '本遊戲不收集任何個人資料，存檔只存在你的裝置。', 'GitHub 原始碼'],
-      ['About', 'The game collects no personal data. Your saves stay on this device.', 'Source on GitHub'],
+    for (const [name, privacy, source, lang] of [
+      ['關於', '隱私權政策', 'GitHub 原始碼', 'zh'],
+      ['About', 'Privacy policy', 'Source on GitHub', 'en'],
     ]) {
       await page.getByRole('button', { name, exact: true }).click()
       const dialog = page.getByRole('dialog', { name, exact: true })
       await dialog.getByText(version, { exact: true }).waitFor()
       assert.equal(await dialog.getByRole('link', { name: source }).getAttribute('href'), 'https://github.com/iiideveloper00/blockalchemy')
-      await dialog.getByRole('button', { name: privacy, exact: true }).click()
-      await page.getByRole('dialog').getByText(privacy, { exact: true }).waitFor()
-      await page.keyboard.press('Escape')
-      await dialog.waitFor()
+      assert.equal(await dialog.getByRole('link', { name: privacy, exact: true }).getAttribute('href'), '/privacy#' + lang)
       await page.keyboard.press('Escape')
       assert(await button('about').isVisible())
       if (name === '關於') await click('lang')

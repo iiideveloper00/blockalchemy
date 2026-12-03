@@ -30,7 +30,7 @@ function activate() {
   return controller
 }
 let navigating: number | undefined
-if (location.hash.startsWith('#c=')) void activate().catch(() => notify(tr('loadFailed')))
+if (location.hash.startsWith('#c=') || location.search === '?daily=1') void activate().catch(() => notify(tr('loadFailed')))
 app.addEventListener('click', async event => {
   const button = (event.target as Element).closest<HTMLElement>('[data-act]')
   if (!button || (navigating !== undefined && currentIntent(navigating))) return

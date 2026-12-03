@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
 function chunk(type, data) {
   const b = Buffer.concat([Buffer.from(type), data]),
@@ -44,12 +44,12 @@ function color(x, y) {
   }
   return rgb
 }
-function png(path, width, height, pixels) {
+function png(path, width, height, pixels, rgba = false) {
   const ihdr = Buffer.alloc(13)
   ihdr.writeUInt32BE(width)
   ihdr.writeUInt32BE(height, 4)
   ihdr[8] = 8
-  ihdr[9] = 2
+  ihdr[9] = rgba ? 6 : 2
   writeFileSync(path, Buffer.concat([
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
     chunk('IHDR', ihdr), chunk('IDAT', deflateSync(pixels)), chunk('IEND', Buffer.alloc(0)),
@@ -66,7 +66,34 @@ for (const n of [180, 192, 512]) {
       rgb.forEach((v) => (buf[i++] = Math.min(255, Math.round(v))))
     }
   png('public/icon-' + n + '.png', n, n, buf)
+
+  if (n !== 180) {
+    const mask = Buffer.alloc(buf.length)
+    const inset = (1 - .70) / 2
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const a = (x + .5) / n, b = (y + .5) / n
+        const rgb = Math.hypot(a - .5, b - .5) <= .28
+          ? color((a - inset) / .70, (b - inset) / .70)
+          : [24, 29, 45]
+        rgb.forEach((channel, k) => { mask[y * (1 + n * 3) + 1 + x * 3 + k] = Math.round(channel) })
+      }
+    }
+    png('public/icon-maskable-' + n + '.png', n, n, mask)
+  }
   if (n !== 512) continue
+  if (process.argv.includes('--play')) {
+    mkdirSync('docs/store/play', { recursive: true })
+    const rgba = Buffer.alloc(n * (1 + n * 4), 255)
+    for (let y = 0; y < n; y++) {
+      rgba[y * (1 + n * 4)] = 0
+      for (let x = 0; x < n; x++) {
+        const pos = y * (1 + n * 3) + 1 + x * 3
+        buf.copy(rgba, y * (1 + n * 4) + 1 + x * 4, pos, pos + 3)
+      }
+    }
+    png('docs/store/play/icon.png', n, n, rgba, true)
+  }
   // A centered crucible on the same night-blue ground as the workshop.
   for (const [w, h, scale] of [
     [375,667,2], [414,736,3], [375,812,3], [414,896,2], [414,896,3],

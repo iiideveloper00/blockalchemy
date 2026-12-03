@@ -1552,8 +1552,10 @@ function restoreSand(current, previous) {
 }
 
 // src/core/ranking.ts
+var RANK_VERSION = 1;
 var maxRankActions = 900;
 var absentArg = 4095;
+var maxRankGap = 300;
 
 // src/core/challenge.ts
 var cleanName = (s) => [...s.normalize("NFC").replace(/[\p{Cc}\p{Cf}]/gu, "").trim()].slice(0, 16).join("");
@@ -1779,6 +1781,18 @@ function weeklyRun(key) {
 function dailyRankRun(key) {
   return newRun(0, void 0, 0, key, void 0, false, weekly(key), ruleFor(activeAt(schedules, taiwanMidnight(key))));
 }
+function rankPace(token, gaps) {
+  try {
+    const actions = decodeChallenge(token).actions;
+    if (!actions?.length || !Array.isArray(gaps) || gaps.length !== actions.length || gaps.some((gap) => !Number.isInteger(gap) || gap < 0 || gap > maxRankGap)) return false;
+    const placements = gaps.filter((_, i) => actions[i] % 16 === 1 /* Place */).sort((a, b) => a - b);
+    const middle = Math.floor(placements.length / 2);
+    const median = (placements[middle] + placements[Math.floor((placements.length - 1) / 2)]) / 2;
+    return median >= 2 && gaps.reduce((sum, gap) => sum + gap, 0) >= Math.max(15, placements.length);
+  } catch {
+    return false;
+  }
+}
 function giveUpRank(r) {
   if (r.phase !== "play" || anyMove(r)) return false;
   r.phase = "lost";
@@ -1897,22 +1911,8 @@ function nickname(id, lang) {
 }
 
 // src/server/leaderboardStore.ts
-var saveScript = `
-local before = tonumber(redis.call('ZSCORE', KEYS[1], ARGV[1]))
-local score = tonumber(ARGV[2])
-if before and score < before then return 0 end
-if not before or score > before then redis.call('ZADD', KEYS[1], ARGV[2], ARGV[1]) end
-redis.call('HSET', KEYS[2], ARGV[1], ARGV[3])
-redis.call('EXPIREAT', KEYS[1], ARGV[4])
-redis.call('EXPIREAT', KEYS[2], ARGV[4])
-return 1`;
-var hitScript = `
-local count = redis.call('INCR', KEYS[1])
-if count == 1 then redis.call('EXPIRE', KEYS[1], 60) end
-return count`;
-var readScript = `
-local rank = redis.call('ZREVRANK', KEYS[1], ARGV[1])
-local top = redis.call('ZREVRANGE', KEYS[1], 0, 49, 'WITHSCORES')
+import { createHash } from "node:crypto";
+var rowHelpers = `
 local function rows(scores, offset)
   if #scores == 0 then return {} end
   local ids = {}
@@ -1921,16 +1921,67 @@ local function rows(scores, offset)
   local output = {}
   for i=1,#ids do output[i] = {offset+i, scores[2*i], info[i]} end
   return output
+end`;
+var submitScript = `
+local flags = redis.call('MGET', KEYS[3], KEYS[4])
+if flags[2] then return 'deleted' end
+local bucket = flags[1] and cjson.decode(flags[1]) or {minute=-1, count=0, devices={}}
+local minute = tonumber(ARGV[5])
+if bucket.minute ~= minute then bucket.minute = minute; bucket.count = 0 end
+if bucket.count >= 10 then return 'limited' end
+local device = ARGV[1]
+local tag = ARGV[8]
+local known = false
+for _, id in ipairs(bucket.devices) do if id == tag then known = true; break end end
+bucket.count = bucket.count + 1
+local allowed = known or #bucket.devices < tonumber(ARGV[7])
+if allowed and not known then table.insert(bucket.devices, tag) end
+redis.call('SET', KEYS[3], cjson.encode(bucket), 'EXAT', ARGV[6])
+if not allowed then return 'devices' end
+local changed = redis.call('ZADD', KEYS[1], 'GT', 'CH', ARGV[2], device)
+local before = changed == 0 and redis.call('ZSCORE', KEYS[1], device)
+local rank = redis.call('ZREVRANK', KEYS[1], device)
+local score = tonumber(ARGV[2])
+local info = ARGV[3]
+if not before or score >= tonumber(before) then
+  redis.call('HSET', KEYS[2], device, info)
+  -- The first write is always rank zero. Later leaders leave the expiry intact.
+  if changed == 1 and rank == 0 then
+    redis.call('EXPIREAT', KEYS[1], ARGV[4])
+    redis.call('EXPIREAT', KEYS[2], ARGV[4])
+  end
+else
+  score = before
+  info = redis.call('HGET', KEYS[2], device)
 end
-local nearby, start = {}, 0
-if rank then
-  start = math.max(0, rank-3)
-  nearby = redis.call('ZREVRANGE', KEYS[1], start, rank+3, 'WITHSCORES')
+return {rank+1, score == tonumber(ARGV[2]) and ARGV[2] or score, info}`;
+var readScript = rowHelpers + `
+local device = ARGV[1]
+local index, top, nearby = 0, {}, {}
+if device == '' then
+  top = rows(redis.call('ZREVRANGE', KEYS[1], 0, 49, 'WITHSCORES'), 0)
+else
+  local count = redis.call('INCR', KEYS[3])
+  if count == 1 then redis.call('EXPIRE', KEYS[3], 60) end
+  if count > 60 then return false end
+  local rank = redis.call('ZREVRANK', KEYS[1], device)
+  if rank then
+    index = rank + 1
+    local start = math.max(0, rank-3)
+    nearby = rows(redis.call('ZREVRANGE', KEYS[1], start, rank+3, 'WITHSCORES'), start)
+  end
 end
-return {redis.call('ZCARD', KEYS[1]), rank and rank+1 or 0, rows(top, 0), rows(nearby, start)}`;
+return {redis.call('ZCARD', KEYS[1]), index, top, nearby}`;
+var removeScript = `
+redis.call('SET', KEYS[1], '1', 'EXAT', ARGV[2])
+for i=2,#KEYS,2 do
+  redis.call('ZREM', KEYS[i], ARGV[1])
+  redis.call('HDEL', KEYS[i+1], ARGV[1])
+end
+return 1`;
 function redisStore(url, token) {
-  async function command(args) {
-    const response = await fetch(url, {
+  async function rest(args, path = "") {
+    const response = await fetch(url.replace(/\/$/, "") + path, {
       method: "POST",
       headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
       body: JSON.stringify(args),
@@ -1938,46 +1989,83 @@ function redisStore(url, token) {
       signal: AbortSignal.timeout(3e3)
     });
     if (!response.ok) throw Error("Redis response");
-    const { result, error } = await response.json();
+    return await response.json();
+  }
+  async function command(args) {
+    const { result, error } = await rest(args);
     if (error || result === void 0) throw Error("Redis command");
     return result;
   }
-  const keys = (board) => ["rank:{" + board + "}:scores", "rank:{" + board + "}:info"];
-  const rows = (wire) => wire.map(([rank, score, info]) => {
+  const keys = (board) => ["rank:{rank}:" + board + ":scores", "rank:{rank}:" + board + ":info"];
+  const tombstone = (device) => "rank:{rank}:deleted:" + createHash("sha256").update(device).digest("hex");
+  const row = ([rank, score, info]) => {
     const [hero, name] = info.split(":").map(Number);
     return { rank, score: Number(score), hero, name };
-  });
+  };
   return {
-    hit: (key) => command(["EVAL", hitScript, 1, key]),
-    async save(board, device, row, expiresAt) {
-      await command(["EVAL", saveScript, 2, ...keys(board), device, row.score, row.hero + ":" + row.name, expiresAt]);
-    },
-    async read(board, device) {
-      const [total, rank, top, nearby] = await command(
-        ["EVAL", readScript, 2, ...keys(board), device]
+    async submit(board, device, score, expires, rate, cap) {
+      const result = await command(
+        [
+          "EVAL",
+          submitScript,
+          4,
+          ...keys(board),
+          rate.key,
+          tombstone(device),
+          device,
+          score.score,
+          score.hero + ":" + score.name,
+          expires,
+          rate.minute,
+          rate.expires,
+          cap,
+          rate.deviceTag
+        ]
       );
-      const around = rows(nearby);
-      return { total, mine: around.find((r) => r.rank === rank) ?? null, top: rows(top), nearby: around };
+      return typeof result === "string" ? result : row(result);
+    },
+    async read(board, device, rate) {
+      const result = await command(
+        ["EVAL", readScript, 3, ...keys(board), rate.key, device]
+      );
+      if (!result) return null;
+      const [total, rank, top, nearby] = result;
+      const around = nearby.map(row);
+      return { total, mine: around.find((r) => r.rank === rank) ?? null, top: top.map(row), nearby: around };
+    },
+    async remove(device, boards, legacy, until) {
+      const oldKeys = legacy.flatMap((board) => [
+        ["ZREM", "rank:{" + board + "}:scores", device],
+        ["HDEL", "rank:{" + board + "}:info", device]
+      ]);
+      if (oldKeys.length) {
+        const replies = await rest(oldKeys, "/pipeline");
+        if (replies.length !== oldKeys.length || replies.some((reply) => reply.error || typeof reply.result !== "number"))
+          throw Error("Legacy rank deletion");
+      }
+      const targets = boards.flatMap(keys);
+      await command(["EVAL", removeScript, targets.length + 1, tombstone(device), ...targets, device, until]);
     }
   };
 }
 
 // src/server/leaderboard.ts
-var maxBody = 8192;
+var maxBody = 12288;
+var dayMs3 = 864e5;
 var uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 var json = (value, status = 200, headers) => Response.json(value, { status, headers: { "Cache-Control": "no-store", ...headers } });
 var disabled = () => json({ enabled: false }, 503);
 var reject = (status = 400) => json({ enabled: true }, status);
 var publicRow = (r) => ({ ...r, names: [nickname(r.name, 0), nickname(r.name, 1)] });
-var rankResponse = (ranks) => json({
+var rankResponse = (ranks, shared) => json({
   enabled: true,
   total: ranks.total,
   mine: ranks.mine && publicRow(ranks.mine),
   top: ranks.top.map(publicRow),
   nearby: ranks.nearby.map(publicRow)
-});
+}, 200, shared ? { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60" } : void 0);
 function target(board, key, device) {
-  return (board === "daily" || board === "weekly") && typeof key === "string" && validBoardKey(board, key) && typeof device === "string" && uuid.test(device);
+  return (board === "daily" || board === "weekly") && typeof key === "string" && validBoardKey(board, key) && (device === null || typeof device === "string" && uuid.test(device));
 }
 async function payload(req) {
   if (!/^application\/json(?:\s*;|$)/i.test(req.headers.get("content-type") ?? "")) return;
@@ -2003,29 +2091,40 @@ async function payload(req) {
   }
 }
 function validPost(value) {
-  if (!value || typeof value !== "object" || Object.keys(value).length !== 5) return false;
+  if (!value || typeof value !== "object" || Object.keys(value).length !== 7) return false;
   const { board, key, device, token, name } = value;
-  return target(board, key, device) && typeof token === "string" && token.length > 0 && Number.isInteger(name) && name >= 0 && name < nicknameCount;
+  return typeof device === "string" && target(board, key, device) && typeof token === "string" && token.length > 0 && Number.isInteger(name) && name >= 0 && name < nicknameCount;
 }
-function leaderboardHandler(store, secret = "", now = Date.now) {
+function leaderboardHandler(store, secret = "", now = Date.now, deviceCap = 20) {
+  let replayMinute = -1;
+  const replayAttempts = /* @__PURE__ */ new Map();
   return async (req, ip) => {
     if (!store) return disabled();
     const stamp = now();
-    const boardId = (board, key) => RULES_VERSION + ":" + board + ":" + key;
+    const boardId = (board, key) => RANK_VERSION + ":" + board + ":" + key;
     try {
-      if (req.method !== "GET" && req.method !== "POST") return json({ enabled: true }, 405, { Allow: "GET, POST" });
+      if (!["GET", "POST", "DELETE"].includes(req.method)) return json({ enabled: true }, 405, { Allow: "GET, POST, DELETE" });
       const minute = Math.floor(stamp / 6e4);
-      const dailySalt = createHmac("sha256", secret).update("rank/" + dayKey(stamp)).digest();
+      const day = dayKey(stamp);
+      const expires = (Date.parse(day + "T00:00:00+08:00") + dayMs3) / 1e3;
+      const dailySalt = createHmac("sha256", secret).update("rank/" + day).digest();
       const id = createHmac("sha256", dailySalt).update(ip).digest("hex");
-      const query = req.method === "GET";
-      const bucket = query ? "rank:limit:get:" : "rank:limit:";
-      if (await store.hit(bucket + minute + ":" + id) > (query ? 60 : 10))
-        return json({ enabled: true }, 429, { "Retry-After": String(60 - Math.floor(stamp / 1e3) % 60) });
+      const limited = () => json(
+        { enabled: true, code: "rate-limit" },
+        429,
+        { "Retry-After": String(60 - Math.floor(stamp / 1e3) % 60) }
+      );
       if (req.method === "GET") {
         const params = new URL(req.url).searchParams;
         const board = params.get("board"), key = params.get("key"), device2 = params.get("device");
         if (!target(board, key, device2)) return reject();
-        return rankResponse(await store.read(boardId(board, key), device2.toLowerCase()));
+        if (!device2 && (params.size !== (params.has("v") ? 3 : 2) || params.has("v") && params.get("v") !== String(RANK_VERSION) || key > boardKey(board, stamp) || boardExpiry(board, key) * 1e3 <= stamp)) return reject();
+        const snapshot = await store.read(
+          boardId(board, key),
+          device2?.toLowerCase() ?? "",
+          { key: "rank:{rank}:get:" + minute + ":" + id, minute, expires }
+        );
+        return snapshot ? rankResponse(snapshot, !device2) : limited();
       }
       if (Number(req.headers.get("content-length")) > maxBody) return reject(413);
       let input;
@@ -2034,13 +2133,57 @@ function leaderboardHandler(store, secret = "", now = Date.now) {
       } catch (error) {
         return reject(error instanceof RangeError ? 413 : 400);
       }
+      if (req.method === "DELETE") {
+        const device2 = input?.device;
+        if (typeof device2 !== "string" || !uuid.test(device2) || Object.keys(input).length !== 1) return reject();
+        const dates = ["daily", "weekly"].flatMap((board) => {
+          const interval = board === "daily" ? 1 : 7;
+          return Array.from({ length: board === "daily" ? 31 : 10 }, (_, index) => {
+            const key = boardKey(board, stamp - index * interval * dayMs3);
+            return { board, key };
+          }).filter(({ key }) => boardExpiry(board, key) * 1e3 > stamp);
+        });
+        await store.remove(
+          device2.toLowerCase(),
+          dates.flatMap(({ board, key }) => Array.from({ length: RANK_VERSION }, (_, i) => i + 1 + ":" + board + ":" + key)),
+          dates.map(({ board, key }) => "3:" + board + ":" + key),
+          expires + 7 * 86400
+        );
+        return json({ enabled: true, deleted: true });
+      }
+      if (!input || typeof input !== "object" || !("board" in input)) return reject();
+      if (!("version" in input) || input.version !== RANK_VERSION)
+        return json({ enabled: true, code: "rank-update-required", version: RANK_VERSION }, 409);
       if (!validPost(input) || !acceptsSubmission(input.board, input.key, stamp)) return reject();
+      if (replayMinute !== minute) {
+        replayMinute = minute;
+        replayAttempts.clear();
+      }
+      const attempts = replayAttempts.get(id) ?? 0;
+      if (attempts >= 30) return limited();
+      if (!attempts && replayAttempts.size >= 4096) replayAttempts.delete(replayAttempts.keys().next().value);
+      replayAttempts.set(id, attempts + 1);
+      if (!rankPace(input.token, input.gaps)) return json({ enabled: true, code: "rank-pace" }, 422);
       const verified = verifyRank(input.board, input.key, input.token);
       if (!verified) return reject(422);
-      const idBoard = boardId(input.board, input.key);
       const device = input.device.toLowerCase();
-      await store.save(idBoard, device, { ...verified, name: input.name }, boardExpiry(input.board, input.key));
-      return rankResponse(await store.read(idBoard, device));
+      const result = await store.submit(
+        boardId(input.board, input.key),
+        device,
+        { ...verified, name: input.name },
+        boardExpiry(input.board, input.key),
+        {
+          key: "rank:{rank}:post:" + id,
+          minute,
+          expires,
+          deviceTag: createHmac("sha256", dailySalt).update("device/" + device).digest("hex")
+        },
+        deviceCap
+      );
+      if (result === "limited") return limited();
+      if (result === "devices") return json({ enabled: true, code: "rank-device-limit" }, 429);
+      if (result === "deleted") return json({ enabled: true, code: "rank-device-deleted" }, 410);
+      return json({ enabled: true, mine: publicRow(result) });
     } catch {
       return json({ enabled: true }, 502);
     }
@@ -2051,7 +2194,15 @@ function fromEnv(env) {
     [env.KV_REST_API_URL, env.KV_REST_API_TOKEN],
     [env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN]
   ]) {
-    if (url && token) return leaderboardHandler(redisStore(url, token), token);
+    if (url && token) {
+      const cap = Number(env.RANK_DAILY_DEVICE_LIMIT);
+      return leaderboardHandler(
+        redisStore(url, token),
+        token,
+        Date.now,
+        Number.isInteger(cap) && cap >= 1 && cap <= 100 ? cap : 20
+      );
+    }
   }
   return leaderboardHandler();
 }

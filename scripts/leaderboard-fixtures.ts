@@ -1,3 +1,4 @@
+import { RANK_VERSION } from '../src/core/ranking'
 import { advance, anyMove, chooseNode, legal, place, visible } from '../src/core/game'
 import { eventChoice } from '../src/core/events'
 import { dailyRankRun, giveUpRank, rankToken, weeklyRun } from '../src/core/leaderboardReplay'
@@ -57,5 +58,5 @@ export function rankFixture(board: BoardKind, key: string, reverse = false) {
     } else if (r.phase === 'won' || r.phase === 'lost') break
     else throw Error('Fixture phase ' + r.phase)
   }
-  return { token: rankToken(r)!, score: r.total }
+  return { token: rankToken(r)!, score: r.total, version: RANK_VERSION, gaps: r.ranking.actions.map((_, i) => i ? 5 : 0) }
 }

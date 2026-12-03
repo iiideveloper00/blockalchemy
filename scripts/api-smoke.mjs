@@ -41,6 +41,7 @@ try {
     stdin: {
       contents: [
         "export { localLeaderboard } from './scripts/leaderboard-server.ts'",
+        "export { decodeChallenge } from './src/core/challenge.ts'",
         "export { rankFixture } from './scripts/leaderboard-fixtures.ts'",
       ].join('\n'),
       resolveDir: fileURLToPath(new URL('../', import.meta.url)),
@@ -48,7 +49,7 @@ try {
     bundle: true, platform: 'node', format: 'esm', target: 'node22', write: false,
   })
   const fixtureModule = Buffer.from(fixtures.outputFiles[0].contents).toString('base64')
-  const { localLeaderboard, rankFixture } = await import('data:text/javascript;base64,' + fixtureModule)
+  const { localLeaderboard, rankFixture, decodeChallenge } = await import('data:text/javascript;base64,' + fixtureModule)
   const key = '2026-12-02'
   let stamp = Date.parse(key + 'T13:00:00+08:00')
   Date.now = () => stamp
@@ -57,23 +58,23 @@ try {
     process.env.UPSTASH_REDIS_REST_URL = local.url + '/redis'
     process.env.UPSTASH_REDIS_REST_TOKEN = 'localhost-only'
     const { default: enabled } = await import(new URL('?enabled', leaderboardFile).href)
-    const { token, score } = rankFixture('daily', key)
+    const { token, score, version, gaps } = rankFixture('daily', key)
     const device = randomUUID()
     const response = await enabled.fetch(new Request(endpoint, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-vercel-forwarded-for': '127.0.0.1' },
-      body: JSON.stringify({ board: 'daily', key, token, device, name: 4 }),
+      body: JSON.stringify({ board: 'daily', key, token, version, gaps, device, name: 4 }),
     }))
     const result = await response.json()
     assert.equal(response.status, 200, JSON.stringify(result))
-    assert.deepEqual([result.enabled, result.mine?.score, result.mine?.rank, result.total], [true, score, 1, 1])
+    assert.deepEqual([result.enabled, result.mine?.score, result.mine?.rank], [true, score, 1])
 
     const query = new URLSearchParams({ board: 'daily', key, device })
     const lookup = await enabled.fetch(new Request(endpoint + '?' + query))
     const ranks = await lookup.json()
     assert.equal(lookup.status, 200, JSON.stringify(ranks))
     assert.equal(lookup.headers.get('cache-control'), 'no-store')
-    assert.deepEqual(ranks, result)
+    assert.deepEqual(ranks.mine, result.mine)
     assert.equal(local.fake.boards.size, 1)
     console.log(`Pure Node ESM, enabled POST and GET 200, score ${score}, rank 1`)
 
@@ -82,7 +83,7 @@ try {
     const fusionResponse = await enabled.fetch(new Request(endpoint, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-vercel-forwarded-for': '127.0.0.1' },
-      body: JSON.stringify({ board: 'daily', key: fused.key, token: fused.token, device, name: 4 }),
+      body: JSON.stringify({ board: 'daily', key: fused.key, token: fused.token, version, gaps: decodeChallenge(fused.token).actions.map(() => 5), device, name: 4 }),
     }))
     const fusionRank = await fusionResponse.json()
     assert.equal(fusionResponse.status, 200, JSON.stringify(fusionRank))

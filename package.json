@@ -11,7 +11,7 @@
     "dev:leaderboard": "tsx scripts/leaderboard-server.ts",
     "api": "node scripts/api.mjs",
     "qa:api": "node scripts/api-smoke.mjs",
-    "build": "node scripts/api.mjs && node scripts/icons.mjs && tsx scripts/social-card.ts && tsc --noEmit && vite build && node scripts/precache.mjs && tsx scripts/verify-social.ts",
+    "build": "node scripts/api.mjs && node scripts/icons.mjs && tsx scripts/social-card.ts && tsx scripts/privacy.ts && tsc --noEmit && vite build && node scripts/assetlinks.mjs && node scripts/precache.mjs && tsx scripts/verify-social.ts",
     "qa:social": "tsx scripts/verify-social.ts",
     "qa:store": "tsx scripts/store-qa.ts",
     "preview": "vite preview --host 0.0.0.0",
@@ -39,7 +39,8 @@
     "qa:navigation": "tsx scripts/audit-navigation.ts",
     "qa:fusion": "tsx scripts/fusion-qa.ts",
     "qa:workshop": "tsx scripts/workshop-qa.ts",
-    "qa:report": "tsx scripts/audit-report.ts"
+    "qa:report": "tsx scripts/audit-report.ts",
+    "qa:play-store": "tsx scripts/play-store-qa.ts"
   },
   "dependencies": {
     "qrcode-generator": "^2.0.4"

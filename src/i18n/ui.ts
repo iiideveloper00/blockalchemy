@@ -197,7 +197,7 @@ export const strings = {
   about: ['關於', 'About'],
   version: ['版本', 'Version'],
   aboutCraft: ['每幅插畫、每段配樂都由程式產生。', 'Code draws every illustration and composes the music.'],
-  aboutPrivacy: ['本遊戲不收集任何個人資料，存檔只存在你的裝置。', 'The game collects no personal data. Your saves stay on this device.'],
+  aboutPrivacy: ['隱私權政策', 'Privacy policy'],
   aboutSource: ['GitHub 原始碼', 'Source on GitHub'],
   aboutFont: ['源泉圓體（SIL OFL 1.1）', 'GenSenRounded2 TW (SIL OFL 1.1)'],
   back: ['返回', 'Back'],

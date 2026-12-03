@@ -39,7 +39,7 @@ function readStrings(folder: string, extensions: Set<string>): string[] {
 export function uiCharset() {
   return uniqueChars(ascii + punctuation + fullwidth + glyphs.join('') +
     readStrings('src/i18n', new Set(['.ts', '.json'])).join('') +
-    readStrings('src/core', new Set(['.json'])).join(''))
+    readStrings('src/core', new Set(['.json'])).join('') + '中文←')
 }
 
 export function displayCharset() {

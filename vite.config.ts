@@ -14,7 +14,10 @@ export default defineConfig(() => {
   const proxy = backend ? { '/api/leaderboard': backend } : undefined
   return {
     define: {
-      __RANK_ENABLED__: Boolean(process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL),
+      __RANK_ENABLED__: Boolean(
+        (process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN) ||
+        (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN),
+      ),
     },
     server: { proxy }, preview: { proxy },
     build: {

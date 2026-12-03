@@ -18,7 +18,7 @@ import {
 import { earnBond, equipFurnishing } from './core/workshop'
 import { claimStar, earnLight, equipLook, equipped, hasLook, source, starts } from './core/progression'
 import { mutations, weekly } from './core/calendar'
-import { recordRank, RankOp, type BoardKind } from './core/ranking'
+import { recordRank as appendRankAction, maxRankGap, RankOp, RANK_VERSION, type BoardKind } from './core/ranking'
 import { skyEvents } from './i18n/progression'
 import { chapters } from './i18n/modes'
 import { installArt } from './ui/installArt'
@@ -86,10 +86,34 @@ import { btn, fmt, set, tr, txt, lng, ib, type Screen } from './ui/common'
 import { journey, progression, collection, modes, preferences, prepareAction } from './screenModules'
 
 let welcome = false
+const query = new URLSearchParams(location.search)
+const twaLaunch = query.get('src') === 'twa' && document.referrer.startsWith('android-app://')
+try {
+  if (twaLaunch) sessionStorage.setItem('twa', '1')
+  install.installed ||= sessionStorage.getItem('twa') === '1'
+} catch { /* private storage may be unavailable */ }
+install.installed ||= twaLaunch
+
+const rankClock = new WeakMap<NonNullable<Run['ranking']>, number>()
+function recordRank(run: Run, op: RankOp, a?: number, b?: number) {
+  const trace = run.ranking
+  if (!trace) return
+  const size = trace.actions.length
+  appendRankAction(run, op, a, b)
+  if (Array.isArray(trace.gaps) && trace.gaps.length === size && trace.actions.length > size) {
+    const now = performance.now()
+    trace.gaps.push(Math.min(maxRankGap, Math.max(0, Math.round((now - (rankClock.get(trace) ?? now)) / 100))))
+    rankClock.set(trace, now)
+  }
+}
+
 let ranks: typeof import('./ui/leaderboard') | undefined
 let rankParent: Screen = 'home'
 function refreshRanks() {
   if (!ranks) return
+  ranks.mountUpdate(document.querySelector('#update')!)
+  if (screen === 'settings' && !screenEl.querySelector('.rank-delete'))
+    screenEl.querySelector('.preferences')?.insertAdjacentHTML('beforeend', ranks.deleteButton())
   if (screen === 'home') {
     ranks.mountHome(screenEl)
   } else if (screen === 'end' && save.run) {
@@ -512,6 +536,7 @@ function drawUI() {
       break
     case 'settings':
       html = preferences.settings(save, !!journal.backup())
+      void loadRanks('daily').then(refreshRanks)
       break
     case 'bag':
       html = journey.views.bar(tr('bag')) + '<div class="scroll">' + journey.views.pouch(r!, '', p.settings.marks, -1, p.sky.material) + '</div>'
@@ -585,6 +610,8 @@ function drawUI() {
     choice?.setAttribute('aria-pressed', 'true')
   }
   document.querySelector('#update')!.innerHTML = pendingUpdate ? btn('update', tr('updated'), 'pill') : ''
+  ranks?.mountUpdate(document.querySelector('#update')!)
+  if (screen === 'settings') screenEl.querySelector('.preferences')?.insertAdjacentHTML('beforeend', ranks?.deleteButton() ?? '')
   contextTip()
   showHudTips()
   if (screen === 'home' && welcome) { welcome = false; showWelcome() }
@@ -746,7 +773,7 @@ function begin(dailyDate = dayKey(), opening: 'map' | 'quick' | 'departure' = 'm
     ? activeAt(schedules,Date.parse(dailyDate + 'T00:00:00+08:00')) : currentFestival(now))
   resetRun(newRun(seed, alchemists[hero], heat, daily ? dailyDate : '', poolFor(p), p.stats.runs === 0, weekly(daily ? dailyDate : dayKey()), recipe))
   if (opening === 'departure') save.visits.awaitingFirstMap = true
-  if (__RANK_ENABLED__ && daily) save.run!.ranking = { board: 'daily', key: dailyDate, actions: [] }
+  if (__RANK_ENABLED__ && daily) save.run!.ranking = { board: 'daily', key: dailyDate, actions: [], version: RANK_VERSION, gaps: [] }
   if (opening !== 'map') {
     const col = save.run!.route.rows[0].indexOf('small')
     if (chooseNode(save.run!, col)) recordRank(save.run!, RankOp.Node, col)
@@ -1439,6 +1466,15 @@ function action(a: string, n: number) {
       break
     case 'rankShuffle':
       ranks?.shuffle(rankParent === 'end' ? save.run ?? undefined : undefined)
+      break
+    case 'rankDelete': {
+      const dialog = ranks?.deleteDialog()
+      if (dialog) sheet(dialog.title, dialog.body, dialog.action, 'lock')
+      break
+    }
+    case 'rankDeleteConfirm':
+      close()
+      void ranks?.erase(save.run ?? undefined, save.undo ?? undefined).then(message => { persist(); if (message) notify(message) })
       break
     case 'rankMe': {
       const row = screenEl.querySelector<HTMLElement>('.rank-own')
@@ -2178,7 +2214,7 @@ function action(a: string, n: number) {
       if (r?.ranking?.board === 'weekly') {
         if (!__RANK_ENABLED__) {
           const run = newRun(r.seed, r.hero, r.heat, '', r.pool, false, r.mutation, r.festival)
-          run.ranking = { ...r.ranking, actions: [] }
+          run.ranking = { ...r.ranking, actions: [], version: RANK_VERSION, gaps: [] }
           resetRun(run)
           track()
           phase()
@@ -2282,7 +2318,13 @@ function action(a: string, n: number) {
     }
     case 'update':
       persist()
-      pendingUpdate?.postMessage('activate')
+      if (pendingUpdate) pendingUpdate.postMessage('activate')
+      else if (ranks?.updateRequired()) {
+        void navigator.serviceWorker?.getRegistration().then(async reg => {
+          await reg?.update()
+          if (reg?.waiting) reg.waiting.postMessage('activate')
+        }).catch(() => {})
+      }
       break
   }
 }
@@ -2854,6 +2896,10 @@ function scheduleTick() {
 scheduleTick()
 window.addEventListener('hashchange', openFragment)
 if (location.hash.startsWith('#c=')) openFragment()
+else if (query.has('daily')) {
+  history.replaceState(history.state, '', location.pathname)
+  void dispatch('daily', 0)
+}
 else { syncHistory(); if (!showHeroReveal()) maybeInstall() }
 if (__RANK_ENABLED__) {
   try {

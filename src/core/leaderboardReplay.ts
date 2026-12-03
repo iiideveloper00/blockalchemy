@@ -5,7 +5,7 @@ import { activeAt, ruleFor } from './events/festival'
 import { schedules } from './eventSchedules'
 import { advance, anyMove, chooseNode, newRun, normalizeMist, place, restoreSand, rotate, useItem } from './game'
 import { alchemists, dailyHeroes, dayKey, hash, RULES_VERSION, type Run } from './model'
-import { absentArg, RankOp, type BoardKind } from './ranking'
+import { absentArg, maxRankGap, RankOp, type BoardKind } from './ranking'
 import { randomRelics } from './relics'
 import { fuse } from './fusion'
 import { camp, collect } from './route'
@@ -45,6 +45,18 @@ export function rankToken(r: Run) {
   if (!r.ranking || r.endless || r.opponent || !r.ranking.actions.length ||
       r.ranking.actions.length > maxRankActions || !['won', 'lost'].includes(r.phase)) return
   return encodeChallenge({ ...fromResult(r, 'Rank', 0), actions: r.ranking.actions })
+}
+
+export function rankPace(token: string, gaps: unknown) {
+  try {
+    const actions = decodeChallenge(token).actions
+    if (!actions?.length || !Array.isArray(gaps) || gaps.length !== actions.length ||
+        gaps.some(gap => !Number.isInteger(gap) || gap < 0 || gap > maxRankGap)) return false
+    const placements = gaps.filter((_, i) => actions[i] % 16 === RankOp.Place).sort((a, b) => a - b)
+    const middle = Math.floor(placements.length / 2)
+    const median = (placements[middle] + placements[Math.floor((placements.length - 1) / 2)]) / 2
+    return median >= 2 && gaps.reduce((sum, gap) => sum + gap, 0) >= Math.max(15, placements.length)
+  } catch { return false }
 }
 
 export function giveUpRank(r: Run) {
