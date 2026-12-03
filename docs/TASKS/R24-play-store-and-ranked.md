@@ -1,0 +1,143 @@
+# 任務單 R24 — 上架 Google Play 準備與全玩家競技排行
+
+**派工者**：監督者 Claude　**日期**：2026-12-03　**執行**：Codex（gpt-6.2-sol, medium, Fast）
+
+## 背景
+使用者確定兩件事：
+
+1. 遊戲之後會上架 **Google Play**。
+2. 排行榜會變成**全玩家連線競爭**。
+
+本輪先把「不需要任何帳號」就能做完的準備全部做好：
+
+- Android 打包設定。
+- 網站與 App 的綁定檔。
+- 隱私權政策。
+- Play 商店素材與表單草稿。
+- 排行在「大量真實玩家」情境下的公平性、防刷、容量。
+
+使用者之後自己開這些帳號（**你不要建立，也不要嘗試**）：
+
+- Google Play 開發者帳號。
+- 簽署金鑰。
+- Upstash 資料庫。
+
+設計方向延續「**少字多圖**」。新增的玩家可見畫面只放必要文字。
+
+## 重要限制（本輪特有）
+- **不要下載或安裝 JDK、Android SDK、Gradle**。不要執行 `bubblewrap init`／`bubblewrap build`，也不要用任何會把工具裝到專案資料夾外的指令，因為它們會寫到使用者家目錄。本輪只產出設定檔、腳本與文件，實際打包 .aab 由監督者之後另行處理。
+- 不連線任何 Google、Upstash、Vercel 服務，不執行 `vercel` 指令。
+- **首頁初始 JS gzip 只剩約 500 bytes 餘量**，目前 69,465／70,000。本輪新增的程式一律放延遲載入分包。若真的需要動首頁，先從既有首頁程式省出空間。結束時仍要 ≤ 70 KB。
+
+## A. Android 打包準備（Trusted Web Activity）
+1. 新增 `android/twa-manifest.json`，格式依 Bubblewrap，內容包括：
+   - `packageId` 預設 `io.github.iiideveloper00.blockalchemy`。**這個值上架後永久不能改**，請在 `docs/PLAY_STORE.md` 醒目標示「上架前由使用者確認」。
+   - `host` 為 `blockalchemy-six.vercel.app`。
+   - `startUrl` 加上可辨識 TWA 的參數，例如 `/?src=twa`。
+   - 名稱、主題色、導覽列色、背景色、圖示來源、`orientation: portrait`、`display: standalone`。
+   - `enableNotifications: false`。
+   - 版本號規則：`appVersionCode` 每次上架遞增。
+   - `signingKey` 只放路徑與別名的佔位，不產生金鑰。
+2. **網站與 App 綁定檔** `/.well-known/assetlinks.json`
+   - 建置時從環境變數 `ANDROID_CERT_SHA256` 產生，可以是逗號分隔的多個指紋，因為 Play App Signing 和上傳金鑰各有一個。
+   - 沒有這個環境變數時，**不要輸出這個檔案**，網站回 404 即可。
+   - 確認 Vercel 以 `application/json` 回應、不被 SPA 改寫成 index.html、service worker 不攔截。
+   - 加測試，涵蓋有指紋與沒指紋兩種建置。
+3. **manifest 補強**
+   - 圖示拆成 `any` 和 `maskable` 兩組，maskable 要有安全區留白，程式產生。
+   - 加上以下欄位：
+     - `description`
+     - `categories: ["games","puzzle"]`
+     - `screenshots`：至少 2 張直式，`form_factor: narrow`
+     - `shortcuts`：每日挑戰，用既有圖示
+     - `display_override`
+   - 現有 iOS 啟動圖保留。
+4. **TWA 情境的行為**
+   - 偵測在 TWA 內執行時（`?src=twa` 加上 `document.referrer` 以 `android-app://` 開頭，記在 sessionStorage），隱藏所有「加到主畫面／安裝」的提示。
+   - 確認 Android 返回鍵在各畫面的行為合理：從首頁返回時讓 App 正常退出，不要卡在歷史紀錄迴圈。這部分可以沿用 `qa:navigation` 的流程補一條 TWA 模擬。
+   - 確認分享在 TWA 內仍可用。
+
+## B. 隱私權政策與 Play 表單草稿
+5. 新增靜態頁 `/privacy`（中英雙語，一頁兩段），用 `public/privacy.html` 或建置產生。
+   - 不載入遊戲主程式，字型沿用自託管子集；若新增字元，重跑 fonts。
+   - 內容依**實際程式行為**撰寫：
+     - 本機存檔。
+     - 排行啟用時傳送的資料：匿名裝置 UUID、字庫暱稱索引、角色、分數、操作紀錄。
+     - 只在伺服器上暫存、做限流用的每日輪替 IP 雜湊。
+     - 資料保存天數。
+     - 沒有廣告、沒有分析追蹤、沒有帳號。
+     - 刪除方式，見 C.10。
+     - 聯絡方式先放 GitHub Issues 連結，**不要放任何 email**。
+   - 遊戲內「關於 → 鎖頭」的隱私說明要連到這頁。
+6. 新增以下文件：
+   - `docs/store/data-safety.md`：Play「資料安全」表單逐題的建議答案，每題附上程式依據的檔案路徑。
+   - `docs/store/content-rating.md`：分級問卷建議答案。
+   - `docs/store/target-audience.md`：建議目標年齡與理由。因為有線上排行，建議 13 歲以上，最終由使用者決定。
+7. **Play 商店素材**，全部程式產生，存到 `docs/store/play/`：
+   - 512×512 圖示（32 位元 PNG）。
+   - 1024×500 宣傳圖（feature graphic）。
+   - 直式手機截圖 6 張，用實際遊戲畫面，涵蓋棋盤爆分、觸媒、合成、配方書、每日挑戰、好友挑戰。截圖範圍：最短邊 ≥ 1080，長寬比不超過 2:1。
+   - 更新 `docs/store/listing.md`：
+     - 中英文案加入觸媒合成與全球排行。
+     - 短描述 ≤ 80 字元。
+     - 完整描述 ≤ 4000 字元。
+     - 寫上實際字元數。
+8. 新增 `docs/PLAY_STORE.md`，寫成使用者照著做的上架清單，依序列出：
+   - 確認 packageId。
+   - 開 Play 開發者帳號。
+   - 決定是否使用自訂網域，並說明 vercel.app 的風險。
+   - 金鑰與 Play App Signing。
+   - 設定 `ANDROID_CERT_SHA256` 後重新部署。
+   - 由監督者打包 .aab。
+   - 內部測試軌。
+   - 填寫資料安全、分級、目標年齡。
+   - 送審。
+
+   每一步標明「使用者做」或「監督者做」。
+
+## C. 全玩家競技排行強化
+9. **規則版本與公平**
+   - 新增 `RANK_VERSION` 常數，加在排行提交內容與 Redis 榜單鍵上。只要改動會影響排行得分上限（例如 R23 的合成），就必須遞增。
+   - 伺服器只接受目前版本。舊版客戶端提交時，回一個明確的「需要更新」錯誤碼，前端顯示更新圖示，並沿用既有 service worker 的更新提示。未送出的成績保留到更新後再送，前提是版本相同，否則捨棄並顯示圖示。
+   - 在 `docs/LEADERBOARD.md` 寫明：影響排行的改版，建議在台灣時間 00:00 前後部署。
+   - 以 R23 的合成為例，設定好初始值並說明。
+10. **刪除我的排行資料**：設定頁加一個按鈕，以垃圾桶圖示加短標籤呈現，二次確認。
+    - 呼叫 `DELETE /api/leaderboard`，憑本機裝置 UUID 刪除該裝置在所有現存榜單的紀錄，然後換新的 UUID。
+    - 伺服器端要有測試。
+    - 隱私頁寫明這個方式。
+11. **防刷與防機器人**（伺服器重播已防假分數，這裡處理「真分數但不是人玩的」與洗榜）
+    - 操作紀錄加入粗略的每步時間間隔，用新的排行格式，舊格式依第 9 條處理。伺服器拒收明顯非人類的節奏，例如整局總時間或每步中位數低於合理下限。門檻用你自己的實測和 AI 模擬資料訂，寫在回報，並且要保守，不能誤殺快手玩家。
+    - 同一個 IP 雜湊每日最多能讓 N 個不同裝置 UUID 上榜，N 自訂，預設 20。
+    - 在 `docs/LEADERBOARD.md` 新增「Play Integrity」章節，只寫設計：需要使用者建立 Google Cloud 專案、伺服器端驗證流程、要改哪些檔案。**本輪不實作**。
+12. **容量**：目前估算免費方案約 550 局／日，正式上架不夠用。
+    - 查榜 GET 的前 N 名回應改成可被 Vercel CDN 快取，使用 `Cache-Control: public, s-maxage=30, stale-while-revalidate=60`。個人名次查詢不快取。
+    - 限流計數併入主要 Lua 腳本，同一次往返完成，不要另外多打 Redis。
+    - 精簡腳本。在本機假 Redis 實測每局的 REST 呼叫數與腳本內命令數，並在 `docs/LEADERBOARD.md` 重寫容量表，列出免費方案和付費方案各可支撐多少每日活躍玩家。數字依 Upstash 公開計價寫明假設。
+    - 目標：每局 Redis 命令數**降到目前的一半以下**。
+13. 重新產生 `api/leaderboard.js`，`qa:api`、`qa:leaderboard` 都要通過，並補上新功能的測試：版本拒收、刪除、節奏拒收、裝置上限、快取標頭。
+
+## D. 驗收標準
+14. 以下指令全部通過，首頁初始 JS gzip ≤ 70 KB：
+    - `npm.cmd run typecheck`
+    - `npm.cmd test`
+    - `npm.cmd run build`
+    - `npm.cmd run qa:navigation`
+    - `npm.cmd run qa:fonts`
+    - `npm.cmd run qa:text`
+    - `npm.cmd run qa:api`
+    - `npm.cmd run qa:leaderboard`
+15. 瀏覽器實測，使用持久 profile，以 390×844 截圖，存到 `docs/screenshots/r24-*.png`：
+    - 隱私頁（中、英）。
+    - 設定頁的刪除按鈕與確認。
+    - 舊版提交時出現「需要更新」圖示。
+    - 模擬 TWA 情境時，安裝提示已隱藏。
+    - Play 素材縮圖總覽，一張拼圖。
+16. 在本任務單底部寫「完成回報」：
+    - 做了什麼。
+    - 節奏門檻與依據。
+    - 容量表。
+    - 素材清單與尺寸。
+    - 截圖連結。
+    - 使用者待辦清單。
+    - 沒做什麼、已知問題、建議下一步。
+    - 更新 `README.md` 與 `CHANGELOG.md`。
