@@ -153,7 +153,7 @@ Android 返回鍵或瀏覽器上一頁可以關閉目前的詳情，再回上一
 
 ## 分享與上架素材
 
-分享遊戲網址或好友挑戰書時，支援社群預覽的平台可讀取「一手成金」工坊主視覺。Google Play 上架包備有 512×512 圖示、1024×500 主視覺、六張 1170×2070 遊戲畫面及中英商店文案。網站支援 Android TWA 設定與每日挑戰捷徑。[分享預覽](docs/screenshots/r15-og.png) · [商店文案](docs/store/listing.md) · [Play 素材](docs/store/play/) · [上架清單](docs/PLAY_STORE.md)
+分享遊戲網址或好友挑戰書時，支援社群預覽的平台可讀取「一手成金」工坊主視覺。Google Play 上架包備有 512×512 圖示，以及中英各一張 1024×500 主視覺、各六張 1080×1920 有框宣傳圖和商店文案。網站支援 Android TWA 設定與每日挑戰捷徑。[分享預覽](docs/screenshots/r15-og.png) · [商店文案與素材](docs/store/listing.md) · [上架清單](docs/PLAY_STORE.md)
 
 ## 全球排行
 
@@ -178,7 +178,7 @@ npm.cmd run dev
 | `npm.cmd run qa:audit -- r19` | 在 360×640 重跑繁中與英文 R09 稽核，結果寫入 `docs/audit/r19-layout.json` |
 | `npm.cmd run qa:social` | 從正式建置核對 Open Graph、X 卡片、正式網址與 PNG 尺寸 |
 | `npm.cmd run qa:store` | 建置後用固定 worker-1 重拍五張宣傳圖，檢查中英文「關於」、首頁 JS 大小與主控台錯誤 |
-| `npm.cmd run qa:play-store` | 建置後重拍六張 Play 截圖、產生上架素材與 PWA 縮圖，查驗隱私頁與首屏 JS 預算 |
+| `npm.cmd run qa:play-store` | 建置後透過本機假 Redis 和固定 Chrome profile 擷取中英雙語遊戲畫面、輸出 Play 宣傳圖，並查驗隱私頁、醞釀線和首屏 JS 預算 |
 | `npm.cmd run preview` | 在本機檢查正式版與 service worker |
 | `npm.cmd run qa:festival` | 建置後在本機正式版注入洛杉磯時區與活動時鐘，驗證開閉幕、兌換、試煉、跨期挑戰與八張截圖 |
 | `.\node_modules\.bin\tsx.cmd scripts/sakura-qa.ts` | 建置後以固定 worker-1 重驗春櫻預告、開閉幕、換砂與試煉，量測首頁初始 JS 並重拍四張截圖 |

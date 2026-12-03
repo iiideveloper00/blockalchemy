@@ -1082,10 +1082,17 @@ svg {
   transform: translate(-50%, 0);
 }
 #update {
-  position: absolute;
-  bottom: 4px;
-  right: 9px;
-  z-index: 8;
+  order: -1;
+  display: flex;
+  flex: none;
+  gap: 4px;
+  justify-content: flex-end;
+}
+#update:not(:empty) {
+  margin-bottom: 4px;
+}
+#update:has(> button.rank-update) > :not(.rank-update) {
+  display: none;
 }
 @keyframes float {
   50% {

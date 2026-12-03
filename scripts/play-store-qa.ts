@@ -2,238 +2,296 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
-import { bestMove } from '../src/core/ai'
+import type { Request } from 'playwright-core'
 import { encodeChallenge, fromResult } from '../src/core/challenge'
 import { brew, recipes } from '../src/core/fusion'
-import { chooseNode, evaluate, newRun, place } from '../src/core/game'
+import { chooseNode, evaluate, nearestPlacement, newRun } from '../src/core/game'
+import { boardExpiry } from '../src/core/leaderboardReplay'
 import { fresh, type Save } from '../src/core/profile'
-import { form } from '../src/core/shapes'
+import { RANK_VERSION } from '../src/core/ranking'
 import { grant, rollShop } from '../src/core/shop'
+import { storeWords } from '../src/i18n/store'
 import { auditServer } from './audit-server'
+import { buildRankFixture } from './leaderboard-build'
+import { localLeaderboard } from './leaderboard-server'
 import { localBrowser } from './mode-browser'
+import { storeArtwork, storeOverview } from './play-store-art'
 
-const files = ['01-board', '02-catalyst', '03-fusion', '04-recipes', '05-daily', '06-friends']
-const folder = 'docs/store/play'
-const day = '2026-12-02'
-const port = 4546
-mkdirSync(folder, { recursive: true })
-mkdirSync('public/screenshots', { recursive: true })
-mkdirSync('docs/screenshots', { recursive: true })
+const names = ['01-board', '02-catalyst', '03-fusion', '04-recipes', '05-daily', '06-friends']
+const accents = ['#4c3a46', '#285454', '#583650', '#463d59', '#304d59', '#593c4d']
+const folder = 'docs/store/play', proofs = 'docs/screenshots'
+const release = '.qa/r24b-play/dist'
+const day = '2026-12-02', port = 4546
+const time = Date.parse(day + 'T12:00:00+08:00')
+const device = '00000000-0000-4000-8000-000000000004'
+
+function setupBattle() {
+  const run = newRun(86, 'smith')
+  assert(chooseNode(run, run.route.rows[0].indexOf('small')))
+  run.phase = 'play'
+  run.target = 82000
+  run.score = 3200
+  run.combo = 8
+  run.turn = 7
+  run.steps = 5
+  run.board = run.board.map((_, cell) => cell >= 8 && cell < 40 && cell % 8 !== 4
+    ? { element: 0, piece: cell, born: 0 } : null)
+  run.tray[0] = { id: 1, shape: 11, spin: 0, element: 0 }
+  run.relics = [0, 4, 9, 19, 20].map(id => grant(id))
+  // This round has already shown its cinematic. Capture the regular scoring sequence.
+  run.replay = { round: run.round, shownRound: run.round, recent: [] }
+  assert(run.tray[0])
+  const hand = evaluate(run, run.tray[0], 4, 1)
+  assert(hand.lines.length === 4 && hand.score >= 10000 && hand.triggers.length >= 3)
+  return run
+}
+
+const index = readFileSync('dist/index.html', 'utf8')
+const initial = new Set([...index.matchAll(/(?:src|href)="(\/assets\/[^"]+\.js)"/g)].map(([, path]) => path))
+const initialGzip = [...initial].reduce((sum, file) => sum + gzipSync(readFileSync('dist' + file)).length, 0)
+assert(initialGzip > 0 && initialGzip <= 70000)
+
+mkdirSync(folder + '/en', { recursive: true })
+mkdirSync(proofs, { recursive: true })
 execFileSync(process.execPath, ['scripts/icons.mjs', '--play'])
-const server = await auditServer(false, port)
+await buildRankFixture(release, true)
+const rank = await localLeaderboard(0, true, () => time)
+const ranks = [98420, 86110, 75500, 69880, 62115, 59480]
+for (const [i, score] of ranks.entries()) {
+  const id = '00000000-0000-4000-8000-' + String(i + 1).padStart(12, '0')
+  rank.seed(RANK_VERSION + ':daily:' + day, id, { score, hero: [6, 3, 2, 1, 0, 7][i], name: [38, 29, 18, 4, 9, 51][i] },
+    boardExpiry('daily', day))
+}
+const server = await auditServer(false, port, release, rank.url)
 try {
   const { context, page, url } = await localBrowser(process.env.QA_WORKER === '2' ? 2 : 1, port, 3)
   try {
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
-    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
-    page.setDefaultTimeout(12000)
+    page.on('console', message => {
+      if (message.type() === 'error') errors.push(message.location().url + ' ' + message.text())
+    })
+    page.setDefaultTimeout(15000)
     page.setDefaultNavigationTimeout(30000)
     const dev = await context.newCDPSession(page)
     await dev.send('Network.setBypassServiceWorker', { bypass: true })
     await dev.send('Network.setCacheDisabled', { cacheDisabled: true })
-    await page.clock.setFixedTime(new Date(day + 'T12:00:00+08:00'))
+    await page.clock.install({ time })
     await page.addInitScript('window.__name = fn => fn')
     await page.addInitScript(() => {
-      if (location.hash.startsWith('#save=')) {
-        localStorage.setItem('blockalchemy.save', decodeURIComponent(location.hash.slice(6)))
-        history.replaceState(null, '', '/')
-      }
+      if (!location.hash.startsWith('#save=')) return
+      const { save, rank } = JSON.parse(decodeURIComponent(location.hash.slice(6)))
+      localStorage.setItem('blockalchemy.save', JSON.stringify(save))
+      if (rank) localStorage.setItem('blockalchemy-rank', JSON.stringify(rank))
+      else localStorage.removeItem('blockalchemy-rank')
+      history.replaceState(null, '', '/')
     })
-    const tap = (act: string, n?: number) => page.locator('[data-act="' + act + '"]' +
-      (n === undefined ? '' : '[data-n="' + n + '"]')).last().tap()
+    const act = (name: string, n?: number) => page.locator('[data-act="' + name + '"]' +
+      (n === undefined ? '' : '[data-n="' + n + '"]')).last()
+    const tap = (name: string, n?: number) => act(name, n).tap()
     const view = (name: string) => page.locator('.v-' + name).waitFor()
-    const fonts = () => page.evaluate(async () => {
-      await document.fonts.ready
-      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
-    })
-    function save() {
+    const fonts = () => page.evaluate(() => document.fonts.ready.then(() => undefined))
+    const svgAnimations = (selector: string, elapsed: number) => page.locator(selector).evaluate((root, elapsed) => {
+      for (const animation of root.getAnimations({ subtree: true })) {
+        animation.pause()
+        animation.currentTime = elapsed
+      }
+    }, elapsed)
+    const pauseClock = async () => {
+      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100))
+    }
+    const save = (lang: 'zh' | 'en') => {
       const s = fresh(day)
       s.profile.tutorial = true
       s.profile.tips = ['shop', 'hud', 'route', 'boss', 'potion']
-      Object.assign(s.profile.settings, { speed: 4, music: 0, sound: 0, reducedMotion: true })
+      Object.assign(s.profile.settings, { language: lang, speed: 1, music: 0, sound: 0 })
       return s
     }
-    async function load(s: Save) {
+    async function load(s: Save, ranked = false) {
+      await page.bringToFront()
       await page.goto('about:blank')
-      await page.goto(url + '/#save=' + encodeURIComponent(JSON.stringify(s)), { waitUntil: 'domcontentloaded' })
+      const rank = ranked ? { device, name: 4, queue: [], seen: true } : null
+      await page.goto(url + '/#save=' + encodeURIComponent(JSON.stringify({ save: s, rank })), {
+        waitUntil: 'domcontentloaded',
+      })
       await view('home')
     }
-    await page.setViewportSize({ width: 390, height: 690 })
-    const capture = async (index: number) => {
+    const dataUrl = (file: string) => 'data:image/' + (file.endsWith('.jpg') ? 'jpeg' : 'png') +
+      ';base64,' + readFileSync(file).toString('base64')
+    const capture = async (style?: string) => 'data:image/png;base64,' + (await page.screenshot({ style })).toString('base64')
+    const write = (file: string, data: string) => writeFileSync(file, Buffer.from(data, 'base64'))
+    const overview: string[][] = []
+    const output = await context.newPage()
+    await output.setViewportSize({ width: 360, height: 640 })
+    await output.setContent('<meta name="viewport" content="width=device-width, initial-scale=1">' +
+      '<style>body{margin:0}img{display:block;width:360px;height:640px}</style><img alt="">')
+
+    for (const lang of ['zh', 'en'] as const) {
+      await page.setViewportSize({ width: 390, height: 620 })
+      const shots: string[] = []
+      const playing = save(lang)
+      playing.run = setupBattle()
+      await load(playing)
+      await tap('resume'); await view('play')
+      await page.locator('.round-banner').waitFor({ state: 'detached' })
       await fonts()
-      const png = await page.screenshot({ path: folder + '/' + files[index] + '.png' })
-      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1170, 2070])
-    }
+      const board = (await page.locator('#board').boundingBox())!
+      const cell = board.width / 8
+      const anchor = [1, 2, 3, 4].find(y => nearestPlacement(playing.run!, playing.run!.tray[0]!, 4, y)?.y === 1)!
+      assert(Number.isInteger(anchor))
+      const x = board.x + 4.5 * cell, y = board.y + (anchor + .5) * cell
+      await page.locator('[data-tile="0"]').tap()
+      await page.touchscreen.tap(x, y)
+      await page.locator('#estimate').waitFor()
+      await pauseClock()
+      await page.touchscreen.tap(x, y)
+      await page.clock.runFor(365)
+      assert(await page.locator('[data-relic].proc').count() >= 3)
+      assert(await page.locator('.flying').count() > 0)
+      await page.locator('.flying').evaluateAll(labels => labels.forEach(label => {
+        for (const motion of label.getAnimations()) {
+          motion.pause()
+          motion.currentTime = 112
+        }
+      }))
+      shots[1] = await capture()
+      await page.clock.runFor(230)
+      assert(Number((await page.locator('#score').innerText()).replaceAll(',', '')) >= 10000)
+      assert(await page.locator('.score-float.tier-3').isVisible())
+      await svgAnimations('.score-float', 180)
+      shots[0] = await capture()
+      await page.clock.resume()
+      console.log('Captured scoring and catalyst sequence', lang)
 
-    const playing = save(), run = newRun(86, 'smith')
-    assert(chooseNode(run, run.route.rows[0].indexOf('small')))
-    run.phase = 'play'
-    while (run.turn < 9) {
-      const move = bestMove(run)!
-      assert(place(run, move.index, move.x, move.y))
-    }
-    playing.run = run
-    const next = bestMove(run)!, tile = run.tray[next.index]!, hand = evaluate(run, tile, next.x, next.y)
-    assert.equal(hand.lines.length, 2)
-    // Match the R23 budget: the entry and the HTML's static modulepreloads.
-    const html = readFileSync('dist/index.html', 'utf8')
-    const initial = new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.js)"/g)].map(([, path]) => path))
-    assert(initial.size > 0)
-    const initialGzip = [...initial].reduce((sum, file) => sum + gzipSync(readFileSync('dist' + file)).length, 0)
-    assert(initialGzip <= 70000, 'Initial JS gzip: ' + initialGzip + ' (' + [...initial].join(', ') + ')')
-    await load(playing)
-    await tap('resume')
-    await view('play')
-    const box = (await page.locator('#board').boundingBox())!
-    const tray = (await page.locator('[data-tile="' + next.index + '"]').boundingBox())!
-    const shape = form(tile), cell = box.width / 8
-    await page.mouse.move(tray.x + tray.width / 2, tray.y + tray.height / 2)
-    await page.mouse.down()
-    await page.mouse.move(box.x + (next.x + shape.w / 2) * cell, box.y + (next.y + shape.h + 1.5) * cell, { steps: 4 })
-    await page.locator('#estimate').filter({ hasText: String(hand.score) }).waitFor()
-    await capture(0)
-    await page.mouse.up()
-    await tap('continueClear')
-    await view('shop')
-    const completed = await page.evaluate(() => (JSON.parse(localStorage.getItem('blockalchemy.save')!) as Save).run!)
-    await tap('relic', 0)
-    await page.getByRole('dialog').waitFor()
-    await capture(1)
+      const forging = save(lang)
+      const shop = newRun(31, 'smith')
+      shop.phase = 'shop'
+      shop.gold = 20
+      shop.relics.push(grant(19))
+      rollShop(shop, true)
+      brew(shop)
+      forging.run = shop
+      await load(forging)
+      await tap('resume')
+      await act('fuse', 0).waitFor()
+      await fonts()
+      await tap('fuse', 0)
+      await page.locator('.fusion-scene[open]').waitFor()
+      await pauseClock()
+      await svgAnimations('.fusion-scene', 890)
+      assert.equal(await page.locator('.fusion-sage').isVisible(), true)
+      shots[2] = await capture('.fusion-scene::backdrop { background: #27213945; }')
+      await page.clock.resume()
 
-    const forging = save()
-    const shop = newRun(31, 'smith')
-    shop.phase = 'shop'
-    shop.gold = 20
-    shop.relics.push(grant(19))
-    rollShop(shop, true)
-    brew(shop)
-    forging.run = shop
-    await load(forging)
-    await tap('resume')
-    await tap('fuse', 0)
-    await page.locator('dialog.fusion-scene.still').waitFor()
-    await capture(2)
+      const book = save(lang)
+      book.profile.recipes = recipes.map((_, i) => i)
+      await load(book)
+      await tap('codex'); await tap('tab', 5)
+      await page.locator('.recipe-grid').waitFor()
+      assert.equal(await page.locator('.recipe-grid .discovered').count(), 12)
+      await fonts()
+      shots[3] = await capture()
 
-    const book = save()
-    book.profile.recipes = recipes.map((_, i) => i)
-    await load(book)
-    await tap('codex')
-    await tap('tab', 5)
-    await page.locator('.recipe-grid').waitFor()
-    assert.equal(await page.locator('.recipe-grid .discovered').count(), 12)
-    await capture(3)
+      await load(save(lang), true)
+      await page.locator('.rank-home-badge').waitFor()
+      await tap('daily'); await tap('rankDaily')
+      await page.locator('.rank-own').waitFor()
+      assert.equal(await page.locator('.rank-medal').count(), 3)
+      await fonts()
+      shots[4] = await capture()
 
-    await load(save())
-    await tap('daily')
-    await view('route')
-    await capture(4)
-    await load(save())
-    const token = encodeChallenge(fromResult(completed, '星砂', 0))
-    await page.goto(url + '/#c=' + token)
-    await page.locator('[data-act="acceptDuel"]').waitFor()
-    await capture(5)
+      const friend = save(lang), result = newRun(86, 'smith')
+      result.phase = 'lost'
+      result.steps = 0
+      result.round = 3
+      result.endReason = 'steps'
+      result.score = 8866
+      result.deal!.scores = { 0: 1268, 1: 2689, 2: 6971, 3: 8866 }
+      result.total = 19794
+      result.opponent = encodeChallenge({ ...fromResult(result, storeWords[lang].friend, 0),
+        scores: { 0: 1164, 1: 3510, 2: 5506, 3: 5607 }, total: 15787 })
+      friend.run = result
+      await load(friend)
+      await tap('resume')
+      await page.locator('.duel-verdict').waitFor()
+      assert.equal(await page.locator('.duel-bars li').count(), 4)
+      await fonts()
+      shots[5] = await capture()
 
-    const dataUrl = (path: string) => 'data:image/' + (path.endsWith('.jpg') ? 'jpeg' : 'png') +
-      ';base64,' + readFileSync(path).toString('base64')
-    const write = (path: string, base64: string) => writeFileSync(path, Buffer.from(base64, 'base64'))
-    const feature = await page.evaluate(async ({ image }) => {
-      const canvas = document.createElement('canvas')
-      canvas.width = 1024; canvas.height = 500
-      const ctx = canvas.getContext('2d', { alpha: false })!
-      const sky = ctx.createRadialGradient(777, 237, 25, 714, 218, 695)
-      sky.addColorStop(0, '#365656'); sky.addColorStop(.57, '#24293e'); sky.addColorStop(1, '#101322')
-      ctx.fillStyle = sky; ctx.fillRect(0, 0, 1024, 500)
-      for (let i = 0; i < 85; i++) {
-        const x = (i * 163 + 37) % 1024, y = (i * i * 83 + 31) % 500
-        ctx.fillStyle = i % 3 ? '#a9ddc694' : '#edcf8e9e'
-        ctx.beginPath(); ctx.arc(x, y, i % 8 ? 1 : 2, 0, Math.PI * 2); ctx.fill()
+      const target = lang === 'en' ? folder + '/en' : folder
+      const files = []
+      for (const [i, source] of shots.entries()) {
+        const file = target + '/' + names[i] + '.png'
+        const drawing = await page.evaluate(storeArtwork, {
+          source, title: storeWords[lang].headlines[i], accent: accents[i],
+          tilt: [0.016, -.016, 0.015, 0, 0, 0][i],
+        })
+        await output.locator('img').evaluate(async (img: HTMLImageElement, drawing) => {
+          img.src = 'data:image/png;base64,' + drawing
+          await img.decode()
+        }, drawing)
+        const png = await output.screenshot({ path: file })
+        assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1080, 1920])
+        assert.equal(png[25], 2, 'Play screenshots require opaque RGB PNGs')
+        files.push(file)
       }
-      ctx.strokeStyle = '#b5966c70'; ctx.lineWidth = 1
-      ctx.strokeRect(22, 22, 980, 456)
-      const gem = (x: number, y: number, size: number, shade: string) => {
-        ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4)
-        ctx.shadowBlur = 24; ctx.shadowColor = shade; ctx.fillStyle = shade
-        ctx.fillRect(-size / 2, -size / 2, size, size)
-        ctx.shadowBlur = 0; ctx.strokeStyle = '#ffefd0a0'
-        ctx.strokeRect(-size / 2 + 4, -size / 2 + 4, size - 8, size - 8)
-        ctx.restore()
-      }
-      const icon = new Image()
-      icon.src = image
-      await icon.decode()
-      ctx.save()
-      ctx.beginPath(); ctx.arc(766, 271, 165, 0, 2 * Math.PI); ctx.clip()
-      ctx.drawImage(icon, 530, 26, 472, 472)
-      ctx.restore()
-      ctx.strokeStyle = '#caa974'; ctx.lineWidth = 2
-      ctx.beginPath(); ctx.arc(766, 271, 165, 0, 2 * Math.PI); ctx.stroke()
-      gem(626, 104, 42, '#82d0b3'); gem(890, 99, 35, '#dda865'); gem(948, 352, 34, '#d4787e')
-      gem(581, 344, 29, '#739fc4'); gem(855, 429, 23, '#dda865')
-      await document.fonts.load('900 74px "GenSen Game Display"', '方塊煉金術')
-      ctx.fillStyle = '#f9e5b7'
-      ctx.font = '900 74px "GenSen Game Display"'; ctx.fillText('方塊煉金術', 71, 249)
-      ctx.fillStyle = '#b9dfd0'; ctx.font = '500 36px "GenSen Game"'
-      await document.fonts.load(ctx.font, 'BLOCKALCHEMY')
-      ctx.letterSpacing = '4px'; ctx.fillText('BLOCKALCHEMY', 75, 305)
-      return canvas.toDataURL('image/jpeg', .96).split(',')[1]
-    }, { image: dataUrl(folder + '/icon.png') })
-    write(folder + '/feature.jpg', feature)
-
-    const sources = files.map(file => dataUrl(folder + '/' + file + '.png'))
-    for (const [index, name] of [[0, 'board'], [2, 'fusion']] as const) {
-      const thumb = await page.evaluate(async source => {
-        const image = new Image()
-        image.src = source
-        await image.decode()
-        const canvas = document.createElement('canvas')
-        canvas.width = 540; canvas.height = 960
-        const ctx = canvas.getContext('2d')!
-        ctx.fillStyle = '#101322'; ctx.fillRect(0, 0, 540, 960)
-        const height = 540 * image.height / image.width
-        ctx.drawImage(image, 0, (960 - height) / 2, 540, height)
-        return canvas.toDataURL().split(',')[1]
-      }, sources[index])
-      write('public/screenshots/' + name + '.png', thumb)
+      const feature = target + '/feature.jpg'
+      write(feature, await page.evaluate(storeArtwork, { source: dataUrl(folder + '/icon.png'),
+        title: storeWords[lang].title, tagline: storeWords[lang].tagline, accent: '#365656' }))
+      overview.push([feature, ...files].map(dataUrl))
+      console.log('Exported six framed posters and feature graphic', lang)
     }
-    const collage = await page.evaluate(async sources => {
-      const gallery = document.createElement('main')
-      gallery.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#101322;padding:22px 16px;box-sizing:border-box;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:175px repeat(2,205px);align-content:center;gap:10px'
-      for (const [i, src] of sources.entries()) {
-        const img = new Image()
-        img.src = src
-        img.style.cssText = 'width:100%;height:100%;object-fit:contain;min-width:0;min-height:0'
-        if (!i) img.style.gridColumn = 'span 2'
-        gallery.append(img)
-      }
-      document.body.append(gallery)
-      await Promise.all([...gallery.querySelectorAll('img')].map(img => img.decode()))
-      return gallery.children.length
-    }, [dataUrl(folder + '/feature.jpg'), dataUrl(folder + '/icon.png'), ...sources])
-    assert.equal(collage, 8)
+    write(proofs + '/r24b-play-overview.png', await page.evaluate(storeOverview, overview))
+
+    await page.setViewportSize({ width: 360, height: 640 })
+    const brewing = save('zh')
+    brewing.run = setupBattle()
+    await load(brewing); await tap('resume'); await view('play')
+    await page.locator('.round-banner').waitFor({ state: 'detached' })
+    const paths = page.locator('.inventory .fusion-links')
+    await paths.waitFor()
+    const before = await page.locator('#board').boundingBox()
+    assert.deepEqual(await paths.evaluate(el => {
+      const line = getComputedStyle(el.querySelector('.brewing')!)
+      const light = getComputedStyle(el.querySelector('.brew-light')!)
+      return [line.strokeWidth, light.animationName]
+    }), ['3px', 'brew-drift'])
+    await paths.evaluate((el: SVGElement) => { el.style.display = 'none' })
+    assert.deepEqual(await page.locator('#board').boundingBox(), before)
+    await paths.evaluate((el: SVGElement) => { el.style.display = '' })
+    await fonts()
+    await page.screenshot({ path: proofs + '/r24b-brewing-360.png', scale: 'css' })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    assert.equal(await paths.locator('.brew-light').evaluate(el => getComputedStyle(el).animationName), 'none')
+    brew(brewing.run!)
+    await load(brewing); await tap('resume'); await view('play')
+    await page.locator('.round-banner').waitFor({ state: 'detached' })
+    await page.locator('.inventory .fusion-links .brewed').waitFor()
+    assert.equal(await page.locator('.inventory .brew-light').count(), 0)
+    assert.deepEqual(await page.locator('#board').boundingBox(), before)
+    await fonts()
+    await page.screenshot({ path: proofs + '/r24b-brewed-360.png', scale: 'css' })
+
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.screenshot({ path: 'docs/screenshots/r24-play-overview.png', scale: 'css' })
-
-    await load(save())
-    await tap('settings')
-    await tap('about')
-    assert.equal(await page.getByRole('link', { name: '隱私權政策' }).getAttribute('href'), '/privacy#zh')
     for (const lang of ['zh', 'en']) {
       await page.goto('about:blank')
       const scripts: string[] = []
-      const check = (request: import('playwright-core').Request) => {
-        if (request.resourceType() === 'script') scripts.push(request.url())
-      }
+      const check = (request: Request) => { if (request.resourceType() === 'script') scripts.push(request.url()) }
       page.on('request', check)
       const response = await page.goto(url + '/privacy#' + lang, { waitUntil: 'domcontentloaded' })
       assert.equal(response?.status(), 200)
+      assert.equal(await page.locator('#' + lang + ' section:has(h2):has(ul)').count(), 6)
       await fonts()
-      await page.locator('#' + lang).scrollIntoViewIfNeeded()
-      await page.screenshot({ path: 'docs/screenshots/r24-privacy-' + lang + '.png', scale: 'css' })
+      await page.screenshot({ path: proofs + '/r24b-privacy-' + lang + '.png', scale: 'css' })
       assert.deepEqual(scripts, [])
       page.off('request', check)
     }
     assert.deepEqual(errors, [])
-    console.log({ initialGzip, playScreens: files.length, capture: '1170 × 2070', privacyScripts: 0 })
+    console.log({ initialGzip, playScreens: 12, featureGraphics: 2, privacyScripts: 0 })
   } finally { await context.close() }
-} finally { server.close() }
+} finally {
+  await Promise.all([rank.close(), new Promise<void>(done => {
+    server.close(() => done())
+    server.closeAllConnections()
+  })])
+}

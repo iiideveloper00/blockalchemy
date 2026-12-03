@@ -189,7 +189,8 @@ export function cacheOffline() {
       function ready() {
         if (reg.waiting && navigator.serviceWorker.controller) {
           pendingUpdate = reg.waiting
-          document.querySelector('#update')!.innerHTML = btn('update', tr('updated'), 'pill')
+          const update = document.querySelector('#update')!
+          if (!update.querySelector('button.rank-update')) update.innerHTML = btn('update', tr('updated'), 'pill')
         }
       }
       ready()

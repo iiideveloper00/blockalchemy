@@ -45,7 +45,9 @@ export function fusionLinks(r: Run, guide = -1, actions = false) {
     if (a < 0 || b < 0) return
     const y = 5 + lane++ * 5, x1 = relicSeat(r, a) * 100 + 50, x2 = relicSeat(r, b) * 100 + 50
     const ready = !!(r.brewed && r.brewed & (1 << i))
-    paths += `<path class="${ready ? 'brewed' : 'brewing'}" d="M${x1} 0V${y}H${x2}V0"/>`
+    const line = `M${x1} 0V${y}H${x2}V0`
+    paths += `<path class="${ready ? 'brewed' : 'brewing'}" d="${line}"/>`
+    if (!ready) paths += `<path class="brew-light" d="${line}"/>`
     if (actions && readyToFuse(r, i)) buttons += control('fuse', fusionGlyph() + '<span>' + fw('fuse') + '</span>',
       fw('fuse') + ' · ' + txt(relicText[firstSage + i]), 'fusion-key', i)
   })

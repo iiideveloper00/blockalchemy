@@ -26,6 +26,7 @@ const fake = await localLeaderboard(0, true, () => +date)
 const server = await auditServer(false, port, enabledDist, fake.url)
 const disabledServer = await auditServer(false, port + 1, disabledDist)
 const path = 'docs/screenshots'
+const proofPrefix = path + '/r24b-rank-'
 mkdirSync(path, { recursive: true })
 const stateKey = 'blockalchemy-rank'
 const checkedKinds = new Set(['overflow', 'truncation', 'small', 'overlap'])
@@ -74,7 +75,7 @@ try {
     const shot = async (name: 'home-badge' | 'disabled-home') => {
       await page.evaluate(() => document.fonts.ready.then(() => undefined))
       await page.waitForFunction(() => !document.querySelector('#milestone')?.textContent)
-      await page.screenshot({ path: path + '/r24-rank-' + name + '.png' })
+      await page.screenshot({ path: proofPrefix + name + '.png' })
     }
     async function audit(id: string) {
       await page.evaluate(() => document.fonts.ready.then(() => undefined))
@@ -322,7 +323,26 @@ try {
     await load(profile(), JSON.stringify(updating))
     await page.getByRole('button', { name: '排行需要更新' }).waitFor()
     await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)!).queue.length === 0, stateKey)
-    await page.screenshot({ path: path + '/r24-rank-update.png' })
+    for (const [width, height] of [[390, 844], [360, 640]]) {
+      await page.setViewportSize({ width, height })
+      const update = page.locator('button.rank-update')
+      assert(await update.evaluate(button => {
+        const a = button.getBoundingClientRect()
+        return [...document.querySelectorAll('button')].filter(other => other !== button && other.getClientRects().length)
+          .every(other => {
+            const b = other.getBoundingClientRect()
+            return a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top
+          })
+      }), 'Update button overlaps a control at ' + width + 'px')
+      const last = page.locator('.journal-rail button').last()
+      await last.waitFor({ state: 'visible' })
+      assert(await last.evaluate(button => {
+        const b = button.getBoundingClientRect()
+        return b.bottom <= innerHeight && button.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2))
+      }), 'Bottom control is obscured at ' + width + 'px')
+      await page.screenshot({ path: proofPrefix + 'update-' + width + '.png' })
+    }
+    await page.setViewportSize({ width: 390, height: 844 })
     await page.unroute(upgradeRoute, upgrade)
     const expectedUpgrade = errors.findIndex(error => error.includes('409'))
     if (expectedUpgrade >= 0) errors.splice(expectedUpgrade, 1)
@@ -331,10 +351,10 @@ try {
     await tap('settings')
     await page.locator('[data-act="rankDelete"]').waitFor()
     await page.evaluate(() => document.fonts.ready.then(() => undefined))
-    await page.screenshot({ path: path + '/r24-rank-settings.png' })
+    await page.screenshot({ path: proofPrefix + 'settings.png' })
     await tap('rankDelete')
     await page.locator('[data-act="rankDeleteConfirm"]').waitFor()
-    await page.screenshot({ path: path + '/r24-rank-delete-confirm.png' })
+    await page.screenshot({ path: proofPrefix + 'delete-confirm.png' })
     const deleted = page.waitForResponse(r => r.request().method() === 'DELETE' && r.status() === 200)
     await tap('rankDeleteConfirm')
     await deleted
@@ -423,7 +443,7 @@ try {
       runtimeFallback503: expected503.length, cachedFiles: cachedUrls.length, cachedApi: 0,
       disabledApiRequests: 0, disabledRankAssets: 0, disabledErrors: 0, dailyCardWidth: rankedCard.width,
     }
-    writeFileSync('docs/audit/r24-leaderboard.json', JSON.stringify(report, null, 2) + '\n')
+    writeFileSync('docs/audit/r24b-leaderboard.json', JSON.stringify(report, null, 2) + '\n')
     console.log(report)
   } finally { await context.close() }
 } finally {

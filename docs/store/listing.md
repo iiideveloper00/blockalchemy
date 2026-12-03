@@ -1,5 +1,19 @@
 # 方塊煉金術 · Blockalchemy
 
+## Play 商店素材
+
+宣傳截圖各為 1080×1920 PNG，主視覺為 1024×500 JPEG。兩種語言共用 512×512 的 [商店圖示](play/icon.png)。[素材總覽](../screenshots/r24b-play-overview.png)
+
+| 畫面 | 繁體中文 | English |
+| --- | --- | --- |
+| 宣傳主視覺 | [繁中](play/feature.jpg) | [English](play/en/feature.jpg) |
+| 四線爆分 | [繁中](play/01-board.png) | [English](play/en/01-board.png) |
+| 觸媒連續觸發 | [繁中](play/02-catalyst.png) | [English](play/en/02-catalyst.png) |
+| 賢者觸媒升起 | [繁中](play/03-fusion.png) | [English](play/en/03-fusion.png) |
+| 十二條配方 | [繁中](play/04-recipes.png) | [English](play/en/04-recipes.png) |
+| 每日排行 | [繁中](play/05-daily.png) | [English](play/en/05-daily.png) |
+| 好友逐關比分 | [繁中](play/06-friends.png) | [English](play/en/06-friends.png) |
+
 ## 繁體中文（台灣）
 
 **短描述** · 26 / 80 字元

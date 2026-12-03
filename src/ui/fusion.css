@@ -15,9 +15,16 @@
 }
 .inventory .fusion-links { top: auto; bottom: -4px; height: 9px; }
 .fusion-links path { fill: none; vector-effect: non-scaling-stroke; stroke-width: 2px; stroke-linecap: round; }
-.brewing { stroke: #80cbbf; stroke-dasharray: 3 5; animation: brew-drift 2s linear infinite; }
+.fusion-links .brewing { stroke: #83dece; stroke-width: 3px; stroke-dasharray: 5 6; }
+.fusion-links .brew-light {
+  stroke: #effff5;
+  stroke-width: 4px;
+  stroke-dasharray: 1 23;
+  filter: drop-shadow(0 0 3px #67e7d4);
+  animation: brew-drift 1.15s linear infinite;
+}
 .brewed { stroke: #ffde95; filter: drop-shadow(0 0 3px #ffbb45); }
-@keyframes brew-drift { to { stroke-dashoffset: -16; } }
+@keyframes brew-drift { to { stroke-dashoffset: -24; } }
 .fusion-actions { grid-column: 1 / -1; display: flex; gap: 4px; justify-content: center; padding-top: 7px; }
 .fusion-key, .fusion-tip {
   min-height: 44px;
@@ -60,5 +67,5 @@
 .fusion-origin, .sage-results { display: flex; gap: 4px; align-items: center; justify-content: center; }
 .fusion-origin { font-size: .8rem; }
 .sage-results { flex-wrap: wrap; }
-[data-reduced-motion] :is(.brewing, .sage-orbit) { animation: none; }
-@media (prefers-reduced-motion: reduce) { :is(.brewing, .sage-orbit) { animation: none; } }
+[data-reduced-motion] :is(.brew-light, .sage-orbit) { animation: none; }
+@media (prefers-reduced-motion: reduce) { :is(.brew-light, .sage-orbit) { animation: none; } }
